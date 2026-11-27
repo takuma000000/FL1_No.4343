@@ -10,6 +10,7 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "LineRenderer.h"
 #endif
 
 // Enemyの完全な型が見えているこのファイルで、
@@ -198,6 +199,10 @@ void EnemyManager::ImGuiDebug() {
 
     ImGui::Text("管理中の敵: %zu", enemies_.size());
     ImGui::Checkbox("敵の更新を一時停止", &debugPauseUpdate_);
+    ImGui::Checkbox(
+        "Enemyの当たり判定を表示",
+        &debugShowCollision_
+    );
 
     ImGui::SeparatorText("敵の生成");
 
@@ -311,5 +316,37 @@ void EnemyManager::ImGuiDebug() {
     }
 
     ImGui::End();
+}
+
+void EnemyManager::AddCollisionDebugLines() const {
+    if (!debugShowCollision_) {
+        return;
+    }
+
+    auto* lineRenderer =
+        TKM::LineRenderer::GetInstance();
+
+    // AABBと見分けやすいよう、Enemyの球形判定は黄色で表示する。
+    constexpr TKM::LineRenderer::Color kCollisionColor{
+        1.0f,
+        1.0f,
+        0.0f,
+        1.0f
+    };
+
+    for (const auto& enemy : enemies_) {
+        if (!enemy || !enemy->IsAlive()) {
+            continue;
+        }
+
+        const float radius =
+            enemy->GetCollisionRadius();
+
+        lineRenderer->AddEllipsoid(
+            enemy->GetPosition(),
+            { radius, radius, radius },
+            kCollisionColor
+        );
+    }
 }
 #endif

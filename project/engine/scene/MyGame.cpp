@@ -7,6 +7,7 @@
 #include "ImGuiManager.h"
 #include "CameraManager.h"
 #include "CollisionManager.h"
+#include "LineRenderer.h"
 
 namespace TKM {
 	void MyGame::Initialize() {
@@ -81,6 +82,10 @@ namespace TKM {
 	}
 
 	void MyGame::Draw() {
+		// このフレームで使用するデバッグラインを最初に初期化する。
+		// 各システムは、この後で同じLineRendererへラインを追加する。
+		LineRenderer::GetInstance()->BeginFrame();
+
 		// ① 3Dを RenderTexture に描く（ポスト対象）
 		dxCommon_->PreDraw();
 		srvManager_->PreDraw();

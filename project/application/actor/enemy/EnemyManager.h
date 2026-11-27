@@ -91,6 +91,11 @@ public:
     /// 実行中の敵を確認・操作するデバッグ画面を表示する。
     /// </summary>
     void ImGuiDebug();
+
+    /// <summary>
+    /// Enemyの当たり判定範囲をデバッグラインへ追加する。
+    /// </summary>
+    void AddCollisionDebugLines() const;
 #endif
 
     //=============================================================
@@ -140,6 +145,7 @@ private:
     Vector3 debugSpawnPosition_{ 0.0f, 0.0f, 0.0f };
     int debugDamage_ = 1;
     bool debugPauseUpdate_ = false;
+    bool debugShowCollision_ = true;
 
     // 生成処理の結果をデバッグ画面へ表示する。
     std::string debugMessage_;

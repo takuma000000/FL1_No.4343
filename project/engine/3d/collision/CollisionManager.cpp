@@ -153,10 +153,8 @@ namespace TKM {
 		auto* lineRenderer =
 			LineRenderer::GetInstance();
 
-		// 1. 前フレームに登録したラインを消去する
-		lineRenderer->BeginFrame();
-
-		// 2. 登録されているすべてのAABBをラインへ追加する
+		// 登録されているすべてのAABBをラインへ追加する。
+		// BeginFrameはMyGame::Drawの先頭で一度だけ実行する。
 		for (const auto& [id, entry] : entries_) {
 			if (!entry.collider_ || !entry.collider_->IsActive()) {
 				continue;
@@ -180,7 +178,7 @@ namespace TKM {
 			);
 		}
 
-		// 3. 追加したAABBラインをまとめて描画する
+		// 他システムが追加したラインも含めてまとめて描画する。
 		lineRenderer->Draw(viewProjection);
 	}
 

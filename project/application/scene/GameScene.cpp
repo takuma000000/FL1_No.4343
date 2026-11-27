@@ -117,6 +117,11 @@ void GameScene::Draw3D() {
 	/// ──────── 敵描画 ────────
 	if (enemyManager_) {
 		enemyManager_->Draw();
+
+#ifdef USE_IMGUI
+		// JSONのcollisionRadiusを球形のデバッグラインで表示する。
+		enemyManager_->AddCollisionDebugLines();
+#endif
 	}
 
 	/// ──────────────── パーティクル描画 ───────────────
