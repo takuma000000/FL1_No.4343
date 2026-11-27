@@ -86,6 +86,13 @@ public:
     /// </summary>
     void Clear();
 
+#ifdef USE_IMGUI
+    /// <summary>
+    /// 実行中の敵を確認・操作するデバッグ画面を表示する。
+    /// </summary>
+    void ImGuiDebug();
+#endif
+
     //=============================================================
     // Getter
     //=============================================================
@@ -126,4 +133,16 @@ private:
     // 次に生成する敵へ割り当てるID。
     // Clear後も過去の個体と重複しないよう、Clearではリセットしない。
     std::uint64_t nextInstanceId_ = 1;
+
+#ifdef USE_IMGUI
+    // デバッグ画面から生成する敵の設定。
+    char debugSpawnEnemyId_[64] = "BasicVirus";
+    Vector3 debugSpawnPosition_{ 0.0f, 0.0f, 0.0f };
+    int debugDamage_ = 1;
+    bool debugPauseUpdate_ = false;
+
+    // 生成処理の結果をデバッグ画面へ表示する。
+    std::string debugMessage_;
+    bool debugMessageIsError_ = false;
+#endif
 };

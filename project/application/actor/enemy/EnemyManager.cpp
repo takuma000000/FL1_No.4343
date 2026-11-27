@@ -8,6 +8,10 @@
 #include "EnemyFactory.h"
 #include "data/EnemyDataCatalog.h"
 
+#ifdef USE_IMGUI
+#include "imgui.h"
+#endif
+
 // Enemyの完全な型が見えているこのファイルで、
 // コンストラクターとデストラクターを定義する。
 EnemyManager::EnemyManager() = default;
@@ -123,6 +127,13 @@ void EnemyManager::Update(
     // 前フレームの攻撃情報を残さないように初期化する。
     attackEvents_.clear();
 
+#ifdef USE_IMGUI
+    // デバッグ画面で停止中は、敵の移動・攻撃・死亡削除を行わない。
+    if (debugPauseUpdate_) {
+        return;
+    }
+#endif
+
     //=============================================================
     // 敵の更新と攻撃イベントの収集
     //=============================================================
@@ -177,3 +188,128 @@ void EnemyManager::Clear() {
     enemies_.clear();
     attackEvents_.clear();
 }
+
+#ifdef USE_IMGUI
+void EnemyManager::ImGuiDebug() {
+    if (!ImGui::Begin("Enemy管理")) {
+        ImGui::End();
+        return;
+    }
+
+    ImGui::Text("管理中の敵: %zu", enemies_.size());
+    ImGui::Checkbox("敵の更新を一時停止", &debugPauseUpdate_);
+
+    ImGui::SeparatorText("敵の生成");
+
+    ImGui::InputText(
+        "敵ID",
+        debugSpawnEnemyId_,
+        sizeof(debugSpawnEnemyId_)
+    );
+    ImGui::DragFloat3(
+        "生成座標",
+        &debugSpawnPosition_.x,
+        0.1f
+    );
+
+    if (ImGui::Button("敵を生成")) {
+        std::string errorMessage;
+
+        if (Spawn(
+            debugSpawnEnemyId_,
+            debugSpawnPosition_,
+            errorMessage
+        )) {
+            debugMessage_ =
+                "生成しました: " +
+                std::string(debugSpawnEnemyId_);
+            debugMessageIsError_ = false;
+        } else {
+            debugMessage_ = errorMessage;
+            debugMessageIsError_ = true;
+        }
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::Button("すべて削除")) {
+        Clear();
+        debugMessage_ = "管理中の敵をすべて削除しました。";
+        debugMessageIsError_ = false;
+    }
+
+    if (!debugMessage_.empty()) {
+        if (debugMessageIsError_) {
+            ImGui::TextColored(
+                ImVec4(1.0f, 0.3f, 0.3f, 1.0f),
+                "%s",
+                debugMessage_.c_str()
+            );
+        } else {
+            ImGui::TextColored(
+                ImVec4(0.3f, 1.0f, 0.3f, 1.0f),
+                "%s",
+                debugMessage_.c_str()
+            );
+        }
+    }
+
+    ImGui::SeparatorText("敵の一覧");
+
+    if (enemies_.empty()) {
+        ImGui::TextDisabled("管理中の敵はいません。");
+    }
+
+    for (const auto& enemy : enemies_) {
+        ImGui::PushID(
+            static_cast<int>(enemy->GetInstanceId())
+        );
+
+        const EnemyData& data = enemy->GetData();
+        const std::string label =
+            data.displayName +
+            "##Enemy" +
+            std::to_string(enemy->GetInstanceId());
+
+        if (ImGui::CollapsingHeader(label.c_str())) {
+            ImGui::Text(
+                "個体ID: %llu",
+                static_cast<unsigned long long>(
+                    enemy->GetInstanceId()
+                )
+            );
+            ImGui::Text("種類ID: %s", data.id.c_str());
+            ImGui::Text(
+                "HP: %d / %d",
+                enemy->GetCurrentHp(),
+                data.maxHp
+            );
+            ImGui::Text(
+                "索敵範囲: %.2f  攻撃範囲: %.2f",
+                data.detectionRange,
+                data.attackRange
+            );
+
+            Vector3 position = enemy->GetPosition();
+            if (ImGui::DragFloat3(
+                "座標",
+                &position.x,
+                0.1f
+            )) {
+                enemy->SetPosition(position);
+            }
+
+            ImGui::InputInt("適用ダメージ", &debugDamage_);
+            debugDamage_ = (std::max)(1, debugDamage_);
+
+            if (ImGui::Button("ダメージを適用")) {
+                enemy->TakeDamage(debugDamage_);
+            }
+        }
+
+        ImGui::PopID();
+    }
+
+    ImGui::End();
+}
+#endif

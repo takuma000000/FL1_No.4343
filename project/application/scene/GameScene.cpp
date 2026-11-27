@@ -287,6 +287,11 @@ void GameScene::ImGuiDebug() {
 
 	// ──────────────── スプライト編集 ───────────────
 	spriteSettings_.ImGuiDebug();
+
+	// ──────────────── 敵管理 ───────────────
+	if (enemyManager_) {
+		enemyManager_->ImGuiDebug();
+	}
 #endif
 }
 
