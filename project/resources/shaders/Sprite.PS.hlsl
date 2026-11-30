@@ -30,7 +30,7 @@ float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
     float radius = length(centered) / length(0.5f * scale);
     float ripple = 0.018f * sin(centered.x * 24.0f + coverage * 9.0f)
         * sin(centered.y * 21.0f - coverage * 8.0f);
-    float wave = coverage * 1.16f - radius + ripple;
+    float wave = coverage * 1.20f - 0.04f - radius + ripple;
     float envelope = smoothstep(0.0f, 0.06f, coverage)
         * (1.0f - smoothstep(0.78f, 0.97f, coverage));
 
@@ -53,8 +53,8 @@ float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
     float spot = 1.0f - smoothstep(spotRadius * 0.5f, spotRadius + 0.025f, spotDistance);
     float spotAlpha = spot * remaining * smoothstep(-0.43f, -0.12f, wave) * envelope * 0.72f;
 
-    // 通過後のゲーム画面は透けたままにして、切替直前だけ暗い色で覆う。
-    float coverAlpha = smoothstep(0.70f, 0.90f, coverage);
+    // 光の輪が通った内側から画面を隠し、輪が四隅を抜けたら全面を覆う。
+    float coverAlpha = smoothstep(0.0f, 0.025f, wave);
     float effectAlpha = lightAlpha + spotAlpha * (1.0f - lightAlpha);
     float3 effectRgb = lightColor * lightAlpha
         + float3(0.55f, 0.14f, 0.72f) * spotAlpha * (1.0f - lightAlpha);
@@ -65,10 +65,10 @@ float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
 
 float4 DrawPurificationReveal(float2 uv, float2 scale, float coverage, float3 color)
 {
-    // 切り替え直後は全面を隠し、光の輪が広がる範囲だけ次の画面を見せる。
+    // 切り替え直後は全面を隠し、輪が中央へ戻るにつれて外側から次の画面を見せる。
     float progress = smoothstep(0.12f, 1.0f, 1.0f - coverage);
     float radius = length((uv - 0.5f) * scale) / length(0.5f * scale);
-    float front = 1.06f * progress - 0.03f - radius;
+    float front = radius - (1.04f - 1.08f * progress);
     float hidden = 1.0f - smoothstep(-0.02f, 0.02f, front);
     float glow = (1.0f - smoothstep(0.0f, 0.035f, abs(front)))
         * smoothstep(0.0f, 0.08f, progress)
