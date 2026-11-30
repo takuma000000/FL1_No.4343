@@ -26,58 +26,24 @@ struct PixelShaderOutput
 
 float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
 {
-    float2 centered = (uv - 0.5f) * scale;
-    float radius = length(centered) / length(0.5f * scale);
-    float ripple = 0.018f * sin(centered.x * 24.0f + coverage * 9.0f)
-        * sin(centered.y * 21.0f - coverage * 8.0f);
-    float wave = coverage * 1.20f - 0.04f - radius + ripple;
-    float envelope = smoothstep(0.0f, 0.06f, coverage)
-        * (1.0f - smoothstep(0.78f, 0.97f, coverage));
+    float distanceFromCenter = length((uv - 0.5f) * scale) / length(0.5f * scale);
+    float wave = coverage * 1.10f - distanceFromCenter;
+    float covered = smoothstep(-0.012f, 0.012f, wave);
+    float ring = 1.0f - smoothstep(0.0f, 0.045f, abs(wave));
+    float fadeIn = smoothstep(0.0f, 0.06f, coverage);
 
-    // 波頭は白く鋭く、その後ろに透明な水色の残光を引く。
-    float crest = 1.0f - smoothstep(0.004f, 0.022f, abs(wave));
-    float wake = smoothstep(0.0f, 0.035f, wave)
-        * (1.0f - smoothstep(0.045f, 0.18f, wave));
-    float shimmer = 0.65f + 0.35f * sin(centered.x * 36.0f + centered.y * 25.0f - coverage * 20.0f);
-    float lightAlpha = saturate(0.85f * crest + 0.32f * wake * shimmer) * envelope;
-    float3 lightColor = lerp(float3(0.25f, 0.75f, 0.94f), float3(0.94f, 0.99f, 1.0f), crest);
-
-    // 斑点は波が近づくと見え、波が通過すると縮んで透ける。
+    // 紫の斑点は波の進行方向にだけ現れ、波が通過すると消える。
     float2 spotUV = uv * scale * 18.0f;
     float2 cell = floor(spotUV);
     float variation = frac(sin(dot(cell, float2(12.9898f, 78.233f))) * 43758.5453f);
-    float2 offset = float2(variation, frac(variation * 7.31f)) * 0.34f - 0.17f;
-    float spotDistance = length(frac(spotUV) - 0.5f - offset);
-    float remaining = 1.0f - smoothstep(-0.035f, 0.075f, wave);
-    float spotRadius = (0.09f + variation * 0.17f) * remaining;
-    float spot = 1.0f - smoothstep(spotRadius * 0.5f, spotRadius + 0.025f, spotDistance);
-    float spotAlpha = spot * remaining * smoothstep(-0.43f, -0.12f, wave) * envelope * 0.72f;
+    float spot = 1.0f - smoothstep(0.10f, 0.12f + 0.19f * variation, length(frac(spotUV) - 0.5f));
+    float ahead = (1.0f - smoothstep(0.025f, 0.14f, -wave)) * (1.0f - covered);
+    float edge = ring * fadeIn;
 
-    // 光の輪が通った内側から画面を隠し、輪が四隅を抜けたら全面を覆う。
-    float coverAlpha = smoothstep(0.0f, 0.025f, wave);
-    float effectAlpha = lightAlpha + spotAlpha * (1.0f - lightAlpha);
-    float3 effectRgb = lightColor * lightAlpha
-        + float3(0.55f, 0.14f, 0.72f) * spotAlpha * (1.0f - lightAlpha);
-    float alpha = effectAlpha * (1.0f - coverAlpha) + coverAlpha;
-    float3 rgb = (effectRgb * (1.0f - coverAlpha) + color * coverAlpha) / max(alpha, 0.00001f);
-    return float4(rgb, alpha);
-}
-
-float4 DrawPurificationReveal(float2 uv, float2 scale, float coverage, float3 color)
-{
-    // 切り替え直後は全面を隠し、輪が中央へ戻るにつれて外側から次の画面を見せる。
-    float progress = smoothstep(0.12f, 1.0f, 1.0f - coverage);
-    float radius = length((uv - 0.5f) * scale) / length(0.5f * scale);
-    float front = radius - (1.04f - 1.08f * progress);
-    float hidden = 1.0f - smoothstep(-0.02f, 0.02f, front);
-    float glow = (1.0f - smoothstep(0.0f, 0.035f, abs(front)))
-        * smoothstep(0.0f, 0.08f, progress)
-        * (1.0f - smoothstep(0.88f, 1.0f, progress))
-        * 0.75f;
-    float alpha = glow + hidden * (1.0f - glow);
-    float3 rgb = (float3(0.70f, 0.94f, 1.0f) * glow + color * hidden * (1.0f - glow))
-        / max(alpha, 0.00001f);
-    return float4(rgb, alpha);
+    float3 spotColor = float3(0.48f, 0.07f, 0.66f);
+    float3 waveColor = lerp(color, float3(0.72f, 0.94f, 1.0f), edge);
+    return float4(lerp(spotColor, waveColor, saturate(covered + edge)),
+        max(covered, max(edge, spot * ahead * fadeIn * 0.8f)));
 }
 
 float4 DrawInfection(float2 uv, float2 scale, float coverage, float3 color)
@@ -126,11 +92,6 @@ PixelShaderOutput main(VertexShaderOutput input)
             if (gMaterial.coverageMask == 5) // Purification
             {
                 output.color = DrawPurification(input.texcoord, scale, coverage, gMaterial.color.rgb);
-                return output;
-            }
-            if (gMaterial.coverageMask == 8) // PurificationReveal
-            {
-                output.color = DrawPurificationReveal(input.texcoord, scale, coverage, gMaterial.color.rgb);
                 return output;
             }
             if (gMaterial.coverageMask == 6) // Infection
