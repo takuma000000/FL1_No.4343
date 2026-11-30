@@ -68,7 +68,8 @@ namespace TKM {
 			break;
 
 		case State::FadeIn:
-			coverage_ = std::max(0.0f, coverage_ - coverageStep);
+			// 浄化では泡が浮いて弾ける時間を取る。
+			coverage_ = std::max(0.0f, coverage_ - (activeType_ == Type::Purification ? coverageStep * 0.5f : coverageStep));
 			if (coverage_ <= 0.0f) {
 				state_ = State::Idle;
 			}
@@ -153,8 +154,8 @@ namespace TKM {
 			color.w = 1.0f;
 			break;
 		case Type::Purification:
-			mask = Sprite::CoverageMask::Purification;
-			color = { 0.10f, 0.45f, 0.85f, 1.0f };
+			mask = state_ == State::FadeIn ? Sprite::CoverageMask::Purification : Sprite::CoverageMask::Infection;
+			color = { 0.18f, 0.03f, 0.28f, 1.0f };
 			break;
 		case Type::Infection:
 			mask = Sprite::CoverageMask::Infection;

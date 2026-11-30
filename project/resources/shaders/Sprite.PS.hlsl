@@ -24,26 +24,73 @@ struct PixelShaderOutput
     float4 color : SV_TARGET0;
 };
 
+// xy: 泡が弾ける位置、z: 出現するタイミング、w: 泡の半径。
+static const float4 kPurificationBubbles[12] =
+{
+    float4(0.24f, 0.31f, 0.02f, 0.069f),
+    float4(0.77f, 0.63f, 0.04f, 0.078f),
+    float4(0.56f, 0.18f, 0.09f, 0.052f),
+    float4(0.39f, 0.78f, 0.13f, 0.077f),
+    float4(0.89f, 0.27f, 0.17f, 0.064f),
+    float4(0.09f, 0.58f, 0.22f, 0.056f),
+    float4(0.62f, 0.49f, 0.27f, 0.085f),
+    float4(0.81f, 0.87f, 0.30f, 0.054f),
+    float4(0.17f, 0.83f, 0.34f, 0.057f),
+    float4(0.09f, 0.13f, 0.38f, 0.050f),
+    float4(0.53f, 0.89f, 0.41f, 0.061f),
+    float4(0.94f, 0.52f, 0.45f, 0.049f)
+};
+
 float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
 {
-    float distanceFromCenter = length((uv - 0.5f) * scale) / length(0.5f * scale);
-    float wave = coverage * 1.10f - distanceFromCenter;
-    float covered = smoothstep(-0.012f, 0.012f, wave);
-    float ring = 1.0f - smoothstep(0.0f, 0.045f, abs(wave));
-    float fadeIn = smoothstep(0.0f, 0.06f, coverage);
+    float progress = 1.0f - coverage;
+    float cleaned = 0.0f;
+    float white = 0.0f;
 
-    // 紫の斑点は波の進行方向にだけ現れ、波が通過すると消える。
-    float2 spotUV = uv * scale * 18.0f;
-    float2 cell = floor(spotUV);
-    float variation = frac(sin(dot(cell, float2(12.9898f, 78.233f))) * 43758.5453f);
-    float spot = 1.0f - smoothstep(0.10f, 0.12f + 0.19f * variation, length(frac(spotUV) - 0.5f));
-    float ahead = (1.0f - smoothstep(0.025f, 0.14f, -wave)) * (1.0f - covered);
-    float edge = ring * fadeIn;
+    [loop]
+    for (int i = 0; i < 12; ++i)
+    {
+        float4 bubble = kPurificationBubbles[i];
+        float age = progress - bubble.z;
+        if (age <= 0.0f)
+        {
+            continue;
+        }
 
-    float3 spotColor = float3(0.48f, 0.07f, 0.66f);
-    float3 waveColor = lerp(color, float3(0.72f, 0.94f, 1.0f), edge);
-    return float4(lerp(spotColor, waveColor, saturate(covered + edge)),
-        max(covered, max(edge, spot * ahead * fadeIn * 0.8f)));
+        const float popTime = 0.18f;
+        float2 hitOffset = (uv - bubble.xy) * scale;
+        float distanceToHit = length(hitOffset);
+        if (age < popTime)
+        {
+            // 透明な泡が少し浮き、白い縁と反射だけがはっきり見える。
+            float rise = saturate(age / popTime);
+            float2 offset = hitOffset - float2(0.0f, 0.035f * (1.0f - rise));
+            float radius = bubble.w * lerp(0.55f, 1.0f, rise);
+            float rim = 1.0f - smoothstep(0.0015f, 0.006f, abs(length(offset) - radius));
+            float highlight = 1.0f - smoothstep(0.005f, 0.018f,
+                length(offset - radius * float2(-0.36f, -0.42f)));
+            white = max(white, max(rim * 0.84f, highlight) * smoothstep(0.0f, 0.05f, age));
+        }
+        else
+        {
+            // 弾けた場所から丸く透明になり、隣の浄化範囲とつながる。
+            float burst = saturate((age - popTime) / (1.0f - bubble.z - popTime));
+            float radius = lerp(0.0f, 0.40f * max(1.0f, scale.x / 1.78f), smoothstep(0.0f, 1.0f, burst));
+            cleaned = max(cleaned, smoothstep(0.0f, 0.013f, radius - distanceToHit));
+            float rim = 1.0f - smoothstep(0.002f, 0.012f, abs(distanceToHit - radius - 0.008f));
+            float flash = (1.0f - smoothstep(0.0f, 0.23f, burst))
+                * (1.0f - smoothstep(bubble.w * 0.55f, bubble.w * 1.35f, distanceToHit));
+            white = max(white, max(rim * (1.0f - burst) * 0.75f, flash));
+        }
+    }
+
+    float tail = 1.0f - smoothstep(0.94f, 1.0f, progress);
+    float infectionAlpha = (1.0f - cleaned) * tail;
+    white *= tail;
+    float alpha = white + infectionAlpha * (1.0f - white);
+    float3 rgb = (float3(1.0f, 1.0f, 1.0f) * white
+        + color * infectionAlpha * (1.0f - white)) / max(alpha, 0.00001f);
+    return float4(rgb, alpha);
 }
 
 float4 DrawInfection(float2 uv, float2 scale, float coverage, float3 color)
