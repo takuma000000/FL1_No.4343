@@ -148,6 +148,10 @@ namespace TKM {
 			mask = Sprite::CoverageMask::Iris;
 			color.w = 1.0f;
 			break;
+		case Type::TileWipe:
+			mask = Sprite::CoverageMask::Tiles;
+			color.w = 1.0f;
+			break;
 		}
 		fadeSprite_->SetCoverageMask(mask, coverage_, aspect_);
 		fadeSprite_->SetColor(color);

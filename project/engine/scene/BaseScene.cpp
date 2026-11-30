@@ -62,7 +62,7 @@ namespace TKM {
 			IM_ARRAYSIZE(sceneNames)
 		);
 
-		const char* transitionNames[] = { "黒フェード", "白フラッシュ", "斜めワイプ", "アイリス" };
+		const char* transitionNames[] = { "黒フェード", "白フラッシュ", "斜めワイプ", "アイリス", "タイルワイプ" };
 		int transitionIndex = static_cast<int>(sceneManager_->GetTransitionType());
 		if (ImGui::Combo("遷移演出", &transitionIndex, transitionNames, IM_ARRAYSIZE(transitionNames))) {
 			sceneManager_->SetTransitionType(static_cast<SceneTransition::Type>(transitionIndex));

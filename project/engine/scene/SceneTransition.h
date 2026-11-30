@@ -13,7 +13,7 @@ namespace TKM {
 	//=============================================================
 	class SceneTransition {
 	public:
-		enum class Type { Fade, WhiteFlash, DiagonalWipe, Iris };
+		enum class Type { Fade, WhiteFlash, DiagonalWipe, Iris, TileWipe };
 
 		void SetType(Type type) { selectedType_ = type; }
 		Type GetType() const { return selectedType_; }

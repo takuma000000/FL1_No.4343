@@ -47,6 +47,18 @@ PixelShaderOutput main(VertexShaderOutput input)
                 float radius = (1.0f - coverage) * length(0.5f * scale);
                 alpha *= step(radius, distanceFromCenter);
             }
+            else if (gMaterial.coverageMask == 4) // Tiles
+            {
+                // セルごとに固定のしきい値を作り、四角単位で表示を切り替える。
+                float2 grid = float2(gMaterial.coverageAspect, 1.0f) * 18.0f;
+                uint2 tile = (uint2) floor(input.texcoord * grid);
+                uint index = tile.y * (uint) ceil(grid.x) + tile.x;
+                uint hash = index * 747796405u + 2891336453u;
+                hash = ((hash >> ((hash >> 28u) + 4u)) ^ hash) * 277803737u;
+                hash = (hash >> 22u) ^ hash;
+                float threshold = (float) (hash >> 9u) / 8388608.0f;
+                alpha *= step(threshold, coverage);
+            }
         }
         output.color = float4(gMaterial.color.rgb, alpha);
         return output;
