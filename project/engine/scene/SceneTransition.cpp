@@ -152,6 +152,18 @@ namespace TKM {
 			mask = Sprite::CoverageMask::Tiles;
 			color.w = 1.0f;
 			break;
+		case Type::Purification:
+			mask = Sprite::CoverageMask::Purification;
+			color = { 0.10f, 0.45f, 0.85f, 1.0f };
+			break;
+		case Type::Infection:
+			mask = Sprite::CoverageMask::Infection;
+			color = { 0.18f, 0.03f, 0.28f, 1.0f };
+			break;
+		case Type::CellMembrane:
+			mask = Sprite::CoverageMask::CellMembrane;
+			color = { 0.03f, 0.18f, 0.16f, 1.0f };
+			break;
 		}
 		fadeSprite_->SetCoverageMask(mask, coverage_, aspect_);
 		fadeSprite_->SetColor(color);
