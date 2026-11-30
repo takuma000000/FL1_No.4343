@@ -116,6 +116,7 @@ namespace TKM {
 #if defined(_DEBUG)
 		DebugGameView::drawList_ = nullptr;
 		DebugGameView::hovered_ = false;
+		DebugGameView::mouseSurfaceActive_ = false;
 		DebugGameView::mapping_ = {};
 #endif
 
@@ -162,6 +163,7 @@ namespace TKM {
 		ImGui::DockSpaceOverViewport(dock, viewport);
 		DebugGameView::mapping_.size = {};
 		DebugGameView::hovered_ = false;
+		DebugGameView::mouseSurfaceActive_ = false;
 		DebugGameView::drawList_ = nullptr;
 		static constexpr char kMaximizedGameView[] = "ゲームビュー最大化";
 		constexpr auto imageFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
@@ -214,9 +216,13 @@ namespace TKM {
 		ImGui::SetCursorScreenPos({ mapping.origin.x, mapping.origin.y });
 		auto imageGPU = srvHeap_->GetGPUDescriptorHandleForHeapStart();
 		imageGPU.ptr += dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-		ImGui::Image(static_cast<ImTextureID>(imageGPU.ptr), { mapping.size.x, mapping.size.y });
+		// Imageだけでは背景クリックとして扱われるため、ゲーム画像の入力領域を登録する。
+		ImGui::InvisibleButton("##GameViewMouseSurface", { mapping.size.x, mapping.size.y });
+		DebugGameView::mouseSurfaceActive_ = ImGui::IsItemActive();
 		DebugGameView::hovered_ = ImGui::IsItemHovered() && GetForegroundWindow() == winApp_->GetHwnd();
 		DebugGameView::drawList_ = ImGui::GetWindowDrawList();
+		DebugGameView::drawList_->AddImage(static_cast<ImTextureID>(imageGPU.ptr),
+			ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
 	}
 #endif
 

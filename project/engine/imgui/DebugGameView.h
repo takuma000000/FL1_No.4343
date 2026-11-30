@@ -35,7 +35,8 @@ namespace TKM {
 		inline static GameViewMapping mapping_{};
 		inline static ImDrawList* drawList_ = nullptr;
 		inline static bool hovered_ = false;
-		static bool CanUseMouse() { return mapping_.Valid() && hovered_ && !ImGui::GetIO().WantTextInput && !ImGui::IsAnyItemActive(); }
+		inline static bool mouseSurfaceActive_ = false;
+		static bool CanUseMouse() { return mapping_.Valid() && hovered_ && !ImGui::GetIO().WantTextInput && (!ImGui::IsAnyItemActive() || mouseSurfaceActive_); }
 		static ImVec2 MousePosition() {
 			const auto mouse = ImGui::GetMousePos();
 			const auto game = mapping_.ToGame({ mouse.x, mouse.y }); return { game.x, game.y };
