@@ -40,7 +40,9 @@ namespace TKM {
 			Vector4 glowParam;   // x=intensity, y=width, z=threshold, w=softness
 
 			int32_t glowEnabled = 0;
-			float padding[3] = {};
+			int32_t coverageMask = 0;
+			float coverage = 0.0f;
+			float coverageAspect = 1.0f;
 
 			Matrix4x4 uvTransform;
 		};
@@ -169,6 +171,9 @@ namespace TKM {
 		/// </summary>
 		/// <param name="color"></param>
 		void SetColor(const Vector4& color);
+
+		enum class CoverageMask : int32_t { None, Solid, Diagonal, Iris, Tiles, Purification, Infection, CellMembrane };
+		void SetCoverageMask(CoverageMask mask, float coverage, float aspect);
 		/// <summary>
 		/// サイズの設定。
 		/// </summary>

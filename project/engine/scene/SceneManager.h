@@ -77,6 +77,9 @@ namespace TKM {
 		/// <param name="sceneName">切り替え先のシーン名</param>
 		void ChangeScene(const std::string& sceneName);
 
+		void SetTransitionType(SceneTransition::Type type) { sceneTransition_.SetType(type); }
+		SceneTransition::Type GetTransitionType() const { return sceneTransition_.GetType(); }
+
 		/// <summary>
 		/// シーン切り替えフェードの片道時間を秒単位で設定します。
 		/// </summary>

@@ -13,6 +13,10 @@ namespace TKM {
 	//=============================================================
 	class SceneTransition {
 	public:
+		enum class Type { Fade, WhiteFlash, DiagonalWipe, Iris, TileWipe, Purification, Infection, CellMembrane };
+
+		void SetType(Type type) { selectedType_ = type; }
+		Type GetType() const { return selectedType_; }
 		/// <summary>
 		/// フェード描画を初期化します。
 		/// </summary>
@@ -61,11 +65,15 @@ namespace TKM {
 			FadeIn,
 		};
 
-		void ApplyAlpha();
+		void ApplyAppearance();
 
 		std::unique_ptr<Sprite> fadeSprite_ = nullptr;
 		State state_ = State::Idle;
-		float alpha_ = 0.0f;
+		// 遷移開始時に選んだ演出を、次のシーンが見えるまで使う。
+		Type selectedType_ = Type::Fade;
+		Type activeType_ = Type::Fade;
+		float coverage_ = 0.0f;
+		float aspect_ = 1.0f;
 		float duration_ = 0.5f;
 	};
 }
