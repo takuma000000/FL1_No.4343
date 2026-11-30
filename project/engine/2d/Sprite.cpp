@@ -34,6 +34,12 @@ namespace TKM {
 		materialData_->color = color; // 色を設定
 	}
 
+	void Sprite::SetCoverageMask(CoverageMask mask, float coverage, float aspect) {
+		materialData_->coverageMask = static_cast<int32_t>(mask);
+		materialData_->coverage = coverage;
+		materialData_->coverageAspect = aspect;
+	}
+
 	void Sprite::SetSize(const Vector2& size) {
 		this->size_ = size; // サイズを設定
 	}
@@ -135,6 +141,7 @@ namespace TKM {
 		materialData_->glowColor = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 		materialData_->glowParam = Vector4(0.0f, 1.0f, 0.05f, 2.0f); // intensity, width, threshold, softness
 		materialData_->glowEnabled = 0;
+		SetCoverageMask(CoverageMask::None, 0.0f, 1.0f);
 
 		// UV変換
 

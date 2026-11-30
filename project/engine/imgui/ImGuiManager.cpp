@@ -163,24 +163,60 @@ namespace TKM {
 		DebugGameView::mapping_.size = {};
 		DebugGameView::hovered_ = false;
 		DebugGameView::drawList_ = nullptr;
+		static constexpr char kMaximizedGameView[] = "ゲームビュー最大化";
+		constexpr auto imageFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+		const bool maximized = ImGui::IsPopupOpen(kMaximizedGameView);
+		const bool toggleRequested = ImGui::IsKeyPressed(ImGuiKey_F1, false);
+		bool maximizeRequested = toggleRequested && !maximized;
+
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(12, 12, 15, 255));
-		if (ImGui::Begin("ゲームビュー", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
-			const auto origin = ImGui::GetCursorScreenPos();
-			const auto available = ImGui::GetContentRegionAvail();
-			const auto mapping = GameViewMapping::Fit({ origin.x, origin.y }, { available.x, available.y },
-				{ float(WindowsAPI::GetClientWidth()), float(WindowsAPI::GetClientHeight()) });
-			if (mapping.Valid()) {
-				DebugGameView::mapping_ = mapping;
-				ImGui::SetCursorScreenPos({ mapping.origin.x, mapping.origin.y });
-				auto imageGPU = srvHeap_->GetGPUDescriptorHandleForHeapStart();
-				imageGPU.ptr += dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-				ImGui::Image(static_cast<ImTextureID>(imageGPU.ptr), { mapping.size.x, mapping.size.y });
-				DebugGameView::hovered_ = ImGui::IsItemHovered() && GetForegroundWindow() == winApp_->GetHwnd();
-				DebugGameView::drawList_ = ImGui::GetWindowDrawList();
+		if (ImGui::Begin("ゲームビュー", nullptr, imageFlags) && !maximized) {
+			maximizeRequested = ImGui::Button("最大化(F1キー)") || maximizeRequested;
+			if (!maximizeRequested) {
+				DrawDebugGameImage();
 			}
 		}
 		ImGui::End();
+
+		// ドッキング配置は保持し、別ウィンドウに同じゲーム画面を表示する。
+		if (maximizeRequested) {
+			ImGui::OpenPopup(kMaximizedGameView);
+		}
+		if (maximized || maximizeRequested) {
+			ImGui::SetNextWindowPos(viewport->WorkPos);
+			ImGui::SetNextWindowSize(viewport->WorkSize);
+			constexpr auto maximizedFlags = imageFlags | ImGuiWindowFlags_NoTitleBar
+				| ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize
+				| ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings;
+			ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32(12, 12, 15, 255));
+			if (ImGui::BeginPopupModal(kMaximizedGameView, nullptr, maximizedFlags)) {
+				if (ImGui::Button("元に戻す(F1キー)") || (toggleRequested && maximized)) {
+					ImGui::CloseCurrentPopup();
+				}
+				DrawDebugGameImage();
+				ImGui::EndPopup();
+			}
+			ImGui::PopStyleColor();
+		}
 		ImGui::PopStyleColor();
+	}
+
+	void ImGuiManager::DrawDebugGameImage() {
+		const auto origin = ImGui::GetCursorScreenPos();
+		const auto available = ImGui::GetContentRegionAvail();
+		const auto mapping = GameViewMapping::Fit({ origin.x, origin.y }, { available.x, available.y },
+			{ float(WindowsAPI::GetClientWidth()), float(WindowsAPI::GetClientHeight()) });
+		if (!mapping.Valid()) {
+			return;
+		}
+
+		DebugGameView::mapping_ = mapping;
+		ImGui::SetCursorScreenPos({ mapping.origin.x, mapping.origin.y });
+		auto imageGPU = srvHeap_->GetGPUDescriptorHandleForHeapStart();
+		imageGPU.ptr += dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+		ImGui::Image(static_cast<ImTextureID>(imageGPU.ptr), { mapping.size.x, mapping.size.y });
+		DebugGameView::hovered_ = ImGui::IsItemHovered() && GetForegroundWindow() == winApp_->GetHwnd();
+		DebugGameView::drawList_ = ImGui::GetWindowDrawList();
 	}
 #endif
 

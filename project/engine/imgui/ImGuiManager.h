@@ -71,6 +71,7 @@ namespace TKM {
 	private:
 #if defined(_DEBUG) && defined(USE_IMGUI)
 		void BuildDebugWorkspace();
+		void DrawDebugGameImage();
 #endif
 		//=============================================================
 		// 共通参照

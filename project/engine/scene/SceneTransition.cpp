@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 
 namespace {
 	constexpr const char* kFadeTexturePath =
@@ -33,14 +34,20 @@ namespace TKM {
 		fadeSprite_->SetPosition({ 0.0f, 0.0f });
 		fadeSprite_->SetAnchorPoint({ 0.0f, 0.0f });
 		fadeSprite_->SetAutoAdjustTextureSize(false);
-		fadeSprite_->SetSize({
-			static_cast<float>(WindowsAPI::GetClientWidth()),
-			static_cast<float>(WindowsAPI::GetClientHeight())
+		const auto& texture = TextureManager::GetInstance()->GetMetadata(kFadeTexturePath);
+		fadeSprite_->SetTextureSize({
+			static_cast<float>(texture.width),
+			static_cast<float>(texture.height)
 		});
 
+		const float width = static_cast<float>(WindowsAPI::GetClientWidth());
+		const float height = static_cast<float>(WindowsAPI::GetClientHeight());
+		fadeSprite_->SetSize({ width, height });
+		aspect_ = width / height;
+
 		state_ = State::Idle;
-		alpha_ = 0.0f;
-		ApplyAlpha();
+		coverage_ = 0.0f;
+		ApplyAppearance();
 	}
 
 	void SceneTransition::Update() {
@@ -50,19 +57,20 @@ namespace TKM {
 
 		const float deltaTime =
 			DeltaTimeManager::GetInstance()->GetDeltaTime();
-		const float alphaStep = deltaTime / duration_;
+		const float coverageStep = deltaTime / duration_;
 
 		switch (state_) {
 		case State::FadeOut:
-			alpha_ = std::min(1.0f, alpha_ + alphaStep);
-			if (alpha_ >= 1.0f) {
+			coverage_ = std::min(1.0f, coverage_ + coverageStep);
+			if (coverage_ >= 1.0f) {
 				state_ = State::Covered;
 			}
 			break;
 
 		case State::FadeIn:
-			alpha_ = std::max(0.0f, alpha_ - alphaStep);
-			if (alpha_ <= 0.0f) {
+			// 浄化では泡が浮いて弾ける時間を取る。
+			coverage_ = std::max(0.0f, coverage_ - (activeType_ == Type::Purification ? coverageStep * 0.5f : coverageStep));
+			if (coverage_ <= 0.0f) {
 				state_ = State::Idle;
 			}
 			break;
@@ -72,11 +80,11 @@ namespace TKM {
 			break;
 		}
 
-		ApplyAlpha();
+		ApplyAppearance();
 	}
 
 	void SceneTransition::Draw() {
-		if (!fadeSprite_ || alpha_ <= 0.0f) {
+		if (!fadeSprite_ || coverage_ <= 0.0f) {
 			return;
 		}
 
@@ -89,9 +97,10 @@ namespace TKM {
 			return;
 		}
 
-		alpha_ = 0.0f;
+		coverage_ = 0.0f;
+		activeType_ = selectedType_;
 		state_ = State::FadeOut;
-		ApplyAlpha();
+		ApplyAppearance();
 	}
 
 	void SceneTransition::StartFadeIn() {
@@ -102,9 +111,9 @@ namespace TKM {
 		// シーン終了処理でテクスチャ管理が解放されても遷移側で再確保する
 		TextureManager::GetInstance()->LoadTexture(kFadeTexturePath);
 
-		alpha_ = 1.0f;
+		coverage_ = 1.0f;
 		state_ = State::FadeIn;
-		ApplyAlpha();
+		ApplyAppearance();
 	}
 
 	bool SceneTransition::IsCovered() const {
@@ -119,12 +128,46 @@ namespace TKM {
 		duration_ = std::max(0.01f, duration);
 	}
 
-	void SceneTransition::ApplyAlpha() {
+	void SceneTransition::ApplyAppearance() {
 		if (!fadeSprite_) {
 			return;
 		}
 
-		fadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, alpha_ });
+		auto mask = Sprite::CoverageMask::Solid;
+		Vector4 color = { 0.0f, 0.0f, 0.0f, coverage_ };
+		switch (activeType_) {
+		case Type::Fade:
+			break;
+		case Type::WhiteFlash:
+			color = { 1.0f, 1.0f, 1.0f, state_ == State::FadeIn ? coverage_ * coverage_ : std::sqrt(coverage_) };
+			break;
+		case Type::DiagonalWipe:
+			mask = Sprite::CoverageMask::Diagonal;
+			color.w = 1.0f;
+			break;
+		case Type::Iris:
+			mask = Sprite::CoverageMask::Iris;
+			color.w = 1.0f;
+			break;
+		case Type::TileWipe:
+			mask = Sprite::CoverageMask::Tiles;
+			color.w = 1.0f;
+			break;
+		case Type::Purification:
+			mask = state_ == State::FadeIn ? Sprite::CoverageMask::Purification : Sprite::CoverageMask::Infection;
+			color = { 0.18f, 0.03f, 0.28f, 1.0f };
+			break;
+		case Type::Infection:
+			mask = Sprite::CoverageMask::Infection;
+			color = { 0.18f, 0.03f, 0.28f, 1.0f };
+			break;
+		case Type::CellMembrane:
+			mask = Sprite::CoverageMask::CellMembrane;
+			color = { 0.03f, 0.18f, 0.16f, 1.0f };
+			break;
+		}
+		fadeSprite_->SetCoverageMask(mask, coverage_, aspect_);
+		fadeSprite_->SetColor(color);
 		fadeSprite_->Update();
 	}
 }
