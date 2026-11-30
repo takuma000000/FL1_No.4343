@@ -166,11 +166,12 @@ namespace TKM {
 		static constexpr char kMaximizedGameView[] = "ゲームビュー最大化";
 		constexpr auto imageFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
 		const bool maximized = ImGui::IsPopupOpen(kMaximizedGameView);
-		bool maximizeRequested = false;
+		const bool toggleRequested = ImGui::IsKeyPressed(ImGuiKey_F1, false);
+		bool maximizeRequested = toggleRequested && !maximized;
 
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(12, 12, 15, 255));
 		if (ImGui::Begin("ゲームビュー", nullptr, imageFlags) && !maximized) {
-			maximizeRequested = ImGui::Button("最大化");
+			maximizeRequested = ImGui::Button("最大化(F1キー)") || maximizeRequested;
 			if (!maximizeRequested) {
 				DrawDebugGameImage();
 			}
@@ -189,7 +190,7 @@ namespace TKM {
 				| ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings;
 			ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32(12, 12, 15, 255));
 			if (ImGui::BeginPopupModal(kMaximizedGameView, nullptr, maximizedFlags)) {
-				if (ImGui::Button("元に戻す")) {
+				if (ImGui::Button("元に戻す(F1キー)") || (toggleRequested && maximized)) {
 					ImGui::CloseCurrentPopup();
 				}
 				DrawDebugGameImage();
