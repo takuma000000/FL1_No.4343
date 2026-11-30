@@ -10,7 +10,9 @@ struct Material
     float4 glowParam; // x=intensity, y=width, z=threshold, w=softness
 
     int glowEnabled;
-    float3 _pad;
+    int coverageMask;
+    float coverage;
+    float coverageAspect;
 
     float4x4 uvTransform;
 };
@@ -25,6 +27,30 @@ struct PixelShaderOutput
 PixelShaderOutput main(VertexShaderOutput input)
 {
     PixelShaderOutput output;
+
+    // 遷移用スプライトの形状はテクスチャの色やアルファに依存しない。
+    if (gMaterial.coverageMask != 0)
+    {
+        float coverage = gMaterial.coverage;
+        float alpha = gMaterial.color.a;
+        if (coverage < 1.0f)
+        {
+            if (gMaterial.coverageMask == 2) // Diagonal
+            {
+                float diagonal = dot(input.texcoord, float2(0.7f, 0.3f));
+                alpha *= step(diagonal, coverage);
+            }
+            else if (gMaterial.coverageMask == 3) // Iris
+            {
+                float2 scale = float2(gMaterial.coverageAspect, 1.0f);
+                float distanceFromCenter = length((input.texcoord - 0.5f) * scale);
+                float radius = (1.0f - coverage) * length(0.5f * scale);
+                alpha *= step(radius, distanceFromCenter);
+            }
+        }
+        output.color = float4(gMaterial.color.rgb, alpha);
+        return output;
+    }
 
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
     float2 uv = transformedUV.xy;
