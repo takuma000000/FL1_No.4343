@@ -153,7 +153,9 @@ namespace TKM {
 			color.w = 1.0f;
 			break;
 		case Type::Purification:
-			mask = Sprite::CoverageMask::Purification;
+			mask = state_ == State::FadeIn
+				? Sprite::CoverageMask::PurificationReveal
+				: Sprite::CoverageMask::Purification;
 			color = { 0.02f, 0.04f, 0.07f, 1.0f };
 			break;
 		case Type::Infection:

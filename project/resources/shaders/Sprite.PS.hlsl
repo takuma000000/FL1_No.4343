@@ -54,12 +54,29 @@ float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
     float spotAlpha = spot * remaining * smoothstep(-0.43f, -0.12f, wave) * envelope * 0.72f;
 
     // 通過後のゲーム画面は透けたままにして、切替直前だけ暗い色で覆う。
-    float coverAlpha = smoothstep(0.78f, 1.0f, coverage);
+    float coverAlpha = smoothstep(0.70f, 0.90f, coverage);
     float effectAlpha = lightAlpha + spotAlpha * (1.0f - lightAlpha);
     float3 effectRgb = lightColor * lightAlpha
         + float3(0.55f, 0.14f, 0.72f) * spotAlpha * (1.0f - lightAlpha);
     float alpha = effectAlpha * (1.0f - coverAlpha) + coverAlpha;
     float3 rgb = (effectRgb * (1.0f - coverAlpha) + color * coverAlpha) / max(alpha, 0.00001f);
+    return float4(rgb, alpha);
+}
+
+float4 DrawPurificationReveal(float2 uv, float2 scale, float coverage, float3 color)
+{
+    // 切り替え直後は全面を隠し、光の輪が広がる範囲だけ次の画面を見せる。
+    float progress = smoothstep(0.12f, 1.0f, 1.0f - coverage);
+    float radius = length((uv - 0.5f) * scale) / length(0.5f * scale);
+    float front = 1.06f * progress - 0.03f - radius;
+    float hidden = 1.0f - smoothstep(-0.02f, 0.02f, front);
+    float glow = (1.0f - smoothstep(0.0f, 0.035f, abs(front)))
+        * smoothstep(0.0f, 0.08f, progress)
+        * (1.0f - smoothstep(0.88f, 1.0f, progress))
+        * 0.75f;
+    float alpha = glow + hidden * (1.0f - glow);
+    float3 rgb = (float3(0.70f, 0.94f, 1.0f) * glow + color * hidden * (1.0f - glow))
+        / max(alpha, 0.00001f);
     return float4(rgb, alpha);
 }
 
@@ -109,6 +126,11 @@ PixelShaderOutput main(VertexShaderOutput input)
             if (gMaterial.coverageMask == 5) // Purification
             {
                 output.color = DrawPurification(input.texcoord, scale, coverage, gMaterial.color.rgb);
+                return output;
+            }
+            if (gMaterial.coverageMask == 8) // PurificationReveal
+            {
+                output.color = DrawPurificationReveal(input.texcoord, scale, coverage, gMaterial.color.rgb);
                 return output;
             }
             if (gMaterial.coverageMask == 6) // Infection
