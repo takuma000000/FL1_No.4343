@@ -60,7 +60,21 @@ namespace TKM {
 		}
 		// ===========================================
 
+		/// <summary>
+		/// フレーム間の移動中も当たり判定を行うか設定します。
+		/// </summary>
+		void SetContinuousCollision(bool enabled) { continuousCollision_ = enabled; }
+
 	private:
+		friend class CollisionManager;
+		void SavePreviousBounds();
+		bool IsCollidingDuringMovement(const AABBCollider& other) const;
+
+		AABB previousBounds_;
+		bool continuousCollision_ = false;
+		bool wasActive_ = true;
+		bool hasPreviousBounds_ = false;
+
 		/// <summary>
 		/// AABBへ現在の中心座標とサイズを反映します。
 		/// </summary>

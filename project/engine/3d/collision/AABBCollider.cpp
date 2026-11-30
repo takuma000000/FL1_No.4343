@@ -65,6 +65,19 @@ namespace TKM {
 		);
 	}
 
+	void AABBCollider::SavePreviousBounds() {
+		previousBounds_ = bounds_;
+		hasPreviousBounds_ = wasActive_ && IsActive();
+		wasActive_ = IsActive();
+	}
+
+	bool AABBCollider::IsCollidingDuringMovement(const AABBCollider& other) const {
+		return (continuousCollision_ || other.continuousCollision_)
+			&& hasPreviousBounds_ && other.hasPreviousBounds_
+			&& !previousBounds_.IsCollidingWithAABB(other.previousBounds_)
+			&& previousBounds_.IsCollidingDuringMotion(bounds_, other.previousBounds_, other.bounds_);
+	}
+
 	void AABBCollider::UpdateBounds() {
 		bounds_.Set(center_, size_);
 	}
