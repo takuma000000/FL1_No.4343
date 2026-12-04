@@ -10,6 +10,34 @@ namespace {
 		return separator == std::string::npos ? path.c_str() : path.c_str() + separator + 1;
 	}
 
+	// 行全体をドラッグできるように、サムネイルと名前を選択行の上に描く。
+	void DrawTextureRow(const std::string& texture) {
+		constexpr float kThumbnailSize = 32.0f;
+		constexpr float kPadding = 4.0f;
+		constexpr float kRowHeight = kThumbnailSize + 2.0f * kPadding;
+		ImGui::Selectable("##TextureRow", false, 0, { 0.0f, kRowHeight });
+		if (!ImGui::IsItemVisible()) { return; }
+
+		const ImVec2 row = ImGui::GetItemRectMin();
+		const ImVec2 box{ row.x + kPadding, row.y + (ImGui::GetItemRectSize().y - kThumbnailSize) * 0.5f };
+		auto* drawList = ImGui::GetWindowDrawList();
+		drawList->AddRectFilled(box, { box.x + kThumbnailSize, box.y + kThumbnailSize },
+			IM_COL32(35, 35, 40, 255), 2.0f);
+		Vector2 size{};
+		const auto& thumbnail = TKM::DebugGameView::textureThumbnail_;
+		const auto id = thumbnail ? thumbnail("./resources/texture/" + texture, size) : ImTextureID{};
+		if (id && size.x > 0 && size.y > 0) {
+			const float scale = kThumbnailSize / (std::max)(size.x, size.y);
+			const ImVec2 extent{ size.x * scale, size.y * scale };
+			const ImVec2 start{ box.x + (kThumbnailSize - extent.x) * 0.5f,
+				box.y + (kThumbnailSize - extent.y) * 0.5f };
+			drawList->AddImage(id, start, { start.x + extent.x, start.y + extent.y });
+		}
+		drawList->AddText({ box.x + kThumbnailSize + 2.0f * kPadding,
+			row.y + (ImGui::GetItemRectSize().y - ImGui::GetTextLineHeight()) * 0.5f },
+			ImGui::GetColorU32(ImGuiCol_Text), TextureLabel(texture));
+	}
+
 	// 初回だけ既存の編集用ドックに置く。
 	void DockWith(const char* windowName) {
 		if (const auto* window = ImGui::FindWindowByName(windowName); window && window->DockId != 0) {
@@ -97,13 +125,13 @@ void UiEditorScene::DrawEditor() {
 				}
 				ImGui::SetNextItemWidth(-1.0f);
 				ImGui::InputTextWithHint("##TextureSearch", "画像を検索", search_, sizeof(search_));
-				if (ImGui::BeginChild("素材一覧", listSize)) {
+				if (ImGui::BeginChild("素材一覧", { 0.0f, 176.0f })) {
 					for (const auto& texture : textures_) {
 						if (texture.find(search_) == std::string::npos) {
 							continue;
 						}
 						ImGui::PushID(texture.c_str());
-						ImGui::Selectable(TextureLabel(texture));
+						DrawTextureRow(texture);
 						if (ImGui::BeginDragDropSource()) {
 							ImGui::SetDragDropPayload(TKM::DebugGameView::kUiTexturePayload,
 								texture.data(), texture.size());
@@ -169,11 +197,11 @@ void UiEditorScene::DrawInspector() {
 }
 
 void UiEditorScene::EditCanvas() {
+	const auto sprites = Layout().GetSpritesInDrawOrder();
 	if (TKM::DebugGameView::CanUseMouse() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)
 		&& !gizmo_.IsMouseOverHandle(selection_)) {
 		gizmo_.Clear();
 		selection_ = nullptr;
-		const auto sprites = Layout().GetSpritesInDrawOrder();
 		for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
 			if (gizmo_.IsMouseOver(*it)) {
 				selection_ = *it;
@@ -182,6 +210,6 @@ void UiEditorScene::EditCanvas() {
 			}
 		}
 	}
-	gizmo_.Update(selection_);
+	gizmo_.Update(selection_, sprites, TKM::DebugGameView::mapping_.resolution);
 }
 #endif

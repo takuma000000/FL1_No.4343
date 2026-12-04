@@ -5,9 +5,17 @@
 #include "DebugGameView.h"
 #if defined(_DEBUG)
 #include "imgui_internal.h"
+#include "TextureManager.h"
 #endif
 #include <imgui_impl_win32.h>
 #include <imgui_impl_dx12.h>
+#endif
+
+#if defined(_DEBUG) && defined(USE_IMGUI)
+namespace {
+	constexpr unsigned int kFirstThumbnailSlot = 2; // フォントとゲームビューの後ろ
+	constexpr unsigned int kImGuiDescriptorCount = kFirstThumbnailSlot + 32;
+}
 #endif
 
 namespace TKM {
@@ -68,7 +76,7 @@ namespace TKM {
 		desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 		desc.NumDescriptors = 1;
 #if defined(_DEBUG)
-		desc.NumDescriptors = 2; // slot 0: font / slot 1: completed game image
+		desc.NumDescriptors = kImGuiDescriptorCount;
 #endif
 		desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 		//デスクリプタ―ヒープ
@@ -90,6 +98,28 @@ namespace TKM {
 			D3D12_SHADER_COMPONENT_MAPPING_FORCE_VALUE_1);
 		imageDesc.Texture2D.MipLevels = 1;
 		dxCommon_->GetDevice()->CreateShaderResourceView(dxCommon_->GetDebugGameViewTexture(), &imageDesc, imageCPU);
+
+		DebugGameView::textureThumbnail_ = [this](const std::string& path, Vector2& size) -> ImTextureID {
+			if (nextThumbnailSlot_ >= kImGuiDescriptorCount) { return {}; }
+			auto* textures = TextureManager::GetInstance();
+			auto* resource = textures->FindTextureResource(path);
+			if (!resource && textures->TryLoadTexture(path)) {
+				resource = textures->FindTextureResource(path);
+			}
+			if (!resource) { return {}; }
+
+			const auto desc = resource->GetDesc();
+			size = { static_cast<float>(desc.Width), static_cast<float>(desc.Height) };
+			auto* device = dxCommon_->GetDevice();
+			const auto offset = nextThumbnailSlot_++ *
+				device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+			auto cpu = srvHeap_->GetCPUDescriptorHandleForHeapStart();
+			auto gpu = srvHeap_->GetGPUDescriptorHandleForHeapStart();
+			cpu.ptr += offset;
+			gpu.ptr += offset;
+			device->CreateShaderResourceView(resource, nullptr, cpu);
+			return static_cast<ImTextureID>(gpu.ptr);
+		};
 #endif
 
 		// ImGuiのDirectX12初期化関数を呼び出す
@@ -121,6 +151,9 @@ namespace TKM {
 #endif
 
 		// デスクリプタヒープを解放
+#if defined(_DEBUG)
+		DebugGameView::textureThumbnail_ = {};
+#endif
 		srvHeap_.Reset();
 
 #endif
@@ -143,6 +176,8 @@ namespace TKM {
 
 #if defined(_DEBUG) && defined(USE_IMGUI)
 	void ImGuiManager::BuildDebugWorkspace() {
+		// 前フレームのGPU処理はDirectXCommon::PostDrawで待機済み。
+		nextThumbnailSlot_ = kFirstThumbnailSlot;
 		const auto* viewport = ImGui::GetMainViewport();
 		const auto dock = ImHashStr("TKMAX_DebugWorkspace");
 		if (!ImGui::DockBuilderGetNode(dock)) {

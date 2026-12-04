@@ -2,6 +2,7 @@
 #include "SpriteGizmo.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #ifdef USE_IMGUI
@@ -180,14 +181,89 @@ namespace TKM {
 #endif
 	}
 
-	void SpriteGizmo::ApplyOperation(Sprite* sprite) {
+	Vector2 SpriteGizmo::SnapPosition(const Sprite& sprite, Vector2 position,
+		std::span<Sprite* const> targets, Vector2 canvasSize) const {
+#ifdef USE_IMGUI
+		struct AxisSnap {
+			float threshold;
+			float offset = 0.0f;
+			float guide = 0.0f;
+			bool matched = false;
+
+			void Consider(const std::array<float, 3>& moving, const std::array<float, 3>& fixed) {
+				for (float source : moving) {
+					for (float target : fixed) {
+						const float delta = target - source;
+						const float distance = std::abs(delta);
+						if (distance < threshold) {
+							threshold = distance;
+							offset = delta;
+							guide = target;
+							matched = true;
+						}
+					}
+				}
+			}
+		};
+
+		// 回転後の四隅から、画面の軸に沿った外接枠の端と中央を求める。
+		const auto anchors = [](const Geometry& geometry, float Vector2::*axis, float offset) {
+			float low = geometry.corners_[0].*axis;
+			float high = low;
+			for (const auto& corner : geometry.corners_) {
+				low = std::min(low, corner.*axis);
+				high = std::max(high, corner.*axis);
+			}
+			return std::array{ low + offset, (low + high) * 0.5f + offset, high + offset };
+		};
+		const auto geometry = CalculateGeometry(sprite);
+		const Vector2 delta = Subtract(position, sprite.GetPosition());
+		const auto movingX = anchors(geometry, &Vector2::x, delta.x);
+		const auto movingY = anchors(geometry, &Vector2::y, delta.y);
+		// ゲームビューの表示倍率に関係なく画面上の6pxで吸着する。
+		const float tolerance = 6.0f * DebugGameView::GameUnitsPerPixel();
+		AxisSnap x{ tolerance }, y{ tolerance };
+		x.Consider(movingX, { 0.0f, canvasSize.x * 0.5f, canvasSize.x });
+		y.Consider(movingY, { 0.0f, canvasSize.y * 0.5f, canvasSize.y });
+		for (const auto* target : targets) {
+			if (target == &sprite) { continue; }
+			const auto targetGeometry = CalculateGeometry(*target);
+			x.Consider(movingX, anchors(targetGeometry, &Vector2::x, 0.0f));
+			y.Consider(movingY, anchors(targetGeometry, &Vector2::y, 0.0f));
+		}
+
+		if (x.matched || y.matched) {
+			auto* drawList = DebugGameView::DrawList();
+			const auto drawGuide = [drawList](Vector2 start, Vector2 end) {
+				start = DebugGameView::ToScreen(start);
+				end = DebugGameView::ToScreen(end);
+				drawList->AddLine({ start.x, start.y }, { end.x, end.y }, IM_COL32(255, 90, 205, 255), 1.5f);
+			};
+			DebugGameView::PushClip();
+			if (x.matched) { drawGuide({ x.guide, 0.0f }, { x.guide, canvasSize.y }); }
+			if (y.matched) { drawGuide({ 0.0f, y.guide }, { canvasSize.x, y.guide }); }
+			DebugGameView::PopClip();
+		}
+		return Add(position, { x.offset, y.offset });
+#else
+		(void)sprite;
+		(void)targets;
+		(void)canvasSize;
+		return position;
+#endif
+	}
+
+	void SpriteGizmo::ApplyOperation(Sprite* sprite, std::span<Sprite* const> snapTargets, Vector2 canvasSize) {
 #ifdef USE_IMGUI
 		const ImVec2 mousePosition = DebugGameView::MousePosition();
 		const Vector2 mouse = { mousePosition.x, mousePosition.y };
 
 		if (activeHandle_ == Handle::Move) {
 			const Vector2 delta = Subtract(mouse, startMouse_);
-			sprite->SetPosition(Add(startPosition_, delta));
+			const auto position = Add(startPosition_, delta);
+			const bool snap = !ImGui::GetIO().KeyAlt && canvasSize.x > 0 && canvasSize.y > 0
+				&& ImGui::IsMouseDragging(ImGuiMouseButton_Left);
+			sprite->SetPosition(snap ? SnapPosition(*sprite, position, snapTargets, canvasSize) : position);
 			return;
 		}
 
@@ -381,7 +457,7 @@ namespace TKM {
 #endif
 	}
 
-	void SpriteGizmo::Update(Sprite* sprite) {
+	void SpriteGizmo::Update(Sprite* sprite, std::span<Sprite* const> snapTargets, Vector2 canvasSize) {
 #ifdef USE_IMGUI
 		if (!sprite || !DebugGameView::DrawList()) {
 			Clear();
@@ -411,13 +487,15 @@ namespace TKM {
 			ImGui::SetNextFrameWantCaptureMouse(true);
 
 			if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-				ApplyOperation(sprite);
+				ApplyOperation(sprite, snapTargets, canvasSize);
 			} else {
 				Clear();
 			}
 		}
 #else
 		(void)sprite;
+		(void)snapTargets;
+		(void)canvasSize;
 #endif
 	}
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "Sprite.h"
+#include <span>
 
 namespace TKM {
 
@@ -19,7 +20,7 @@ namespace TKM {
 		/// <summary>
 		/// 選択中スプライトのGizmoの操作を更新します。
 		/// </summary>
-		void Update(Sprite* sprite);
+		void Update(Sprite* sprite, std::span<Sprite* const> snapTargets, Vector2 canvasSize);
 		void Draw(const Sprite& sprite) const;
 
 		/// <summary>
@@ -49,7 +50,9 @@ namespace TKM {
 		Geometry CalculateGeometry(const Sprite& sprite) const;
 		Handle HitTestHandle(const Geometry& geometry) const;
 		void BeginOperation(Sprite* sprite, Handle handle);
-		void ApplyOperation(Sprite* sprite);
+		void ApplyOperation(Sprite* sprite, std::span<Sprite* const> snapTargets, Vector2 canvasSize);
+		Vector2 SnapPosition(const Sprite& sprite, Vector2 position,
+			std::span<Sprite* const> targets, Vector2 canvasSize) const;
 
 		Handle activeHandle_ = Handle::None;
 		Sprite* activeSprite_ = nullptr;
