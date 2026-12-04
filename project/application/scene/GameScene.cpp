@@ -16,7 +16,7 @@ void GameScene::Initialize() {
 	/// ──────────────── 各種初期化処理 ───────────────
 	InitializeObjects();
 	objectSettings_.Initialize(sphere_.get(), player_.get());
-	spriteSettings_.Initialize(dxCommon_, GetSceneName());
+	gameUi_.Initialize(dxCommon_);
 	InitializeCamera();
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
 	const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
@@ -48,7 +48,7 @@ void GameScene::Finalize() {
 	enemyDataCatalog_.reset();
 
 	/// ──────────────── スプライト設定終了 ───────────────
-	spriteSettings_.Finalize();
+	gameUi_.Finalize();
 
 	/// ──────────────── オブジェクト設定終了 ───────────────
 	objectSettings_.Finalize();
@@ -87,7 +87,7 @@ void GameScene::Update() {
 	}
 
 	/// ──────────────── スプライト更新 ───────────────
-	spriteSettings_.Update();
+	gameUi_.Update();
 
 	/// ──────── 敵更新 ────────
 	if (enemyManager_ && sphere_) {
@@ -137,11 +137,11 @@ void GameScene::Draw3D() {
 }
 
 void GameScene::DrawSprite() {
-	spriteSettings_.DrawFront();
+	gameUi_.DrawFront();
 }
 
 void GameScene::DrawBack() {
-	spriteSettings_.DrawBack();
+	gameUi_.DrawBack();
 }
 
 TKM::Camera* GameScene::UpdateActiveCamera() {

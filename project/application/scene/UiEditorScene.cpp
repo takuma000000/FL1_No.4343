@@ -122,7 +122,7 @@ void UiEditorScene::DrawEditor() {
 					for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
 						auto* sprite = *it;
 						ImGui::PushID(sprite);
-						if (ImGui::Selectable(TextureLabel(Layout().GetDisplayName(sprite)), selection_ == sprite)) {
+						if (ImGui::Selectable(TextureLabel(Layout().GetTexturePath(sprite)), selection_ == sprite)) {
 							gizmo_.Clear();
 							selection_ = sprite;
 						}
@@ -145,7 +145,7 @@ void UiEditorScene::DrawInspector() {
 		ImGui::TextDisabled("スプライトを選択");
 		return;
 	}
-	ImGui::TextUnformatted(TextureLabel(Layout().GetDisplayName(selection_)));
+	ImGui::TextUnformatted(TextureLabel(Layout().GetTexturePath(selection_)));
 	selection_->ImGuiTransform();
 	bool background = Layout().IsBackground(selection_);
 	if (ImGui::Checkbox("背景にする", &background)) {

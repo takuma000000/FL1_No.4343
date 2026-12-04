@@ -154,7 +154,7 @@ void SpriteSettings::BringToFront(const TKM::Sprite* sprite) {
 	}
 }
 
-const std::string& SpriteSettings::GetDisplayName(const TKM::Sprite* sprite) const {
+const std::string& SpriteSettings::GetTexturePath(const TKM::Sprite* sprite) const {
 	const auto entry = std::find_if(placed_.begin(), placed_.end(),
 		[sprite](const auto& item) { return item.sprite.get() == sprite; });
 	return entry == placed_.end() ? sprite->GetEditorName() : entry->data.texture;

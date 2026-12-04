@@ -189,6 +189,7 @@
     <ClCompile Include="engine\3d\collision\CollisionManager.cpp" />
 	<ClCompile Include="application\controller\CollisionSettings.cpp" />
 	<ClCompile Include="application\controller\SpriteSettings.cpp" />
+	<ClCompile Include="application\controller\GameUi.cpp" />
 	<ClCompile Include="engine\scene\SceneTransition.cpp">
 		<Filter>engine\scene</Filter>
 	</ClCompile>
@@ -430,6 +431,7 @@
     <ClInclude Include="engine\3d\collision\CollisionCategory.h" />
     <ClInclude Include="application\controller\CollisionSettings.h" />
     <ClInclude Include="application\controller\SpriteSettings.h" />
+    <ClInclude Include="application\controller\GameUi.h" />
     <ClInclude Include="engine\imgui\SpriteEditor.h" />
     <ClInclude Include="engine\imgui\SpriteGizmo.h" />
     <ClInclude Include="engine\io\SpriteSave.h" />

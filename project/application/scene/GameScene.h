@@ -5,7 +5,7 @@
 #include "Sprite.h"
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
-#include "SpriteSettings.h"
+#include "GameUi.h"
 
 #include <memory>
 
@@ -104,7 +104,7 @@ private:
 	//======================================================================
 	ObjectSettings objectSettings_; // オブジェクトの保存・編集設定
 	CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
-	SpriteSettings spriteSettings_; // スプライトの保存・編集設定
+	GameUi gameUi_;
 
 	//======================================================================
 	// 敵データ・敵管理
