@@ -284,6 +284,27 @@ namespace TKM {
 #endif
 	}
 
+	void SpriteGizmo::DrawOutline(const Sprite& sprite, unsigned int color, float thickness) const {
+#ifdef USE_IMGUI
+		auto* drawList = DebugGameView::DrawList();
+		if (!drawList) { return; }
+
+		const auto geometry = CalculateGeometry(sprite);
+		ImVec2 corners[4];
+		for (int i = 0; i < 4; ++i) {
+			const auto corner = DebugGameView::ToScreen(geometry.corners_[i]);
+			corners[i] = { corner.x, corner.y };
+		}
+		DebugGameView::PushClip();
+		drawList->AddPolyline(corners, 4, color, ImDrawFlags_Closed, thickness);
+		DebugGameView::PopClip();
+#else
+		(void)sprite;
+		(void)color;
+		(void)thickness;
+#endif
+	}
+
 	void SpriteGizmo::Draw(const Sprite& sprite) const {
 #ifdef USE_IMGUI
 		Geometry geometry = CalculateGeometry(sprite);
@@ -370,8 +391,6 @@ namespace TKM {
 		if (activeSprite_ && activeSprite_ != sprite) {
 			Clear();
 		}
-
-		Draw(*sprite);
 
 		if (activeHandle_ == Handle::None
 			&& ImGui::IsMouseClicked(ImGuiMouseButton_Left)

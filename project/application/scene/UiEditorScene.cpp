@@ -37,6 +37,16 @@ void UiEditorScene::Update() {
 
 	EditCanvas();
 	DrawEditor();
+	for (const auto* sprite : layout_.GetSpritesInDrawOrder()) {
+		const auto color = layout_.IsBackground(sprite)
+			? IM_COL32(30, 85, 235, 255)
+			: IM_COL32(255, 220, 45, 255);
+		// 選択枠の下に太めに描き、両方の色が見えるようにする。
+		gizmo_.DrawOutline(*sprite, color, sprite == selection_ ? 6.0f : 2.0f);
+	}
+	if (selection_) {
+		gizmo_.Draw(*selection_);
+	}
 	layout_.Update();
 }
 
