@@ -8,7 +8,7 @@
 namespace TKM {
 	// エディタとゲームで共有する保存データ。プレビューのカメラ・位置は含めない。
 	struct ParticleEffectSettings {
-		std::string texture = "resources/texture/circle.png";
+		std::string texture = "resources/texture/effects/circle.png";
 		int shape = 0; // NORMAL / RING / CYLINDER / RIBBON
 		uint32_t count = 24;
 		bool loop = false;

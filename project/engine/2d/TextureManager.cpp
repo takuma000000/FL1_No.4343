@@ -3,6 +3,8 @@
 #include "StringUtility.h"
 #include "SrvManager.h"
 
+#include <format>
+
 using namespace StringUtility;
 
 namespace TKM {
@@ -32,11 +34,18 @@ namespace TKM {
 		}
 
 		// テクスチャ上限チェック
-		if (!srvManager_->Available()) { return false; }
+		if (!srvManager_->Available()) {
+			OutputDebugStringW(std::format(L"TextureManager: SRV capacity exhausted: {}\n", ConvertString(filePath)).c_str());
+			return false;
+		}
 
 		// 画像読み込み
 		DirectX::ScratchImage image{};
 		std::wstring filePathW = ConvertString(filePath);
+		const auto reportFailure = [&filePathW](const wchar_t* operation, HRESULT result) {
+			OutputDebugStringW(std::format(L"TextureManager: {} failed (HRESULT 0x{:08X}): {}\n",
+				operation, static_cast<unsigned int>(result), filePathW).c_str());
+		};
 		HRESULT hr = S_FALSE;
 
 		// 拡張子がDDSかで分岐
@@ -45,7 +54,10 @@ namespace TKM {
 		} else { // WIC対応ファイル
 			hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
 		}
-		if (FAILED(hr)) { return false; }
+		if (FAILED(hr)) {
+			reportFailure(L"Image load", hr);
+			return false;
+		}
 
 		// MipMap生成用
 		DirectX::ScratchImage mipImages{};
@@ -61,7 +73,10 @@ namespace TKM {
 				image.GetMetadata(),
 				DXGI_FORMAT_R8G8B8A8_UNORM,
 				decompressed);
-			if (FAILED(hr)) { return false; }
+			if (FAILED(hr)) {
+				reportFailure(L"Decompress", hr);
+				return false;
+			}
 
 			// MipMap生成
 			hr = DirectX::GenerateMipMaps(
@@ -71,7 +86,6 @@ namespace TKM {
 				DirectX::TEX_FILTER_SRGB,
 				0,
 				mipImages);
-			if (FAILED(hr)) { return false; }
 		} else { // 非圧縮フォーマット
 			// 非圧縮ならそのまま
 			hr = DirectX::GenerateMipMaps(
@@ -81,7 +95,10 @@ namespace TKM {
 				DirectX::TEX_FILTER_SRGB,
 				0,
 				mipImages);
-			if (FAILED(hr)) { return false; }
+		}
+		if (FAILED(hr)) {
+			reportFailure(L"GenerateMipMaps", hr);
+			return false;
 		}
 
 		// テクスチャ情報作成

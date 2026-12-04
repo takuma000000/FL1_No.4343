@@ -507,25 +507,25 @@ namespace TKM {
 		modelData_.vertices_.push_back({ .position_ = {-1.0f,-1.0f,0.0f,1.0f},.texcoord_ = {1.0f,1.0f},.normal_ = {0.0f,0.0f,1.0f} });
 
 		// 通常パーティクル用テクスチャ
-		modelData_.material_.textureFilePath_ = "./resources/texture/circle.png";
+		modelData_.material_.textureFilePath_ = "./resources/texture/effects/circle.png";
 
 		//=============================================================
 		// リング頂点作成
 		//=============================================================
 		CreateRingVertices();
-		ringModelData_.material_.textureFilePath_ = "./resources/texture/gradationLine.png";
+		ringModelData_.material_.textureFilePath_ = "./resources/texture/effects/gradationLine.png";
 
 		//=============================================================
 		// シリンダー頂点作成
 		//=============================================================
 		CreateCylinderVertices();
-		cylinderModelData_.material_.textureFilePath_ = "./resources/texture/gradationLine.png";
+		cylinderModelData_.material_.textureFilePath_ = "./resources/texture/effects/gradationLine.png";
 
 		//=============================================================
 		// リボン頂点作成
 		//=============================================================
 		CreateRibbonVertices();
-		ribbonModelData_.material_.textureFilePath_ = "./resources/texture/circle.png";
+		ribbonModelData_.material_.textureFilePath_ = "./resources/texture/effects/circle.png";
 	}
 
 	void ParticleManager::CreateVR() {

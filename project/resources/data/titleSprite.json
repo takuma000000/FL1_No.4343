@@ -4,7 +4,7 @@
         {
             "background": false,
             "id": "UI#2",
-            "texture": "circle2.png"
+            "texture": "effects/circle2.png"
         }
     ],
     "sprites": {

@@ -4,12 +4,12 @@
         {
             "background": true,
             "id": "UI#1",
-            "texture": "TKMAX_logo.png"
+            "texture": "others/TKMAX_logo.png"
         },
         {
             "background": false,
             "id": "UI#2",
-            "texture": "gradationLine.png"
+            "texture": "effects/gradationLine.png"
         }
     ],
     "sprites": {
