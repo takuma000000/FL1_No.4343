@@ -33,7 +33,6 @@ namespace TKM {
 
 		bool LoadPlacedSprites();
 		void SetPlacedSprites(std::vector<PlacedSprite> sprites) { placedSprites_ = std::move(sprites); completeLayout_ = true; }
-		bool HasCompleteLayout() const { return completeLayout_; }
 		const std::vector<PlacedSprite>& GetPlacedSprites() const { return placedSprites_; }
 
 		using Getter = std::function<Values()>;

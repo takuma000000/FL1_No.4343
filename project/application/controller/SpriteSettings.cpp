@@ -65,14 +65,7 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 
 	canSave_ = spriteSave_.LoadPlacedSprites();
 	if (canSave_) {
-		auto placed = spriteSave_.GetPlacedSprites();
-		if (!spriteSave_.HasCompleteLayout()) {
-			// 旧形式では最初の2枚の素材と描画先をコードで指定していた。
-			placed.insert(placed.begin(), {
-				{ "TKMAX_logo.png", "TKMAX_logo.png", true },
-				{ "uvChecker.png", "uvChecker.png", false }
-			});
-		}
+		const auto& placed = spriteSave_.GetPlacedSprites();
 		const auto textures = placed.empty() ? std::vector<std::string>{} : FindTextures();
 		for (const auto& entry : placed) {
 			if (!std::binary_search(textures.begin(), textures.end(), entry.texture)
