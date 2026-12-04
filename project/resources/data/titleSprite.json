@@ -1,0 +1,36 @@
+{
+    "completeLayout": true,
+    "placed": [
+        {
+            "background": false,
+            "id": "UI#2",
+            "texture": "circle2.png"
+        }
+    ],
+    "sprites": {
+        "UI#2": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                653.8565673828125,
+                332.286865234375
+            ],
+            "rotation": 0.0,
+            "size": [
+                512.0,
+                512.0
+            ]
+        }
+    },
+    "version": 1
+}
