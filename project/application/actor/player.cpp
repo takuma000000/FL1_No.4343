@@ -1,5 +1,6 @@
 #include "Player.h"
 #include "Input.h"
+#include "DeltaTimeManager.h"
 
 Player::Player()
 	: pos_(0.0f, 0.0f, 0.0f)
@@ -23,6 +24,8 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	maxHp_ = 5;
 	hp_ = maxHp_;
 	invincibleTimer_ = 0;
+	totalElapsedTime_ = 0.0f;
+	damageIntervalTimer_ = 0.0f;
 
 	object_ = std::make_unique<TKM::Object3d>();
 	object_->Initialize(
@@ -98,6 +101,12 @@ void Player::Damage(int amount) {
 void Player::Update() {
 
 	if (hp_ > 0) {
+
+		const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
+
+		// 移動前の座標を保存しておく
+		const Vector3 prevPos = pos_;
+
 		// 無敵タイマーの更新と被弾中の点滅演出
 		if (invincibleTimer_ > 0) {
 			invincibleTimer_--;
@@ -130,7 +139,25 @@ void Player::Update() {
 				shotCooldown_ = 10; // 10フレーム間隔で連射（単発にしたい場合はTriggerKeyに変更）
 			}
 		}
-	} // ← 抜けていた if (hp_ > 0) の閉じ括弧
+
+		// このフレームで実際に移動したかどうかを判定
+		const bool isMoving =
+			(pos_.x != prevPos.x) ||
+			(pos_.y != prevPos.y) ||
+			(pos_.z != prevPos.z);
+
+		// 移動している間だけタイマーを進める
+		if (isMoving) {
+			totalElapsedTime_ += deltaTime;
+
+			// 10秒以上移動したら即死
+			if (totalElapsedTime_ >= kSafeDuration) {
+				invincibleTimer_ = 0; // 無敵時間中でも確実に即死させる
+				Damage(hp_);
+			}
+
+		}
+	}
 
 	// 追従カメラが設定されていれば、遅れなしで即座に一定距離を保って追従させる
 	followCamera_.Update(pos_);
@@ -191,19 +218,34 @@ void Player::ImGuiDebug() {
 
 	ImGui::Separator();
 
-	// 3. 位置（Position）
+	// 3. 移動時間制限（即死タイマー）確認
+	ImGui::Text("Move Time: %.2f / %.2f sec", totalElapsedTime_, kSafeDuration);
+	if (totalElapsedTime_ < kSafeDuration) {
+		ImGui::Text("Time Until Instant Death: %.2f sec", kSafeDuration - totalElapsedTime_);
+	}
+	else {
+		ImGui::TextColored(ImVec4(1.0f, 0.2f, 0.2f, 1.0f), "DEAD (Time Over)");
+	}
+
+	if (ImGui::Button("Reset Move Timer")) {
+		totalElapsedTime_ = 0.0f;
+	}
+
+	ImGui::Separator();
+
+	// 4. 位置（Position）
 	float p[3] = { pos_.x, pos_.y, pos_.z };
 	if (ImGui::DragFloat3("Position", p, 0.1f)) {
 		pos_ = { p[0], p[1], p[2] };
 	}
 
-	// 4. 回転（Rotation）
+	// 5. 回転（Rotation）
 	float r[3] = { rotation_.x, rotation_.y, rotation_.z };
 	if (ImGui::DragFloat3("Rotation", r, 0.01f)) {
 		rotation_ = { r[0], r[1], r[2] };
 	}
 
-	// 5. 拡大縮小（Scale）
+	// 6. 拡大縮小（Scale）
 	float s[3] = { size_.x, size_.y, size_.z };
 	if (ImGui::DragFloat3(
 		"Scale",
@@ -218,13 +260,15 @@ void Player::ImGuiDebug() {
 
 	ImGui::Separator();
 
-	// 6. リセットボタン
+	// 7. リセットボタン
 	if (ImGui::Button("Reset Transform")) {
 		pos_ = { 0.0f, 0.0f, 0.0f };
 		rotation_ = { 0.0f, 0.0f, 0.0f };
 		size_ = { 0.5f, 0.5f, 0.5f };
 		hp_ = maxHp_;
 		invincibleTimer_ = 0;
+		totalElapsedTime_ = 0.0f;
+		damageIntervalTimer_ = 0.0f;
 		isVisible_ = true;
 	}
 }

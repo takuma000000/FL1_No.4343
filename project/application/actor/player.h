@@ -103,4 +103,10 @@ private:
 	int invincibleTimer_ = 0;    // ダメージ後の無敵フレーム残り時間
 	static constexpr int kMaxInvincibleTime = 60; // 被弾後の無敵時間（60フレーム = 約1秒）
 
+	// 10秒経過後の継続ダメージ用タイマー
+	float totalElapsedTime_ = 0.0f;                 // ゲーム開始からの累計経過時間（秒）
+	float damageIntervalTimer_ = 0.0f;              // ダメージ間隔カウント用タイマー（秒）
+	static constexpr float kSafeDuration = 10.0f;   // 安全時間（10秒）
+	static constexpr float kDamageInterval = 3.0f;  // 10秒経過後のダメージ間隔（3秒）
+
 };
