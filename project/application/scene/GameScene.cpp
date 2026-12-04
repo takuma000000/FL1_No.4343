@@ -57,7 +57,6 @@ void GameScene::Finalize() {
 		enemyManager_->Clear();
 		enemyManager_.reset();
 	}
-	enemyDataCatalog_.reset();
 
 	/// ──────────────── スプライト設定終了 ───────────────
 	gameUi_.Finalize();
@@ -171,6 +170,11 @@ void GameScene::Draw3D() {
 	/// ──────── 敵描画 ────────
 	if (enemyManager_) {
 		enemyManager_->Draw();
+
+#ifdef USE_IMGUI
+		// JSONのcollisionRadiusを球形のデバッグラインで表示する。
+		enemyManager_->AddCollisionDebugLines();
+#endif
 	}
 
 	/// ──────────────── パーティクル描画 ───────────────
@@ -193,6 +197,9 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
 
 		sphere_->SetCamera(activeCamera); // テスト用Sphereにカメラを設定
 		player_->SetCamera(activeCamera); // プレイヤーにカメラを設定
+		if (enemyManager_) {
+			enemyManager_->SetCamera(activeCamera);
+		}
 	}
 
 	return activeCamera;
@@ -412,34 +419,37 @@ void GameScene::ImGuiDebug() {
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
 
+	// ──────────────── 敵管理 ───────────────
+	if (enemyManager_) {
+		enemyManager_->ImGuiDebug();
+	}
+
 #endif
 }
 
 void GameScene::InitializeEnemies() {
-	// 敵データカタログを作成し、ディレクトリから敵データを読み込む
-	enemyDataCatalog_ = std::make_unique<EnemyDataCatalog>();
-	std::string errorMessage;
-
-	// 敵データディレクトリの読み込み
-	if (!enemyDataCatalog_->LoadDirectory("resources/data/enemy", errorMessage)) {
-		Logger::Log("[Enemy] Failed to load enemy data directory.\n" + errorMessage + "\n");
-		return;
-	}
-
-	// メインカメラを取得し、敵マネージャーを初期化する
+	// カメラ初期化後に、敵データの読み込みとEnemyManagerの準備を行う。
 	TKM::Camera* mainCamera = TKM::CameraManager::GetInstance()->GetMainCamera();
 	if (!mainCamera) {
 		Logger::Log("[Enemy] Main camera is null.\n");
 		return;
 	}
 
-	// 敵マネージャーを作成し、初期化する
 	enemyManager_ = std::make_unique<EnemyManager>();
-	enemyManager_->Initialize(dxCommon_, mainCamera, *enemyDataCatalog_);
+	std::string errorMessage;
+	if (!enemyManager_->Initialize(
+		dxCommon_,
+		mainCamera,
+		"resources/data/enemy",
+		errorMessage
+	)) {
+		Logger::Log("[Enemy] Failed to initialize enemy manager.\n" + errorMessage + "\n");
+		enemyManager_.reset();
+		return;
+	}
 
 	constexpr Vector3 kBasicVirusPosition = { -15.0f, 0.0f, 0.0f };
 
-	// BasicVirusをスポーンする
 	if (!enemyManager_->Spawn("BasicVirus", kBasicVirusPosition, errorMessage)) {
 		Logger::Log("[Enemy] Failed to spawn BasicVirus.\n" + errorMessage + "\n");
 		return;

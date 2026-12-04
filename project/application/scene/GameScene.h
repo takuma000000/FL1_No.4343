@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "Player.h"
-#include "../actor/enemy/data/EnemyDataCatalog.h"
 #include "../actor/enemy/EnemyManager.h"
 
 //=============================================================
@@ -149,6 +148,5 @@ public:
 	//======================================================================
 	// 敵データ・敵管理
 	//======================================================================
-	std::unique_ptr<EnemyDataCatalog> enemyDataCatalog_ = nullptr;
 	std::unique_ptr<EnemyManager> enemyManager_ = nullptr;
 };
