@@ -29,5 +29,11 @@
 
   "transform": {
     "scale": [1.0, 1.0, 1.0]
+  },
+
+  "visualMotion": {
+    "bobAmplitude": 0.3,
+    "bobFrequency": 0.75,
+    "rotationSpeed": 0.5
   }
 }

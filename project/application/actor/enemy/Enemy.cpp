@@ -30,6 +30,9 @@ void Enemy::Initialize(
     position_ = position;
     currentHp_ = data_.maxHp;
 
+    visualMotionTimer_ = 0.0f;
+    visualRotation_ = { 0.0f, 0.0f, 0.0f };
+
     // 生成直後は攻撃できる状態にする。
     attackCooldownTimer_ = 0.0f;
 
@@ -42,6 +45,7 @@ void Enemy::Initialize(
     object3d_->SetModel(data_.modelName);
     object3d_->SetScale(data_.scale);
     object3d_->SetTranslate(position_);
+    object3d_->SetRotate(visualRotation_);
     object3d_->SetCamera(camera);
     object3d_->Update();
 }
@@ -68,9 +72,8 @@ void Enemy::Update(float deltaTime, const Vector3& targetPosition) {
         UpdateMovement(deltaTime, targetPosition);
     }
 
-    // 移動しなかった場合も描画情報は更新する。
-    object3d_->SetTranslate(position_);
-    object3d_->Update();
+    // ゲーム座標とは別に、モデルだけへ待機モーションを適用する。
+    UpdateVisualMotion(deltaTime);
 }
 
 void Enemy::Draw(TKM::DirectXCommon* dxCommon) {
@@ -199,4 +202,29 @@ void Enemy::TryAttack(const Vector3& targetPosition) {
     // JSONから読み込んだ攻撃間隔を設定し、
     // 次の攻撃まで待機させる。
     attackCooldownTimer_ = data_.attackInterval;
+}
+
+void Enemy::UpdateVisualMotion(float deltaTime) {
+    constexpr float kTwoPi = 6.283185307f;
+
+    // 負のdeltaTimeでアニメーションが逆再生されないようにする。
+    const float safeDeltaTime = (std::max)(0.0f, deltaTime);
+    visualMotionTimer_ += safeDeltaTime;
+
+    // position_は当たり判定・追尾用として維持し、
+    // 描画時にだけ上下方向のオフセットを加える。
+    Vector3 visualPosition = position_;
+    visualPosition.y +=
+        std::sin(
+            visualMotionTimer_ *
+            data_.bobFrequency *
+            kTwoPi
+        ) * data_.bobAmplitude;
+
+    visualRotation_.y +=
+        data_.rotationSpeed * safeDeltaTime;
+
+    object3d_->SetTranslate(visualPosition);
+    object3d_->SetRotate(visualRotation_);
+    object3d_->Update();
 }

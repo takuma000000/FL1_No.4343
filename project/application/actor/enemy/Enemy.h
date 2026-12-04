@@ -159,6 +159,11 @@ private:
     /// <param name="targetPosition">ターゲットの座標</param>
     void TryAttack(const Vector3& targetPosition);
 
+    /// <summary>
+    /// ゲーム座標へ影響しない、見た目だけの待機モーションを更新する。
+    /// </summary>
+    void UpdateVisualMotion(float deltaTime);
+
 private:
     //============================================================
     // 描画
@@ -183,6 +188,11 @@ private:
 
     Vector3 position_{ 0.0f, 0.0f, 0.0f };
     int currentHp_ = 0;
+
+    // 見た目の浮遊と回転に使用する状態。
+    // position_とは分離し、当たり判定の中心を動かさない。
+    float visualMotionTimer_ = 0.0f;
+    Vector3 visualRotation_{ 0.0f, 0.0f, 0.0f };
 
     // 次の攻撃が可能になるまでの残り時間。
     // 0以下の場合は攻撃可能。
