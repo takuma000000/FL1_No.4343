@@ -204,6 +204,11 @@ namespace TKM {
 	}
 
 	void ImGuiManager::DrawDebugGameImage() {
+		if (DebugGameView::acceptsUiTextures_) {
+			ImGui::TextUnformatted("テクスチャ枠");
+			ImGui::TextUnformatted("手前(デフォルト): 黄色　　背景: 青");
+		}
+
 		const auto origin = ImGui::GetCursorScreenPos();
 		const auto available = ImGui::GetContentRegionAvail();
 		const auto mapping = GameViewMapping::Fit({ origin.x, origin.y }, { available.x, available.y },

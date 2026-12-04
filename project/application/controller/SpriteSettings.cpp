@@ -11,6 +11,7 @@
 namespace {
 	namespace fs = std::filesystem;
 	const fs::path kTextureRoot = "resources/texture";
+	constexpr char kGameSpritePath[] = "resources/data/gameSprite.json";
 
 	bool IsSupportedImage(const fs::path& path) {
 		auto extension = path.extension().string();
@@ -71,7 +72,7 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 		static_cast<float>(TKM::WindowsAPI::GetClientWidth()) * 0.5f,
 		static_cast<float>(TKM::WindowsAPI::GetClientHeight()) * 0.5f
 	};
-	spriteSave_.SetSettingsPath("resources/data/GAME_SPRITE.json");
+	spriteSave_.SetSettingsPath(kGameSpritePath);
 
 	canSave_ = spriteSave_.LoadPlacedSprites();
 	if (canSave_) {
@@ -89,7 +90,7 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 	}
 
 	std::error_code error;
-	const bool layoutExists = fs::exists("resources/data/GAME_SPRITE.json", error);
+	const bool layoutExists = fs::exists(kGameSpritePath, error);
 	if (error || (layoutExists && !spriteSave_.LoadSettings())) {
 		canSave_ = false;
 		message_ = spriteSave_.GetSettingsMessage();
