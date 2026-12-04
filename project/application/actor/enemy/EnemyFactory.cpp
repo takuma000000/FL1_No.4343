@@ -42,6 +42,7 @@ std::unique_ptr<Enemy> EnemyFactory::Create(
     // Catalogから取得したEnemyDataを使用して、
     // 種類・モデル・HP・速度などをEnemyへ設定する。
     enemy->Initialize(
+        enemyData->type,
         *enemyData,
         position,
         TKM::Object3dCommon::GetInstance(),
