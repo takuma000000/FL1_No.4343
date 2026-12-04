@@ -8,7 +8,7 @@
 //=============================================================
 // SpriteSettingsクラス
 // ゲーム内スプライトの保存・編集設定を管理するクラス。
-// スプライト本体の所有権は持たない。
+// 配置済みのスプライトを所有し、背景と前面に分けて描画する。
 //=============================================================
 class SpriteSettings {
 public:
@@ -22,7 +22,8 @@ public:
 	bool SaveLayout();
 	TKM::Sprite* AddSprite(const std::string& texture, Vector2 position);
 	bool RemoveSprite(TKM::Sprite* sprite);
-	bool IsPlacedSprite(const TKM::Sprite* sprite) const;
+	bool IsBackground(const TKM::Sprite* sprite) const;
+	void SetBackground(const TKM::Sprite* sprite, bool background);
 	const std::string& GetDisplayName(const TKM::Sprite* sprite) const;
 	std::vector<TKM::Sprite*> GetSpritesInDrawOrder() const;
 	const std::string& GetMessage() const { return message_; }
@@ -42,11 +43,9 @@ private:
 	};
 
 	TKM::Sprite* CreatePlacedSprite(TKM::SpriteSave::PlacedSprite data, Vector2 position);
-	std::unique_ptr<TKM::Sprite> CreateSprite(const std::string& texture, Vector2 position, const std::string& id = {});
+	std::unique_ptr<TKM::Sprite> CreateSprite(const std::string& texture, Vector2 position, const std::string& id);
 
 	TKM::DirectXCommon* dxCommon_ = nullptr;
-	std::unique_ptr<TKM::Sprite> logo_;
-	std::unique_ptr<TKM::Sprite> checker_;
 	std::vector<PlacedSprite> placed_;
 	std::string message_;
 	bool canSave_ = true;

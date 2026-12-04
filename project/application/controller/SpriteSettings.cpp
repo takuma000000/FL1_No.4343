@@ -41,12 +41,10 @@ std::vector<std::string> SpriteSettings::FindTextures() {
 
 std::unique_ptr<TKM::Sprite> SpriteSettings::CreateSprite(const std::string& texture, Vector2 position, const std::string& id) {
 	auto sprite = std::make_unique<TKM::Sprite>();
-	sprite->SetEditorEnabled(id.empty());
+	sprite->SetEditorEnabled(false);
 	sprite->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_, texture);
-	if (!id.empty()) {
-		sprite->SetEditorName(id);
-		sprite->SetEditorEnabled(true);
-	}
+	sprite->SetEditorName(id);
+	sprite->SetEditorEnabled(true);
 	const auto& metadata = TKM::TextureManager::GetInstance()->GetMetadata(texture);
 	const Vector2 size{ static_cast<float>(metadata.width), static_cast<float>(metadata.height) };
 	sprite->SetPosition(position);
@@ -63,14 +61,18 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 		static_cast<float>(TKM::WindowsAPI::GetClientWidth()) * 0.5f,
 		static_cast<float>(TKM::WindowsAPI::GetClientHeight()) * 0.5f
 	};
-	logo_ = CreateSprite("./resources/texture/TKMAX_logo.png", center);
-	checker_ = CreateSprite("./resources/texture/uvChecker.png", center);
-
 	spriteSave_.SetSettingsPath("resources/data/GAME_SPRITE.json");
 
 	canSave_ = spriteSave_.LoadPlacedSprites();
 	if (canSave_) {
-		const auto& placed = spriteSave_.GetPlacedSprites();
+		auto placed = spriteSave_.GetPlacedSprites();
+		if (!spriteSave_.HasCompleteLayout()) {
+			// 旧形式では最初の2枚の素材と描画先をコードで指定していた。
+			placed.insert(placed.begin(), {
+				{ "TKMAX_logo.png", "TKMAX_logo.png", true },
+				{ "uvChecker.png", "uvChecker.png", false }
+			});
+		}
 		const auto textures = placed.empty() ? std::vector<std::string>{} : FindTextures();
 		for (const auto& entry : placed) {
 			if (!std::binary_search(textures.begin(), textures.end(), entry.texture)
@@ -83,8 +85,6 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 		message_ = spriteSave_.GetSettingsMessage();
 	}
 
-	RegisterSprite(logo_.get());
-	RegisterSprite(checker_.get());
 	std::error_code error;
 	const bool layoutExists = fs::exists("resources/data/GAME_SPRITE.json", error);
 	if (error || (layoutExists && !spriteSave_.LoadSettings())) {
@@ -121,9 +121,18 @@ TKM::Sprite* SpriteSettings::AddSprite(const std::string& texture, Vector2 posit
 	return sprite;
 }
 
-bool SpriteSettings::IsPlacedSprite(const TKM::Sprite* sprite) const {
-	return std::any_of(placed_.begin(), placed_.end(),
-		[sprite](const auto& entry) { return entry.sprite.get() == sprite; });
+bool SpriteSettings::IsBackground(const TKM::Sprite* sprite) const {
+	const auto entry = std::find_if(placed_.begin(), placed_.end(),
+		[sprite](const auto& item) { return item.sprite.get() == sprite; });
+	return entry != placed_.end() && entry->data.background;
+}
+
+void SpriteSettings::SetBackground(const TKM::Sprite* sprite, bool background) {
+	const auto entry = std::find_if(placed_.begin(), placed_.end(),
+		[sprite](const auto& item) { return item.sprite.get() == sprite; });
+	if (entry != placed_.end()) {
+		entry->data.background = background;
+	}
 }
 
 const std::string& SpriteSettings::GetDisplayName(const TKM::Sprite* sprite) const {
@@ -159,16 +168,19 @@ bool SpriteSettings::SaveLayout() {
 }
 
 std::vector<TKM::Sprite*> SpriteSettings::GetSpritesInDrawOrder() const {
-	std::vector<TKM::Sprite*> sprites{ logo_.get(), checker_.get() };
-	for (const auto& entry : placed_) {
-		sprites.push_back(entry.sprite.get());
+	std::vector<TKM::Sprite*> sprites;
+	sprites.reserve(placed_.size());
+	for (bool background : { true, false }) {
+		for (const auto& entry : placed_) {
+			if (entry.data.background == background) {
+				sprites.push_back(entry.sprite.get());
+			}
+		}
 	}
 	return sprites;
 }
 
 void SpriteSettings::Update() {
-	logo_->Update();
-	checker_->Update();
 	for (const auto& entry : placed_) {
 		entry.sprite->Update();
 	}
@@ -176,22 +188,25 @@ void SpriteSettings::Update() {
 
 void SpriteSettings::DrawBack() {
 	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
-	logo_->Draw();
+	for (const auto& entry : placed_) {
+		if (entry.data.background) {
+			entry.sprite->Draw();
+		}
+	}
 }
 
 void SpriteSettings::DrawFront() {
 	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
-	checker_->Draw();
 	for (const auto& entry : placed_) {
-		entry.sprite->Draw();
+		if (!entry.data.background) {
+			entry.sprite->Draw();
+		}
 	}
 }
 
 void SpriteSettings::Finalize() {
 	spriteSave_.Clear();
 	placed_.clear();
-	checker_.reset();
-	logo_.reset();
 }
 
 void SpriteSettings::RegisterSprite(TKM::Sprite* sprite) {

@@ -113,7 +113,11 @@ void UiEditorScene::DrawInspector() {
 	}
 	ImGui::TextUnformatted(layout_.GetDisplayName(selection_).c_str());
 	selection_->ImGuiDebug(true);
-	if (layout_.IsPlacedSprite(selection_) && ImGui::Button("配置から削除")) {
+	bool background = layout_.IsBackground(selection_);
+	if (ImGui::Checkbox("背景にする", &background)) {
+		layout_.SetBackground(selection_, background);
+	}
+	if (ImGui::Button("配置から削除")) {
 		gizmo_.Clear();
 		layout_.RemoveSprite(selection_);
 		selection_ = nullptr;

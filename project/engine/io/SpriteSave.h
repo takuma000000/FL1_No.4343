@@ -28,10 +28,12 @@ namespace TKM {
 		struct PlacedSprite {
 			std::string id;
 			std::string texture;
+			bool background = false;
 		};
 
 		bool LoadPlacedSprites();
-		void SetPlacedSprites(std::vector<PlacedSprite> sprites) { placedSprites_ = std::move(sprites); }
+		void SetPlacedSprites(std::vector<PlacedSprite> sprites) { placedSprites_ = std::move(sprites); completeLayout_ = true; }
+		bool HasCompleteLayout() const { return completeLayout_; }
 		const std::vector<PlacedSprite>& GetPlacedSprites() const { return placedSprites_; }
 
 		using Getter = std::function<Values()>;
@@ -66,6 +68,7 @@ namespace TKM {
 		};
 
 		std::vector<PlacedSprite> placedSprites_;
+		bool completeLayout_ = false;
 		std::map<std::string, Entry> entries_;
 		std::string settingsPath_;
 		std::string settingsMessage_;

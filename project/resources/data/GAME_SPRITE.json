@@ -1,4 +1,17 @@
 {
+    "completeLayout": true,
+    "placed": [
+        {
+            "id": "TKMAX_logo.png",
+            "texture": "TKMAX_logo.png",
+            "background": true
+        },
+        {
+            "id": "uvChecker.png",
+            "texture": "uvChecker.png",
+            "background": false
+        }
+    ],
     "sprites": {
         "TKMAX_logo.png": {
             "anchor": [
