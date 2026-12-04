@@ -113,13 +113,13 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-	<ClCompile Include="engine\scene\SceneTransition.cpp" />
-	<ClCompile Include="application\controller\SpriteSettings.cpp" />
+    <ClCompile Include="engine\scene\SceneTransition.cpp" />
+    <ClCompile Include="application\controller\SpriteSettings.cpp" />
+    <ClCompile Include="engine\imgui\SpriteEditor.cpp" />
+    <ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
+    <ClCompile Include="engine\io\SpriteSave.cpp" />
+    <ClCompile Include="application\controller\CollisionSettings.cpp" />
 	<ClCompile Include="application\controller\GameUi.cpp" />
-	<ClCompile Include="engine\imgui\SpriteEditor.cpp" />
-	<ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
-	<ClCompile Include="engine\io\SpriteSave.cpp" />
-	<ClCompile Include="application\controller\CollisionSettings.cpp" />
     <ClCompile Include="engine\effect\post\ComicPipeline.cpp" />
     <ClCompile Include="engine\effect\post\PostEffectEditor.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEffectSettings.cpp" />
@@ -221,14 +221,14 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="PlayerBullet.cpp" />
   </ItemGroup>
   <ItemGroup>
-	<ClInclude Include="engine\scene\SceneTransition.h" />
-	<ClInclude Include="application\controller\SpriteSettings.h" />
+    <ClInclude Include="engine\scene\SceneTransition.h" />
+    <ClInclude Include="application\controller\SpriteSettings.h" />
+    <ClInclude Include="engine\imgui\SpriteEditor.h" />
+    <ClInclude Include="engine\imgui\SpriteGizmo.h" />
+    <ClInclude Include="engine\io\SpriteSave.h" />
+    <ClInclude Include="application\controller\CollisionSettings.h" />
+    <ClInclude Include="engine\3d\collision\CollisionCategory.h" />
 	<ClInclude Include="application\controller\GameUi.h" />
-	<ClInclude Include="engine\imgui\SpriteEditor.h" />
-	<ClInclude Include="engine\imgui\SpriteGizmo.h" />
-	<ClInclude Include="engine\io\SpriteSave.h" />
-	<ClInclude Include="application\controller\CollisionSettings.h" />
-	<ClInclude Include="engine\3d\collision\CollisionCategory.h" />
     <ClInclude Include="engine\effect\post\PostEffectPreview.h" />
     <ClInclude Include="engine\effect\post\PostEffectEditor.h" />
     <ClInclude Include="engine\effect\particle\ParticleEffectSettings.h" />
@@ -427,6 +427,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="TKMAX.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="resources\data\maps\BranchA.csv" />
+    <None Include="resources\data\maps\BranchB.csv" />
+    <None Include="resources\data\maps\LeafA1.csv" />
+    <None Include="resources\data\maps\LeafA2.csv" />
+    <None Include="resources\data\maps\LeafB1.csv" />
+    <None Include="resources\data\maps\LeafB2.csv" />
+    <None Include="resources\data\maps\Start.csv" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

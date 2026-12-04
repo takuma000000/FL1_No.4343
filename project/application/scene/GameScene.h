@@ -8,6 +8,8 @@
 #include "GameUi.h"
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "player.h"
 #include "../actor/enemy/data/EnemyDataCatalog.h"
@@ -82,7 +84,36 @@ public:
 	/// </summary>
 	void InitializeEnemies();
 
-private:
+	private:
+	/// <summary>
+	/// 最初のマップセットを読み込みます。
+	/// </summary>
+	bool InitializeRouteMaps();
+
+	/// <summary>
+	/// プレイヤー位置から左右ルートへの移動を判定します。
+	/// </summary>
+	void UpdateRouteSelection();
+
+	/// <summary>
+	/// 現在マップと左右ルートのCSVを地続きに読み込みます。
+	/// </summary>
+	bool LoadRouteMapSet(const std::string& currentMapCsv);
+
+	/// <summary>
+	/// 選択したルートへ進みます。
+	/// </summary>
+	void AdvanceRouteMap(bool leftRoute);
+
+	/// <summary>
+	/// マップCSVに記載されたObject3dを生成します。
+	/// </summary>
+	bool LoadRouteMapObjects(
+		const std::string& mapCsv,
+		const Vector3& basePosition,
+		std::vector<std::unique_ptr<TKM::Object3d>>& objects
+	);
+
 	//======================================================================
 	// 基本システム
 	//======================================================================
@@ -98,6 +129,15 @@ private:
 	std::unique_ptr<TKM::Object3d> sphere_ = nullptr; // 球体
 
 	std::unique_ptr<Player> player_ = nullptr;
+
+	//======================================================================
+// ルートマップ
+	//======================================================================
+	std::vector<std::unique_ptr<TKM::Object3d>> routeMapObjects_;
+	std::string currentRouteMapCsv_;
+	std::string leftRouteMapCsv_;
+	std::string rightRouteMapCsv_;
+	bool routeAdvanced_ = false;
 
 	//======================================================================
 	// オブジェクト設定
