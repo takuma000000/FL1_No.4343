@@ -24,6 +24,7 @@ public:
 	bool RemoveSprite(TKM::Sprite* sprite);
 	bool IsBackground(const TKM::Sprite* sprite) const;
 	void SetBackground(const TKM::Sprite* sprite, bool background);
+	void BringToFront(const TKM::Sprite* sprite);
 	const std::string& GetDisplayName(const TKM::Sprite* sprite) const;
 	std::vector<TKM::Sprite*> GetSpritesInDrawOrder() const;
 	const std::string& GetMessage() const { return message_; }

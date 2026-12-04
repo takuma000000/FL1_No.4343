@@ -129,11 +129,15 @@ void UiEditorScene::DrawInspector() {
 }
 
 void UiEditorScene::EditCanvas() {
-	if (TKM::DebugGameView::CanUseMouse() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+	if (TKM::DebugGameView::CanUseMouse() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)
+		&& !gizmo_.IsMouseOverHandle(selection_)) {
+		gizmo_.Clear();
+		selection_ = nullptr;
 		const auto sprites = layout_.GetSpritesInDrawOrder();
 		for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
 			if (gizmo_.IsMouseOver(*it)) {
 				selection_ = *it;
+				layout_.BringToFront(selection_);
 				break;
 			}
 		}

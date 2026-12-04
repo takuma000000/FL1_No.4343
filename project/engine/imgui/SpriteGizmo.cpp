@@ -122,6 +122,15 @@ namespace TKM {
 #endif
 	}
 
+	bool SpriteGizmo::IsMouseOverHandle(const Sprite* sprite) const {
+#ifdef USE_IMGUI
+		return sprite && HitTestHandle(CalculateGeometry(*sprite)) != Handle::None;
+#else
+		(void)sprite;
+		return false;
+#endif
+	}
+
 	SpriteGizmo::Handle SpriteGizmo::HitTestHandle(
 		const Geometry& geometry
 	) const {

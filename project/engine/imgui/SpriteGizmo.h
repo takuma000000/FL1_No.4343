@@ -13,6 +13,7 @@ namespace TKM {
 		/// マウスがスプライトの表示範囲内にあるか確認します。
 		/// </summary>
 		bool IsMouseOver(const Sprite* sprite) const;
+		bool IsMouseOverHandle(const Sprite* sprite) const;
 
 		/// <summary>
 		/// 選択中スプライトのGizmoを更新・描画します。
