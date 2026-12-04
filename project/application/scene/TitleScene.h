@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BaseScene.h"
+#include "SpriteSettings.h"
 #include "CameraManager.h"
 #include "DirectionalLight.h"
 
@@ -74,6 +75,7 @@ public:
 	TKM::Camera* UpdateActiveCamera();
 
 private:
+	SpriteSettings spriteSettings_;
 	//======================================================================
 	// 基本システム
 	//======================================================================

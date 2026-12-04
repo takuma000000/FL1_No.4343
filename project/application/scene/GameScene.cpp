@@ -16,7 +16,7 @@ void GameScene::Initialize() {
 	/// ──────────────── 各種初期化処理 ───────────────
 	InitializeObjects();
 	objectSettings_.Initialize(sphere_.get(), player_.get());
-	spriteSettings_.Initialize(dxCommon_);
+	spriteSettings_.Initialize(dxCommon_, GetSceneName());
 	InitializeCamera();
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
 	const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()

@@ -15,7 +15,7 @@ public:
 	/// <summary>
 	/// スプライトの保存・編集設定を初期化します。
 	/// </summary>
-	void Initialize(TKM::DirectXCommon* dxCommon);
+	void Initialize(TKM::DirectXCommon* dxCommon, const std::string& sceneName);
 	void Update();
 	void DrawBack();
 	void DrawFront();

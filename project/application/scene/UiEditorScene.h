@@ -4,6 +4,10 @@
 #include "SpriteGizmo.h"
 #include "SpriteSettings.h"
 
+#include <array>
+#include <optional>
+#include <iterator>
+
 class UiEditorScene : public TKM::BaseScene {
 public:
 	explicit UiEditorScene(TKM::DirectXCommon* dxCommon) : dxCommon_(dxCommon) {}
@@ -22,7 +26,11 @@ private:
 	void EditCanvas();
 
 	TKM::DirectXCommon* dxCommon_;
-	SpriteSettings layout_;
+	static constexpr const char* kTargets[] = { "GAME", "TITLE", "CLEAR", "GAMEOVER" };
+	std::array<std::optional<SpriteSettings>, std::size(kTargets)> layouts_;
+	int targetIndex_ = 0;
+	void SelectTarget(int index);
+	SpriteSettings& Layout() { return *layouts_[targetIndex_]; }
 	TKM::SpriteGizmo gizmo_;
 	TKM::Sprite* selection_ = nullptr;
 	std::vector<std::string> textures_;
