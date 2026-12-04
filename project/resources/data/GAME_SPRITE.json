@@ -1,6 +1,36 @@
 {
     "completeLayout": true,
-    "placed": [],
-    "sprites": {},
+    "placed": [
+        {
+            "background": true,
+            "id": "UI#1",
+            "texture": "TKMAX_logo.png"
+        }
+    ],
+    "sprites": {
+        "UI#1": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                161.99826049804688,
+                141.70181274414063
+            ],
+            "rotation": 0.0,
+            "size": [
+                246.42576599121094,
+                154.0832061767578
+            ]
+        }
+    },
     "version": 1
 }
