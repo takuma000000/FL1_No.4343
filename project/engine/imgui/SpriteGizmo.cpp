@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <vector>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -189,6 +190,10 @@ namespace TKM {
 			float offset = 0.0f;
 			float guide = 0.0f;
 			bool matched = false;
+			// 等間隔の場合は2つの隙間の両端と、ガイドを置く直交軸座標を保持する。
+			std::array<float, 4> gapEnds{};
+			float crossGuide = 0.0f;
+			bool equalGap = false;
 
 			void Consider(const std::array<float, 3>& moving, const std::array<float, 3>& fixed) {
 				for (float source : moving) {
@@ -225,12 +230,65 @@ namespace TKM {
 		AxisSnap x{ tolerance }, y{ tolerance };
 		x.Consider(movingX, { 0.0f, canvasSize.x * 0.5f, canvasSize.x });
 		y.Consider(movingY, { 0.0f, canvasSize.y * 0.5f, canvasSize.y });
+		struct Bounds {
+			std::array<float, 3> x;
+			std::array<float, 3> y;
+		};
+		std::vector<Bounds> fixed;
+		fixed.reserve(targets.size());
 		for (const auto* target : targets) {
-			if (target == &sprite) { continue; }
+			if (!target || target == &sprite) { continue; }
 			const auto targetGeometry = CalculateGeometry(*target);
-			x.Consider(movingX, anchors(targetGeometry, &Vector2::x, 0.0f));
-			y.Consider(movingY, anchors(targetGeometry, &Vector2::y, 0.0f));
+			const auto& bounds = fixed.emplace_back(
+				anchors(targetGeometry, &Vector2::x, 0.0f),
+				anchors(targetGeometry, &Vector2::y, 0.0f));
+			x.Consider(movingX, bounds.x);
+			y.Consider(movingY, bounds.y);
 		}
+
+		// 同じ列・行で、2枚の間または外側に並べたときの等間隔位置を候補にする。
+		const auto considerEqualGap = [&](AxisSnap& snap, const auto& moving, const auto& movingCross,
+			auto along, auto across) {
+			const float extent = moving.back() - moving.front();
+			const auto consider = [&](float newStart, std::array<float, 4> gapEnds, float crossGuide) {
+				const float delta = newStart - moving.front();
+				const float distance = std::abs(delta);
+				if (distance >= tolerance || distance > snap.threshold
+					|| (snap.equalGap && distance == snap.threshold)) { return; }
+				snap.threshold = distance;
+				snap.offset = delta;
+				snap.matched = true;
+				snap.equalGap = true;
+				snap.gapEnds = gapEnds;
+				snap.crossGuide = crossGuide;
+			};
+			for (const auto& first : fixed) {
+				for (const auto& second : fixed) {
+					const auto& a = first.*along;
+					const auto& b = second.*along;
+					const float gap = b.front() - a.back();
+					if (gap <= 0.0f) { continue; }
+
+					const auto& ac = first.*across;
+					const auto& bc = second.*across;
+					const float low = std::max({ ac.front(), bc.front(), movingCross.front() });
+					const float high = std::min({ ac.back(), bc.back(), movingCross.back() });
+					if (high <= low) { continue; }
+					const float crossGuide = (low + high) * 0.5f;
+
+					const float left = a.front() - gap - extent;
+					consider(left, { left + extent, a.front(), a.back(), b.front() }, crossGuide);
+					const float right = b.back() + gap;
+					consider(right, { a.back(), b.front(), b.back(), right }, crossGuide);
+					if (gap > extent) {
+						const float middle = a.back() + (gap - extent) * 0.5f;
+						consider(middle, { a.back(), middle, middle + extent, b.front() }, crossGuide);
+					}
+				}
+			}
+		};
+		considerEqualGap(x, movingX, movingY, &Bounds::x, &Bounds::y);
+		considerEqualGap(y, movingY, movingX, &Bounds::y, &Bounds::x);
 
 		if (x.matched || y.matched) {
 			auto* drawList = DebugGameView::DrawList();
@@ -240,8 +298,23 @@ namespace TKM {
 				drawList->AddLine({ start.x, start.y }, { end.x, end.y }, IM_COL32(255, 90, 205, 255), 1.5f);
 			};
 			DebugGameView::PushClip();
-			if (x.matched) { drawGuide({ x.guide, 0.0f }, { x.guide, canvasSize.y }); }
-			if (y.matched) { drawGuide({ 0.0f, y.guide }, { canvasSize.x, y.guide }); }
+			const auto drawGaps = [&](const AxisSnap& snap, bool horizontal) {
+				const float cap = 3.0f * DebugGameView::GameUnitsPerPixel();
+				const auto point = [horizontal](float along, float across) {
+					return horizontal ? Vector2{ along, across } : Vector2{ across, along };
+				};
+				for (int i = 0; i < 4; i += 2) {
+					const float start = snap.gapEnds[i];
+					const float end = snap.gapEnds[i + 1];
+					drawGuide(point(start, snap.crossGuide), point(end, snap.crossGuide));
+					drawGuide(point(start, snap.crossGuide - cap), point(start, snap.crossGuide + cap));
+					drawGuide(point(end, snap.crossGuide - cap), point(end, snap.crossGuide + cap));
+				}
+			};
+			if (x.equalGap) { drawGaps(x, true); }
+			else if (x.matched) { drawGuide({ x.guide, 0.0f }, { x.guide, canvasSize.y }); }
+			if (y.equalGap) { drawGaps(y, false); }
+			else if (y.matched) { drawGuide({ 0.0f, y.guide }, { canvasSize.x, y.guide }); }
 			DebugGameView::PopClip();
 		}
 		return Add(position, { x.offset, y.offset });
