@@ -117,6 +117,12 @@ void UiEditorScene::DrawInspector() {
 	if (ImGui::Checkbox("背景にする", &background)) {
 		layout_.SetBackground(selection_, background);
 	}
+	ImGui::BeginDisabled(!layout_.CanRestorePlacement(selection_));
+	if (ImGui::Button("元の配置に戻す")) {
+		gizmo_.Clear();
+		layout_.RestorePlacement(selection_);
+	}
+	ImGui::EndDisabled();
 	if (ImGui::Button("配置から削除")) {
 		gizmo_.Clear();
 		layout_.RemoveSprite(selection_);

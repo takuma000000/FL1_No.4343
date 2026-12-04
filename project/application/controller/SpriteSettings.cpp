@@ -20,6 +20,16 @@ namespace {
 	}
 }
 
+SpriteSettings::Placement SpriteSettings::Placement::Capture(const TKM::Sprite& sprite, bool background) {
+	return { sprite.GetPosition(), sprite.GetSize(), sprite.GetRotation(), background };
+}
+
+bool SpriteSettings::Placement::operator==(const Placement& other) const {
+	return position.x == other.position.x && position.y == other.position.y
+		&& size.x == other.size.x && size.y == other.size.y
+		&& rotation == other.rotation && background == other.background;
+}
+
 std::vector<std::string> SpriteSettings::FindTextures() {
 	std::vector<std::string> textures;
 	std::error_code error;
@@ -84,6 +94,9 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 		canSave_ = false;
 		message_ = spriteSave_.GetSettingsMessage();
 	}
+	for (auto& entry : placed_) {
+		entry.originalPlacement = Placement::Capture(*entry.sprite, entry.data.background);
+	}
 	Update();
 }
 
@@ -94,7 +107,8 @@ TKM::Sprite* SpriteSettings::CreatePlacedSprite(TKM::SpriteSave::PlacedSprite da
 	}
 	auto sprite = CreateSprite(path, position, data.id);
 	auto* result = sprite.get();
-	placed_.push_back({ std::move(data), std::move(sprite) });
+	const auto originalPlacement = Placement::Capture(*sprite, data.background);
+	placed_.push_back({ std::move(data), std::move(sprite), originalPlacement });
 	RegisterSprite(result);
 	return result;
 }
@@ -153,6 +167,27 @@ bool SpriteSettings::RemoveSprite(TKM::Sprite* sprite) {
 	return true;
 }
 
+bool SpriteSettings::CanRestorePlacement(const TKM::Sprite* sprite) const {
+	const auto entry = std::find_if(placed_.begin(), placed_.end(),
+		[sprite](const auto& item) { return item.sprite.get() == sprite; });
+	return entry != placed_.end()
+		&& !(Placement::Capture(*entry->sprite, entry->data.background) == entry->originalPlacement);
+}
+
+void SpriteSettings::RestorePlacement(TKM::Sprite* sprite) {
+	const auto entry = std::find_if(placed_.begin(), placed_.end(),
+		[sprite](const auto& item) { return item.sprite.get() == sprite; });
+	if (entry == placed_.end()) {
+		return;
+	}
+
+	const auto& original = entry->originalPlacement;
+	sprite->SetPosition(original.position);
+	sprite->SetSize(original.size);
+	sprite->SetRotation(original.rotation);
+	entry->data.background = original.background;
+}
+
 bool SpriteSettings::SaveLayout() {
 	if (!canSave_) {
 		message_ = "既存の配置を読み込めなかったため保存できません。";
@@ -164,6 +199,11 @@ bool SpriteSettings::SaveLayout() {
 	}
 	spriteSave_.SetPlacedSprites(std::move(data));
 	const bool saved = spriteSave_.SaveSettings();
+	if (saved) {
+		for (auto& entry : placed_) {
+			entry.originalPlacement = Placement::Capture(*entry.sprite, entry.data.background);
+		}
+	}
 	message_ = spriteSave_.GetSettingsMessage();
 	return saved;
 }

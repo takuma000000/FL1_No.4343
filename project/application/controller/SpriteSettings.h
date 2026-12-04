@@ -20,6 +20,8 @@ public:
 	void DrawBack();
 	void DrawFront();
 	bool SaveLayout();
+	bool CanRestorePlacement(const TKM::Sprite* sprite) const;
+	void RestorePlacement(TKM::Sprite* sprite);
 	TKM::Sprite* AddSprite(const std::string& texture, Vector2 position);
 	bool RemoveSprite(TKM::Sprite* sprite);
 	bool IsBackground(const TKM::Sprite* sprite) const;
@@ -38,9 +40,20 @@ public:
 private:
 	void RegisterSprite(TKM::Sprite* sprite);
 
+	struct Placement {
+		Vector2 position;
+		Vector2 size;
+		float rotation;
+		bool background;
+
+		static Placement Capture(const TKM::Sprite& sprite, bool background);
+		bool operator==(const Placement& other) const;
+	};
+
 	struct PlacedSprite {
 		TKM::SpriteSave::PlacedSprite data;
 		std::unique_ptr<TKM::Sprite> sprite;
+		Placement originalPlacement;
 	};
 
 	TKM::Sprite* CreatePlacedSprite(TKM::SpriteSave::PlacedSprite data, Vector2 position);
