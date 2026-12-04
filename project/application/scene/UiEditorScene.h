@@ -11,6 +11,8 @@ public:
 	void Initialize() override;
 	void Finalize() override;
 	void Update() override;
+	void Draw() override { DrawSprite(); }
+	void Draw3D() override {}
 	void DrawSprite() override;
 
 private:
