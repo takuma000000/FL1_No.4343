@@ -28,11 +28,14 @@ namespace TKM {
 		void Validate() const; // 不正な値は例外。ファイルやGPUには触れない。
 	};
 
+	// エディタとゲームで共有するパーティクル設定をJSONで読み書きする。
 	class ParticleEffectStore {
 	public:
 		static constexpr const char* kDirectory = "resources/effects";
+		// 保存先のファイル名として使えるプリセット名かを判定する。
 		static bool IsValidName(const std::string& name);
 		static bool Exists(const std::string& name);
+		// 保存済みのプリセット名を列挙する。
 		static std::vector<std::string> List();
 		// 失敗時はoutと既存ファイルを変更しない。errorに理由を返す。
 		static bool Load(const std::string& name, ParticleEffectSettings& out, std::string& error);

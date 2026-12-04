@@ -30,6 +30,7 @@ namespace TKM {
 #include "imgui.h"
 #include <string>
 namespace TKM {
+	// ゲームビューの座標変換・入力状態と、エディタのオーバーレイ描画を共有する。
 	class DebugGameView {
 	public:
 #if defined(_DEBUG)
@@ -37,11 +38,13 @@ namespace TKM {
 		inline static ImDrawList* drawList_ = nullptr;
 		inline static bool hovered_ = false;
 		inline static bool mouseSurfaceActive_ = false;
+		// UIエディタのシーンだけが素材ドロップを受け付ける。
 		inline static bool acceptsUiTextures_ = false;
 		inline static std::string droppedUiTexture_;
 		inline static Vector2 droppedUiPosition_{};
 		static constexpr char kUiTexturePayload[] = "TKM_UI_TEXTURE";
 		static bool CanUseMouse() { return mapping_.Valid() && hovered_ && !ImGui::GetIO().WantTextInput && (!ImGui::IsAnyItemActive() || mouseSurfaceActive_); }
+		// 縮小表示されていても、スプライト操作にはゲーム解像度の座標を使う。
 		static ImVec2 MousePosition() {
 			const auto mouse = ImGui::GetMousePos();
 			const auto game = mapping_.ToGame({ mouse.x, mouse.y }); return { game.x, game.y };

@@ -8,13 +8,26 @@
 
 class Input;
 
+//=============================================================
+// Playerクラス
+// プレイヤーの移動、弾の発射、モデル描画と追従カメラを管理する。
+//=============================================================
 class Player {
 public:
 	Player();
 	~Player();
 
+	/// <summary>
+	/// プレイヤーの描画オブジェクトを初期化します。
+	/// </summary>
 	void Initialize(TKM::DirectXCommon* dxCommon);
+	/// <summary>
+	/// 操作入力、プレイヤーと弾の状態、追従カメラを更新します。
+	/// </summary>
 	void Update();
+	/// <summary>
+	/// プレイヤーと弾を描画します。
+	/// </summary>
 	void Draw(TKM::DirectXCommon* dxCommon);
 
 #ifdef USE_IMGUI
