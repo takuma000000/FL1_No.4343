@@ -14,15 +14,14 @@ Enemy::Enemy() = default;
 Enemy::~Enemy() = default;
 
 void Enemy::Initialize(
-    EnemyType type,
     const EnemyData& data,
     const Vector3& position,
     TKM::Object3dCommon* object3dCommon,
     TKM::DirectXCommon* dxCommon,
     TKM::Camera* camera
 ) {
-    type_ = type;
     data_ = data;
+    type_ = data_.type;
     position_ = position;
     currentHp_ = data_.maxHp;
 
@@ -42,27 +41,40 @@ void Enemy::Initialize(
 }
 
 void Enemy::Update(float deltaTime, const Vector3& targetPosition) {
-    // 死亡後は移動やObject3dの更新を行わない。
-    if (!IsAlive() || !object3d_) {
+    if (!CanUpdate()) {
         return;
     }
 
-    // 攻撃を行ったかどうかのフラグをリセットする。
-    didAttackThisFrame_ = false;
-
-    // 次の攻撃までの待機時間を更新する
+    BeginUpdate();
     UpdateAttackCooldown(deltaTime);
+    UpdateAction(deltaTime, targetPosition);
+    UpdateObjectTransform();
+}
 
-    // ターゲットが索敵範囲内にいる場合だけ追跡する。
-    if (IsWithinDetectionRange(targetPosition)) {
-        // 攻撃可能な状態であれば、攻撃を開始する。
-        TryAttack(targetPosition);
+bool Enemy::CanUpdate() const {
+    // 死亡後や描画オブジェクトの生成前は更新しない。
+    return IsAlive() && object3d_ != nullptr;
+}
 
-        // 攻撃可能な距離まで接近していない場合は、移動する。
-        UpdateMovement(deltaTime, targetPosition);
+void Enemy::BeginUpdate() {
+    // 攻撃情報は1フレームだけ有効なため、更新開始時に戻す。
+    didAttackThisFrame_ = false;
+}
+
+void Enemy::UpdateAction(float deltaTime, const Vector3& targetPosition) {
+    // 索敵範囲外では攻撃も移動も行わない。
+    if (!IsWithinDetectionRange(targetPosition)) {
+        return;
     }
 
-    // 移動しなかった場合も描画情報は更新する。
+    // 攻撃判定後に移動を行う。
+    // 攻撃範囲内の場合、UpdateMovement側で移動を停止する。
+    TryAttack(targetPosition);
+    UpdateMovement(deltaTime, targetPosition);
+}
+
+void Enemy::UpdateObjectTransform() {
+    // Enemyが管理するゲーム座標を、描画用Object3dへ反映する。
     object3d_->SetTranslate(position_);
     object3d_->Update();
 }

@@ -13,8 +13,9 @@ namespace TKM {
 }
 
 //=============================================================
-// 敵クラス
-// 座標・HP・移動・描画など、敵の共通処理を管理する。
+// 1体の敵を表すクラス。
+// HP・座標などの実行中の状態と、移動・攻撃・描画などの共通処理を担当する。
+// JSONの読み込み、Enemyの生成、複数個体の管理は担当しない。
 //=============================================================
 class Enemy {
 public:
@@ -25,10 +26,10 @@ public:
     Enemy& operator=(const Enemy&) = delete;
 
     /// <summary>
-    /// 敵を初期化する。
+    /// EnemyDataと生成座標から敵を初期化する。
     /// </summary>
+    /// <param name="data">敵の種類を含む、JSONから読み込んだ設定値</param>
     void Initialize(
-        EnemyType type,
         const EnemyData& data,
         const Vector3& position,
         TKM::Object3dCommon* object3dCommon,
@@ -121,6 +122,26 @@ public:
     void SetPosition(const Vector3& position) { position_ = position; }
 
 private:
+    /// <summary>
+    /// Enemyを更新できる状態か判定する。
+    /// </summary>
+    bool CanUpdate() const;
+
+    /// <summary>
+    /// フレームごとの一時的な状態を初期化する。
+    /// </summary>
+    void BeginUpdate();
+
+    /// <summary>
+    /// 索敵結果に応じて攻撃と移動を更新する。
+    /// </summary>
+    void UpdateAction(float deltaTime, const Vector3& targetPosition);
+
+    /// <summary>
+    /// Enemyが持つ座標を描画オブジェクトへ反映する。
+    /// </summary>
+    void UpdateObjectTransform();
+
     /// <summary>
     /// 敵の種類に応じた移動を行う。
     /// </summary>

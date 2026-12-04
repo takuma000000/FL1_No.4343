@@ -28,8 +28,9 @@ struct EnemyAttackEvent {
 };
 
 //=============================================================
-// 敵マネージャークラス
-// 敵の生成・更新・描画・破棄を一括管理する。
+// シーン内に存在するEnemyの所有と一括処理を担当するクラス。
+// 生成要求、全個体の更新・描画、死亡個体の破棄、攻撃イベントの収集を行う。
+// 1体ごとの移動方法や攻撃判断など、敵固有の行動は担当しない。
 //=============================================================
 class EnemyManager {
 public:
@@ -91,6 +92,16 @@ public:
     const std::vector<EnemyAttackEvent>& GetAttackEvents() const { return attackEvents_; }
 
 private:
+    /// <summary>
+    /// Enemyがこのフレームに発生させた攻撃情報を回収する。
+    /// </summary>
+    void CollectAttackEvent(const Enemy& enemy);
+
+    /// <summary>
+    /// HPが0になったEnemyを管理対象から削除する。
+    /// </summary>
+    void RemoveDeadEnemies();
+
     // これらはEnemyManagerが所有せず、シーン側が生存期間を管理する。
     TKM::DirectXCommon* dxCommon_ = nullptr;
     TKM::Camera* camera_ = nullptr;
