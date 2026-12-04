@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "player.h"
+#include "Player.h"
 #include "../actor/enemy/data/EnemyDataCatalog.h"
 #include "../actor/enemy/EnemyManager.h"
 

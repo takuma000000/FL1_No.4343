@@ -2,7 +2,7 @@
 #include "MyGame.h"
 #include "Object3d.h"
 #include "FollowCamera.h"
-#include "../../PlayerBullet.h"
+#include "PlayerBullet.h"
 #include <memory>
 #include <list>
 
