@@ -20,7 +20,10 @@ namespace TKM {
 		/// <summary>
 		/// 選択中スプライトのGizmoの操作を更新します。
 		/// </summary>
-		void Update(Sprite* sprite, std::span<Sprite* const> snapTargets, Vector2 canvasSize);
+		/// <param name="sprite">操作対象のスプライト</param>
+		/// <param name="snapTargets">吸着先のスプライト一覧</param>
+		/// <param name="canvasSize">吸着先の画面サイズ。省略すると吸着しません。</param>
+		void Update(Sprite* sprite, std::span<Sprite* const> snapTargets = {}, Vector2 canvasSize = {});
 		void Draw(const Sprite& sprite) const;
 
 		/// <summary>

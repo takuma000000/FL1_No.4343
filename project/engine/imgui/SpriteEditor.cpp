@@ -159,9 +159,11 @@ namespace TKM {
 		// ──────────────── 選択中スプライトのマウス操作 ───────────────
 		if (selectedIndex_ > 0
 			&& selectedIndex_ <= static_cast<int>(entries_.size())) {
-			spriteGizmo_.Update(
-				entries_[selectedIndex_ - 1].sprite_
-			);
+			auto* sprite = entries_[selectedIndex_ - 1].sprite_;
+			spriteGizmo_.Update(sprite);
+			if (sprite) {
+				spriteGizmo_.Draw(*sprite);
+			}
 		} else {
 			spriteGizmo_.Clear();
 		}
