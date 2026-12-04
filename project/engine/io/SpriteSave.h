@@ -4,6 +4,8 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace TKM {
 
@@ -22,6 +24,16 @@ namespace TKM {
 			bool isFlipX_ = false;
 			bool isFlipY_ = false;
 		};
+
+		struct PlacedSprite {
+			std::string id;
+			std::string texture;
+			bool background = false;
+		};
+
+		bool LoadPlacedSprites();
+		void SetPlacedSprites(std::vector<PlacedSprite> sprites) { placedSprites_ = std::move(sprites); completeLayout_ = true; }
+		const std::vector<PlacedSprite>& GetPlacedSprites() const { return placedSprites_; }
 
 		using Getter = std::function<Values()>;
 		using Setter = std::function<void(const Values&)>;
@@ -54,6 +66,8 @@ namespace TKM {
 			Setter setter_;
 		};
 
+		std::vector<PlacedSprite> placedSprites_;
+		bool completeLayout_ = false;
 		std::map<std::string, Entry> entries_;
 		std::string settingsPath_;
 		std::string settingsMessage_;

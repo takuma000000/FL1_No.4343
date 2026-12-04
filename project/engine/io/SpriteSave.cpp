@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <set>
 #include <utility>
 
 namespace {
@@ -85,6 +86,52 @@ namespace TKM {
 
 	void SpriteSave::Clear() {
 		entries_.clear();
+		placedSprites_.clear();
+		completeLayout_ = false;
+	}
+
+	bool SpriteSave::LoadPlacedSprites() {
+		try {
+			if (!std::filesystem::exists(settingsPath_)) {
+				placedSprites_.clear();
+				completeLayout_ = false;
+				return true;
+			}
+			std::ifstream file(settingsPath_);
+			nlohmann::json data;
+			file >> data;
+			if (data.at("version") != 1 || !data.at("sprites").is_object()) {
+				throw std::runtime_error("Invalid sprite layout");
+			}
+
+			const bool complete = data.value("completeLayout", false);
+			std::vector<PlacedSprite> sprites;
+			std::set<std::string> ids;
+			if (complete || data.contains("placed")) {
+				const auto& placed = data.at("placed");
+				if (!placed.is_array()) {
+					throw std::runtime_error("Placed sprites must be an array");
+				}
+				for (const auto& entry : placed) {
+					PlacedSprite sprite{
+						entry.at("id").get<std::string>(),
+						entry.at("texture").get<std::string>(),
+						entry.value("background", false)
+					};
+					if (sprite.id.empty() || (!complete && !sprite.id.starts_with("UI#")) || sprite.texture.empty()
+						|| !ids.insert(sprite.id).second || !data.at("sprites").contains(sprite.id)) {
+						throw std::runtime_error("Invalid placed sprite");
+					}
+					sprites.push_back(std::move(sprite));
+				}
+			}
+			placedSprites_ = std::move(sprites);
+			completeLayout_ = complete;
+			return true;
+		} catch (const std::exception& error) {
+			settingsMessage_ = "UI配置の読込失敗: " + std::string(error.what());
+			return false;
+		}
 	}
 
 	bool SpriteSave::SaveSettings() {
@@ -118,10 +165,17 @@ namespace TKM {
 				};
 			}
 
-			const nlohmann::json data = {
+			nlohmann::json data = {
 				{ "version", 1 },
 				{ "sprites", std::move(sprites) }
 			};
+			if (completeLayout_ || !placedSprites_.empty()) {
+				data["completeLayout"] = completeLayout_;
+				auto& placed = data["placed"] = nlohmann::json::array();
+				for (const auto& sprite : placedSprites_) {
+					placed.push_back({ { "id", sprite.id }, { "texture", sprite.texture }, { "background", sprite.background } });
+				}
+			}
 
 			const std::filesystem::path path(settingsPath_);
 			if (!path.parent_path().empty()) {

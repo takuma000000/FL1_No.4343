@@ -5,7 +5,6 @@
 #include "TextureManager.h"
 #include "ModelManager.h"
 #include "Object3dCommon.h"
-#include "SpriteCommon.h"
 
 #include <cassert>
 
@@ -34,6 +33,8 @@ void GameOverScene::Initialize() {
 }
 
 void GameOverScene::Finalize() {
+	spriteSettings_.Finalize();
+
 	/// ──────────────── ライトの終了 ───────────────
 	directionalLight_.reset();
 
@@ -44,6 +45,8 @@ void GameOverScene::Finalize() {
 }
 
 void GameOverScene::Update() {
+	spriteSettings_.Update();
+
 	/// ──────────────── カメラ更新 ───────────────
 	UpdateActiveCamera();
 
@@ -68,11 +71,12 @@ void GameOverScene::Draw3D() {
 }
 
 void GameOverScene::DrawSprite() {
-	/// ──────────────── 2D描画共通設定 ───────────────
-	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
+	spriteSettings_.DrawFront();
 }
 
-void GameOverScene::DrawBack() {}
+void GameOverScene::DrawBack() {
+	spriteSettings_.DrawBack();
+}
 
 TKM::Camera* GameOverScene::UpdateActiveCamera() {
 	return TKM::CameraManager::GetInstance()->Update();
@@ -81,7 +85,9 @@ TKM::Camera* GameOverScene::UpdateActiveCamera() {
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
 // スプライトを作成し、初期化する
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-void GameOverScene::InitializeSprite() {}
+void GameOverScene::InitializeSprite() {
+	spriteSettings_.Initialize(dxCommon_, GetSceneName());
+}
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
 // 3Dオブジェクトを作成し、初期化する

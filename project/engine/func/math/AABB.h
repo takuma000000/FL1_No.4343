@@ -89,6 +89,38 @@ public:
 		return true;
 	}
 
+	/// <summary>
+	/// 2つのAABBが、中心と半径を線形に変化させる間に重なるか判定します。
+	/// </summary>
+	bool IsCollidingDuringMotion(const AABB& end, const AABB& otherStart, const AABB& otherEnd) const {
+		const Vector3 startOffset = center_ - otherStart.center_;
+		const Vector3 endOffset = end.center_ - otherEnd.center_;
+		const Vector3 startExtent = halfSize_ + otherStart.halfSize_;
+		const Vector3 endExtent = end.halfSize_ + otherEnd.halfSize_;
+		float firstTime = 0.0f;
+		float lastTime = 1.0f;
+
+		// 各軸で両側の境界が重なる時刻の範囲を絞る。
+		const auto clip = [&](float startGap, float endGap) {
+			if (startGap > 0.0f) {
+				if (endGap > 0.0f) {
+					return false;
+				}
+				firstTime = (std::max)(firstTime, startGap / (startGap - endGap));
+			} else if (endGap > 0.0f) {
+				lastTime = (std::min)(lastTime, startGap / (startGap - endGap));
+			}
+			return firstTime <= lastTime;
+		};
+		const auto clipAxis = [&](float start, float finish, float startHalf, float endHalf) {
+			return clip(start - startHalf, finish - endHalf)
+				&& clip(-start - startHalf, -finish - endHalf);
+		};
+		return clipAxis(startOffset.x, endOffset.x, startExtent.x, endExtent.x)
+			&& clipAxis(startOffset.y, endOffset.y, startExtent.y, endExtent.y)
+			&& clipAxis(startOffset.z, endOffset.z, startExtent.z, endExtent.z);
+	}
+
 private:
 	//======================================================================
 	// AABB（軸平行境界ボックス）

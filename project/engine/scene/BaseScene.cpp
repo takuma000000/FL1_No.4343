@@ -1,5 +1,6 @@
 #include "BaseScene.h"
 #include <string>
+#include <string_view>
 #include <vector>
 #include <algorithm>
 #include <cwchar>
@@ -45,22 +46,28 @@ namespace TKM {
 
 		ImGui::Begin("シーン移動");
 
-		static int currentSceneIndex = 0;
-
 		const char* sceneNames[] = {
 			"TITLE",
 			"GAME",
 			"CLEAR",
 			"GAMEOVER",
-			"PARTICLE_EDITOR"
+			"PARTICLE_EDITOR",
+#if defined(_DEBUG)
+			"UI_EDITOR",
+#endif
 		};
 
-		ImGui::Combo(
-			"移動先",
-			&currentSceneIndex,
-			sceneNames,
-			IM_ARRAYSIZE(sceneNames)
-		);
+		const std::string_view currentSceneName = GetSceneName();
+		int sceneIndex = -1;
+		for (int i = 0; i < IM_ARRAYSIZE(sceneNames); ++i) {
+			if (currentSceneName == sceneNames[i]) {
+				sceneIndex = i;
+				break;
+			}
+		}
+		if (ImGui::Combo("移動先", &sceneIndex, sceneNames, IM_ARRAYSIZE(sceneNames))) {
+			sceneManager_->ChangeScene(sceneNames[sceneIndex]);
+		}
 
 		const char* transitionNames[] = {
 			"黒フェード", "白フラッシュ", "斜めワイプ", "アイリス", "タイルワイプ",
@@ -69,10 +76,6 @@ namespace TKM {
 		int transitionIndex = static_cast<int>(sceneManager_->GetTransitionType());
 		if (ImGui::Combo("遷移演出", &transitionIndex, transitionNames, IM_ARRAYSIZE(transitionNames))) {
 			sceneManager_->SetTransitionType(static_cast<SceneTransition::Type>(transitionIndex));
-		}
-
-		if (ImGui::Button("シーン移動")) {
-			sceneManager_->ChangeScene(sceneNames[currentSceneIndex]);
 		}
 
 		ImGui::Separator();
@@ -583,21 +586,16 @@ namespace TKM {
 	}
 
 	void BaseScene::FrameEnd() {
-		// パフォーマンス情報更新
-		UpdatePerformanceInfo();
-
-		// メモリ使用量更新
-		UpdateMemory();
-
+		if (ShowsCommonDebugWindows()) {
+			UpdatePerformanceInfo();
+			UpdateMemory();
 #ifdef USE_IMGUI
-		// 読み込み済みエフェクトの倍率を共通UIで調整・保存する
-		if (std::string(GetSceneName()) != "PARTICLE_EDITOR") { ParticleEffects::GetInstance()->ImGuiDebug(); }
-
-		// シーン遷移UI
+			ParticleEffects::GetInstance()->ImGuiDebug();
+			ImGuiDebugInfo();
+#endif
+		}
+#ifdef USE_IMGUI
 		ImGuiSceneChanger();
-
-		// FPSやCPUなどの共通情報表示
-		ImGuiDebugInfo();
 #endif
 	}
 

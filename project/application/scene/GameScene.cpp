@@ -6,6 +6,10 @@
 #include "DeltaTimeManager.h"
 #include "Input.h"
 #include "Logger.h"
+#include "CollisionManager.h"
+#include "CsvReader.h"
+
+#include <cstdlib>
 
 using namespace TKM;
 
@@ -17,9 +21,11 @@ void GameScene::Initialize() {
 	/// ──────────────── 各種初期化処理 ───────────────
 	InitializeObjects();
 	objectSettings_.Initialize(sphere_.get(), player_.get());
-	InitializeSprite();
-	spriteSettings_.Initialize();
+	gameUi_.Initialize(dxCommon_);
 	InitializeCamera();
+	if (!InitializeRouteMaps()) {
+		Logger::Log("[Game] Failed to initialize route maps.\n");
+	}
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
 	const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
 		? enemyManager_->GetEnemies().front().get()
@@ -39,6 +45,10 @@ void GameScene::Initialize() {
 }
 
 void GameScene::Finalize() {
+	for (auto& routeMap : routeMapObjects_) {
+		routeMap.reset();
+	}
+
 	/// ──────────────── 当たり判定設定終了 ───────────────
 	collisionSettings_.Finalize();
 
@@ -50,7 +60,7 @@ void GameScene::Finalize() {
 	enemyDataCatalog_.reset();
 
 	/// ──────────────── スプライト設定終了 ───────────────
-	spriteSettings_.Finalize();
+	gameUi_.Finalize();
 
 	/// ──────────────── オブジェクト設定終了 ───────────────
 	objectSettings_.Finalize();
@@ -75,13 +85,12 @@ void GameScene::Update() {
 	/// ──────────────── カメラ更新 ───────────────
 	UpdateActiveCamera();
 
-	/// ──────────────── 敵選択更新 ───────────────
-	UpdateEnemySelection();
+	/// ──────────────── 移動によるルート選択更新 ───────────────
+	UpdateRouteSelection();
 
 	/// ──────────────── 3Dオブジェクト更新 ───────────────
 	// Player内で移動→追従カメラ行列→オブジェクト行列の順に更新する
-	// 選択確定後にプレイヤーを更新する
-	if (player_ && enemySelectionConfirmed_) {
+	if (player_) {
 		player_->Update();
 		// 移動後の位置を渡し、次に生まれる粒子をPlayerの位置から発生させる。
 		TKM::ParticleEffects::GetInstance()->SetPosition("player_aura", player_->GetPos());
@@ -92,11 +101,15 @@ void GameScene::Update() {
 		sphere_->Update();
 	}
 
+	/// ──────────────── ルートマップ更新 ───────────────
+	for (auto& routeMap : routeMapObjects_) {
+		if (routeMap) {
+			routeMap->Update();
+		}
+	}
+
 	/// ──────────────── スプライト更新 ───────────────
-	logoSprite_->Update();        // TKMAXロゴ更新
-	uvCheckerSprite_->Update();   // UVチェッカー更新
-	weakEnemySprite_->Update();   // 弱い敵更新
-	strongEnemySprite_->Update(); // 強い敵更新
+	gameUi_.Update();
 
 	/// ──────── 敵更新 ────────
 	if (enemyManager_ && sphere_) {
@@ -115,6 +128,18 @@ void GameScene::Update() {
 	/// ──────────────── パーティクル更新 ───────────────
 	TKM::ParticleManager::GetInstance()->Update();
 
+	/// ──────── 当たり判定更新 & ダメージ処理 ────────
+	auto* collisionManager = TKM::CollisionManager::GetInstance();
+	collisionManager->Update();
+
+	if (player_ && enemyManager_ && !enemyManager_->GetEnemies().empty()) {
+		auto* playerCollider = collisionManager->GetAABBCollider("Player");
+		auto* enemyCollider = collisionManager->GetAABBCollider("Enemy");
+		if (playerCollider && enemyCollider && playerCollider->IsColliding(*enemyCollider)) {
+			player_->Damage(1);
+		}
+	}
+
 }
 
 void GameScene::Draw() {
@@ -126,6 +151,13 @@ void GameScene::Draw() {
 void GameScene::Draw3D() {
 	/// ──────────────── 3Dオブジェクト描画 ───────────────
 	Object3dCommon::GetInstance()->DrawSetCommon();
+
+	// 現在マップと左右の次マップを描画
+	for (auto& routeMap : routeMapObjects_) {
+		if (routeMap) {
+			routeMap->Draw(dxCommon_);
+		}
+	}
 
 	// テスト用Sphere描画
 	if (sphere_) {
@@ -146,23 +178,11 @@ void GameScene::Draw3D() {
 }
 
 void GameScene::DrawSprite() {
-	/// ──────────────── 2D描画共通設定 ───────────────
-	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
-
-	/// ──────────────── 前面スプライト描画 ───────────────
-	uvCheckerSprite_->Draw(); // UVチェッカー描画
-	if (!enemySelectionConfirmed_) {
-		weakEnemySprite_->Draw();   // 弱い敵
-		strongEnemySprite_->Draw(); // 強い敵
-	}
+	gameUi_.DrawFront();
 }
 
 void GameScene::DrawBack() {
-	/// ──────────────── 背景描画共通設定 ───────────────
-	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
-
-	/// ──────────────── TKMAXロゴ背景描画 ───────────────
-	logoSprite_->Draw();
+	gameUi_.DrawBack();
 }
 
 TKM::Camera* GameScene::UpdateActiveCamera() {
@@ -179,98 +199,141 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-// スプライトを作成し、初期化する
-// *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-void GameScene::InitializeSprite() {
-	/// TKMAXロゴを生成する
-	logoSprite_ = std::make_unique<TKM::Sprite>();
-	logoSprite_->Initialize(
-		TKM::SpriteCommon::GetInstance(),
-		dxCommon_,
-		"./resources/texture/TKMAX_logo.png"
-	);
+void GameScene::UpdateRouteSelection() {
+	if (!player_ || routeAdvanced_) {
+		return;
+	}
 
-	// 画像の中心を画面中央へ配置する
-	logoSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-	logoSprite_->SetPosition({
-		static_cast<float>(TKM::WindowsAPI::GetClientWidth()) * 0.5f,
-		static_cast<float>(TKM::WindowsAPI::GetClientHeight()) * 0.5f
-		});
+	const Vector3& position = player_->GetPos();
+	if (position.z < 20.0f) {
+		return;
+	}
 
-	// 元画像と同じサイズで表示する
-	logoSprite_->SetAutoAdjustTextureSize(false);
-	logoSprite_->SetTextureSize({ 459.0f, 287.0f });
-	logoSprite_->SetSize({ 459.0f, 287.0f });
-	logoSprite_->Update();
-
-	/// UVチェッカーを生成する
-	uvCheckerSprite_ = std::make_unique<TKM::Sprite>();
-	uvCheckerSprite_->Initialize(
-		TKM::SpriteCommon::GetInstance(),
-		dxCommon_,
-		"./resources/texture/uvChecker.png"
-	);
-
-	// 画像の中心を画面中央へ配置する
-	uvCheckerSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-	uvCheckerSprite_->SetPosition({
-		static_cast<float>(TKM::WindowsAPI::GetClientWidth()) * 0.5f,
-		static_cast<float>(TKM::WindowsAPI::GetClientHeight()) * 0.5f
-		});
-
-	// 元画像と同じサイズで表示する
-	uvCheckerSprite_->SetAutoAdjustTextureSize(false);
-	uvCheckerSprite_->SetTextureSize({ 512.0f, 512.0f });
-	uvCheckerSprite_->SetSize({ 512.0f, 512.0f });
-	uvCheckerSprite_->Update();
-
-	const float screenWidth = static_cast<float>(TKM::WindowsAPI::GetClientWidth());
-	const float screenHeight = static_cast<float>(TKM::WindowsAPI::GetClientHeight());
-	const Vector2 directionSpriteSize = { 256.0f, 256.0f };
-
-	auto initializeEnemySprite = [&](std::unique_ptr<TKM::Sprite>& sprite, const char* texturePath, float x) {
-		sprite = std::make_unique<TKM::Sprite>();
-		sprite->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_, texturePath);
-		sprite->SetAnchorPoint({ 0.5f, 0.5f });
-		sprite->SetPosition({ x, screenHeight * 0.75f });
-		sprite->SetAutoAdjustTextureSize(false);
-		sprite->SetTextureSize(directionSpriteSize);
-		sprite->SetSize(directionSpriteSize);
-		sprite->Update();
-	};
-
-	initializeEnemySprite(weakEnemySprite_, "./resources/texture/weakEnemy.png", screenWidth * 0.25f);
-	initializeEnemySprite(strongEnemySprite_, "./resources/texture/strongEnemy.png", screenWidth * 0.75f);
-	weakEnemySprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-	strongEnemySprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.45f });
+	if (position.x < -12.5f) {
+		AdvanceRouteMap(true);
+	} else if (position.x > 12.5f) {
+		AdvanceRouteMap(false);
+	}
 }
 
-void GameScene::UpdateEnemySelection() {
-	if (enemySelectionConfirmed_) {
+bool GameScene::InitializeRouteMaps() {
+	return LoadRouteMapSet("resources/data/maps/Start.csv");
+}
+
+bool GameScene::LoadRouteMapSet(const std::string& currentMapCsv) {
+	std::vector<std::vector<std::string>> currentRows;
+	if (!TKM::CsvReader::ReadFile(currentMapCsv.c_str(), currentRows) || currentRows.empty()) {
+		Logger::Log("[Game] Could not read current route map CSV: " + currentMapCsv + "\n");
+		return false;
+	}
+
+	const auto& routeRow = currentRows.front();
+	if (routeRow.size() < 9 || routeRow[0] != "MAP") {
+		Logger::Log("[Game] Invalid route map CSV header: " + currentMapCsv + "\n");
+		return false;
+	}
+
+	leftRouteMapCsv_ = routeRow[1].empty()
+		? ""
+		: "resources/data/maps/" + routeRow[1];
+	rightRouteMapCsv_ = routeRow[2].empty()
+		? ""
+		: "resources/data/maps/" + routeRow[2];
+
+	const Vector3 leftOffset = {
+		std::strtof(routeRow[3].c_str(), nullptr),
+		std::strtof(routeRow[4].c_str(), nullptr),
+		std::strtof(routeRow[5].c_str(), nullptr)
+	};
+	const Vector3 rightOffset = {
+		std::strtof(routeRow[6].c_str(), nullptr),
+		std::strtof(routeRow[7].c_str(), nullptr),
+		std::strtof(routeRow[8].c_str(), nullptr)
+	};
+
+	routeMapObjects_.clear();
+	currentRouteMapCsv_ = currentMapCsv;
+
+	std::vector<std::unique_ptr<TKM::Object3d>> currentObjects;
+	std::vector<std::unique_ptr<TKM::Object3d>> leftObjects;
+	std::vector<std::unique_ptr<TKM::Object3d>> rightObjects;
+
+	const bool currentLoaded = LoadRouteMapObjects(currentMapCsv, { 0.0f, 0.0f, 0.0f }, currentObjects);
+	const bool leftLoaded = leftRouteMapCsv_.empty() || LoadRouteMapObjects(leftRouteMapCsv_, leftOffset, leftObjects);
+	const bool rightLoaded = rightRouteMapCsv_.empty() || LoadRouteMapObjects(rightRouteMapCsv_, rightOffset, rightObjects);
+
+	if (!currentLoaded) {
+		return false;
+	}
+
+	for (auto& object : currentObjects) routeMapObjects_.push_back(std::move(object));
+	if (leftLoaded) {
+		for (auto& object : leftObjects) routeMapObjects_.push_back(std::move(object));
+	}
+	if (rightLoaded) {
+		for (auto& object : rightObjects) routeMapObjects_.push_back(std::move(object));
+	}
+
+	routeAdvanced_ = false;
+	if (player_) {
+		player_->SetPos({ 0.0f, 0.0f, 0.0f });
+	}
+	return true;
+}
+
+bool GameScene::LoadRouteMapObjects(
+	const std::string& mapCsv,
+	const Vector3& basePosition,
+	std::vector<std::unique_ptr<TKM::Object3d>>& objects
+) {
+	std::vector<std::vector<std::string>> rows;
+	if (!TKM::CsvReader::ReadFile(mapCsv.c_str(), rows)) {
+		Logger::Log("[Game] Could not read route map CSV: " + mapCsv + "\n");
+		return false;
+	}
+
+	for (std::size_t i = 1; i < rows.size(); ++i) {
+		const auto& row = rows[i];
+		if (row.size() < 7 || row[0].empty()) {
+			continue;
+		}
+
+		auto object = std::make_unique<TKM::Object3d>();
+		object->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon_);
+		object->SetModel(row[0]);
+		object->SetTranslate({
+			basePosition.x + std::strtof(row[1].c_str(), nullptr),
+			basePosition.y + std::strtof(row[2].c_str(), nullptr),
+			basePosition.z + std::strtof(row[3].c_str(), nullptr)
+		});
+		object->SetScale({
+			std::strtof(row[4].c_str(), nullptr),
+			std::strtof(row[5].c_str(), nullptr),
+			std::strtof(row[6].c_str(), nullptr)
+		});
+
+		if (auto* mainCamera = TKM::CameraManager::GetInstance()->GetMainCamera()) {
+			object->SetCamera(mainCamera);
+		}
+		objects.push_back(std::move(object));
+	}
+
+	return true;
+}
+
+void GameScene::AdvanceRouteMap(bool leftRoute) {
+	const std::string& nextMapCsv = leftRoute
+		? leftRouteMapCsv_
+		: rightRouteMapCsv_;
+
+	if (nextMapCsv.empty()) {
+		Logger::Log("[Game] The selected route has no next map.\n");
 		return;
 	}
 
-	TKM::Input* input = TKM::Input::GetInstance();
-	if (!input) {
-		return;
-	}
-
-	if (input->TriggerKey(DIK_LEFT) || input->TriggerKey(DIK_A)) {
-		enemyChoice_ = EnemyChoice::Weak;
-		weakEnemySprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-		strongEnemySprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.45f });
-	}
-	if (input->TriggerKey(DIK_RIGHT) || input->TriggerKey(DIK_D)) {
-		enemyChoice_ = EnemyChoice::Strong;
-		weakEnemySprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.45f });
-		strongEnemySprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-	}
-
-	if (input->TriggerKey(DIK_RETURN) || input->TriggerKey(DIK_SPACE)) {
-		enemySelectionConfirmed_ = true;
-		Logger::Log(enemyChoice_ == EnemyChoice::Weak
-			? "[Game] Weak enemy selected.\n"
-			: "[Game] Strong enemy selected.\n");
+	routeAdvanced_ = true;
+	if (!LoadRouteMapSet(nextMapCsv)) {
+		Logger::Log("[Game] Failed to load selected route map.\n");
 	}
 }
 
@@ -339,12 +402,16 @@ void GameScene::ImGuiDebug() {
 	// 追従中は最終座標ではなく、専用の追従パラメータを編集する
 	if (player_) {
 		player_->ImGuiFollowCamera();
+
+		// ──────────────── プレイヤー編集・HP確認 ───────────────
+		ImGui::Begin("Player");
+		player_->ImGuiDebug();
+		ImGui::End();
+
 	}
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
 
-	// ──────────────── スプライト編集 ───────────────
-	spriteSettings_.ImGuiDebug();
 #endif
 }
 

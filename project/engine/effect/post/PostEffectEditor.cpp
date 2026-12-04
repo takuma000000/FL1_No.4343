@@ -73,10 +73,10 @@ namespace TKM {
 		ImGui::End();
 #endif
 	}
-	void PostEffectEditor::Update(float deltaTime) {
+	void PostEffectEditor::Update(float deltaTime, bool showWindow) {
 		if (!dxCommon_) { return; }
 		if (std::isfinite(deltaTime) && deltaTime > 0) { time_ += deltaTime; }
-		ImGuiDebug();
+		if (showWindow) { ImGuiDebug(); }
 		const auto effect = static_cast<PostEffectPreview>(selected_);
 		dxCommon_->SetPostEffectPreview(effect);
 		switch (effect) {

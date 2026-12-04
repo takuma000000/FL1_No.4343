@@ -1,0 +1,176 @@
+{
+    "completeLayout": true,
+    "placed": [
+        {
+            "background": true,
+            "id": "UI#1",
+            "texture": "others/TKMAX_logo.png"
+        },
+        {
+            "background": false,
+            "id": "UI#4",
+            "texture": "input/keys_s.png"
+        },
+        {
+            "background": false,
+            "id": "UI#3",
+            "texture": "input/keys_d.png"
+        },
+        {
+            "background": false,
+            "id": "UI#5",
+            "texture": "input/keys_a.png"
+        },
+        {
+            "background": false,
+            "id": "UI#6",
+            "texture": "input/keys_w.png"
+        },
+        {
+            "background": false,
+            "id": "UI#2",
+            "texture": "effects/gradationLine.png"
+        }
+    ],
+    "sprites": {
+        "UI#1": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                214.93258666992188,
+                81.32442474365234
+            ],
+            "rotation": 0.0,
+            "size": [
+                246.42576599121094,
+                154.0832061767578
+            ]
+        },
+        "UI#2": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                534.2769165039063,
+                181.71189880371094
+            ],
+            "rotation": 0.0,
+            "size": [
+                265.9124755859375,
+                265.9124755859375
+            ]
+        },
+        "UI#3": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1227.0,
+                686.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
+            ]
+        },
+        "UI#4": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1177.0,
+                686.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
+            ]
+        },
+        "UI#5": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1127.0,
+                686.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
+            ]
+        },
+        "UI#6": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1177.0,
+                636.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
+            ]
+        }
+    },
+    "version": 1
+}

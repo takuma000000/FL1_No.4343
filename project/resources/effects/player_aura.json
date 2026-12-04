@@ -31,7 +31,7 @@
         1.0
     ],
     "startSize": 0.2800000011920929,
-    "texture": "resources/texture/gradationLine.png",
+    "texture": "resources/texture/effects/gradationLine.png",
     "velocityMax": [
         3.0,
         4.0,

@@ -268,19 +268,17 @@ namespace TKM {
 	}
 
 	void Sprite::ImGuiDebug() {
+		ImGuiTransform();
+		ImGuiAppearance();
+	}
+
+	void Sprite::ImGuiTransform() {
 #ifdef USE_IMGUI
 		// 位置
 		ImGui::DragFloat2(
 			"位置",
 			&position_.x,
 			1.0f
-		);
-
-		// 回転
-		ImGui::DragFloat(
-			"回転",
-			&rotation_,
-			0.01f
 		);
 
 		// サイズ
@@ -291,6 +289,18 @@ namespace TKM {
 			1.0f,
 			4096.0f,
 			"%.1f"
+		);
+
+#endif
+	}
+
+	void Sprite::ImGuiAppearance() {
+#ifdef USE_IMGUI
+		// 回転
+		ImGui::DragFloat(
+			"回転",
+			&rotation_,
+			0.01f
 		);
 
 		// 色

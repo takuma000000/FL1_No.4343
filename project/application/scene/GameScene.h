@@ -5,11 +5,13 @@
 #include "Sprite.h"
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
-#include "SpriteSettings.h"
+#include "GameUi.h"
 
 #include <memory>
+#include <string>
+#include <vector>
 
-#include "player.h"
+#include "Player.h"
 #include "../actor/enemy/data/EnemyDataCatalog.h"
 #include "../actor/enemy/EnemyManager.h"
 
@@ -63,10 +65,6 @@ public:
 	void ImGuiDebug();
 
 	/// <summary>
-	/// スプライトを初期化します。
-	/// </summary>
-	void InitializeSprite();
-	/// <summary>
 	/// オブジェクトを初期化します。
 	/// </summary>
 	void InitializeObjects();
@@ -88,9 +86,33 @@ public:
 
 	private:
 	/// <summary>
-	/// 敵の選択入力を更新します。
+	/// 最初のマップセットを読み込みます。
 	/// </summary>
-	void UpdateEnemySelection();
+	bool InitializeRouteMaps();
+
+	/// <summary>
+	/// プレイヤー位置から左右ルートへの移動を判定します。
+	/// </summary>
+	void UpdateRouteSelection();
+
+	/// <summary>
+	/// 現在マップと左右ルートのCSVを地続きに読み込みます。
+	/// </summary>
+	bool LoadRouteMapSet(const std::string& currentMapCsv);
+
+	/// <summary>
+	/// 選択したルートへ進みます。
+	/// </summary>
+	void AdvanceRouteMap(bool leftRoute);
+
+	/// <summary>
+	/// マップCSVに記載されたObject3dを生成します。
+	/// </summary>
+	bool LoadRouteMapObjects(
+		const std::string& mapCsv,
+		const Vector3& basePosition,
+		std::vector<std::unique_ptr<TKM::Object3d>>& objects
+	);
 
 	//======================================================================
 	// 基本システム
@@ -109,27 +131,20 @@ public:
 	std::unique_ptr<Player> player_ = nullptr;
 
 	//======================================================================
-	// 2Dスプライト
+// ルートマップ
 	//======================================================================
-	std::unique_ptr<TKM::Sprite> logoSprite_ = nullptr; // TKMAXロゴ
-	std::unique_ptr<TKM::Sprite> uvCheckerSprite_ = nullptr; // UVチェッカー
-	std::unique_ptr<TKM::Sprite> weakEnemySprite_ = nullptr; // 弱い敵
-	std::unique_ptr<TKM::Sprite> strongEnemySprite_ = nullptr; // 強い敵
-
-	enum class EnemyChoice {
-		Weak,
-		Strong
-	};
-
-	EnemyChoice enemyChoice_ = EnemyChoice::Weak;
-	bool enemySelectionConfirmed_ = false;
+	std::vector<std::unique_ptr<TKM::Object3d>> routeMapObjects_;
+	std::string currentRouteMapCsv_;
+	std::string leftRouteMapCsv_;
+	std::string rightRouteMapCsv_;
+	bool routeAdvanced_ = false;
 
 	//======================================================================
 	// オブジェクト設定
 	//======================================================================
 	ObjectSettings objectSettings_; // オブジェクトの保存・編集設定
 	CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
-	SpriteSettings spriteSettings_; // スプライトの保存・編集設定
+	GameUi gameUi_;
 
 	//======================================================================
 	// 敵データ・敵管理

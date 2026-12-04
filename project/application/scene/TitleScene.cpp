@@ -5,7 +5,6 @@
 #include "TextureManager.h"
 #include "ModelManager.h"
 #include "Object3dCommon.h"
-#include "SpriteCommon.h"
 
 #include <cassert>
 
@@ -36,6 +35,8 @@ void TitleScene::Initialize() {
 }
 
 void TitleScene::Finalize() {
+	spriteSettings_.Finalize();
+
 	/// ──────────────── ライトの終了 ───────────────
 	directionalLight_.reset();
 
@@ -46,6 +47,8 @@ void TitleScene::Finalize() {
 }
 
 void TitleScene::Update() {
+	spriteSettings_.Update();
+
 	/// ──────────────── カメラ更新 ───────────────
 	UpdateActiveCamera();
 
@@ -70,12 +73,11 @@ void TitleScene::Draw3D() {
 }
 
 void TitleScene::DrawSprite() {
-	/// ──────────────── 2D描画共通設定 ───────────────
-	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
+	spriteSettings_.DrawFront();
 }
 
 void TitleScene::DrawBack() {
-	// 背景の描画処理を追加する
+	spriteSettings_.DrawBack();
 }
 
 TKM::Camera* TitleScene::UpdateActiveCamera() {
@@ -85,7 +87,9 @@ TKM::Camera* TitleScene::UpdateActiveCamera() {
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
 // スプライトを作成し、初期化する
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-void TitleScene::InitializeSprite() {}
+void TitleScene::InitializeSprite() {
+	spriteSettings_.Initialize(dxCommon_, GetSceneName());
+}
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
 // 3Dオブジェクトを作成し、初期化する

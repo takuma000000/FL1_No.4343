@@ -41,6 +41,7 @@ namespace TKM {
 		/// </summary>
 		/// <param name="filePath">テクスチャファイルのパス</param>
 		void LoadTexture(const std::string& filePath);
+		bool TryLoadTexture(const std::string& filePath);
 
 		//テクスチャ1枚分のデータ
 		struct TextureData {

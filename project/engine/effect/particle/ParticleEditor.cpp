@@ -114,8 +114,19 @@ namespace TKM {
 		ImGui::TextDisabled("粒・範囲・軌跡をまとめて拡大。保存するとゲームにも反映されます。");
 		const char* shapes[] = { "通常（板）", "リング", "シリンダー", "リボン（板）" };
 		changed |= ImGui::Combo("形状", &settings_.shape, shapes, IM_ARRAYSIZE(shapes));
-		if (ImGui::BeginCombo("テクスチャ", settings_.texture.c_str())) {
-			for (const auto& path : textures_) { if (ImGui::Selectable(path.c_str(), path == settings_.texture)) { settings_.texture = path; changed = true; } }
+		const auto textureLabel = [](const std::string& path) {
+			const auto separator = path.find_last_of("/\\");
+			return separator == std::string::npos ? path.c_str() : path.c_str() + separator + 1;
+		};
+		if (ImGui::BeginCombo("テクスチャ", textureLabel(settings_.texture))) {
+			for (const auto& path : textures_) {
+				ImGui::PushID(path.c_str());
+				if (ImGui::Selectable(textureLabel(path), path == settings_.texture)) {
+					settings_.texture = path;
+					changed = true;
+				}
+				ImGui::PopID();
+			}
 			ImGui::EndCombo();
 		}
 		changed |= ImGui::DragFloat("開始サイズ", &settings_.startSize, 0.01f, 0.0f, 1000.0f);

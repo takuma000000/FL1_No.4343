@@ -1,6 +1,6 @@
 {
     "version": 1,
-    "texture": "resources/texture/circle.png",
+    "texture": "resources/texture/effects/circle.png",
     "shape": 0,
     "count": 40,
     "loop": false,
