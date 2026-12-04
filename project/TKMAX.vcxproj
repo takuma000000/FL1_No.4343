@@ -113,12 +113,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-	<ClCompile Include="engine\scene\SceneTransition.cpp" />
-	<ClCompile Include="application\controller\SpriteSettings.cpp" />
-	<ClCompile Include="engine\imgui\SpriteEditor.cpp" />
-	<ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
-	<ClCompile Include="engine\io\SpriteSave.cpp" />
-	<ClCompile Include="application\controller\CollisionSettings.cpp" />
+    <ClCompile Include="engine\scene\SceneTransition.cpp" />
+    <ClCompile Include="application\controller\SpriteSettings.cpp" />
+    <ClCompile Include="engine\imgui\SpriteEditor.cpp" />
+    <ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
+    <ClCompile Include="engine\io\SpriteSave.cpp" />
+    <ClCompile Include="application\controller\CollisionSettings.cpp" />
     <ClCompile Include="engine\effect\post\ComicPipeline.cpp" />
     <ClCompile Include="engine\effect\post\PostEffectEditor.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEffectSettings.cpp" />
@@ -215,17 +215,17 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="engine\io\ObjectSave.cpp" />
     <ClCompile Include="engine\imgui\ObjectEditor.cpp" />
     <ClCompile Include="application\controller\ObjectSettings.cpp" />
-    <ClCompile Include="application\actor\Player.cpp" />
-    <ClCompile Include="PlayerBullet.cpp" />
+    <ClCompile Include="application\actor\player\Player.cpp" />
+    <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
   </ItemGroup>
   <ItemGroup>
-	<ClInclude Include="engine\scene\SceneTransition.h" />
-	<ClInclude Include="application\controller\SpriteSettings.h" />
-	<ClInclude Include="engine\imgui\SpriteEditor.h" />
-	<ClInclude Include="engine\imgui\SpriteGizmo.h" />
-	<ClInclude Include="engine\io\SpriteSave.h" />
-	<ClInclude Include="application\controller\CollisionSettings.h" />
-	<ClInclude Include="engine\3d\collision\CollisionCategory.h" />
+    <ClInclude Include="engine\scene\SceneTransition.h" />
+    <ClInclude Include="application\controller\SpriteSettings.h" />
+    <ClInclude Include="engine\imgui\SpriteEditor.h" />
+    <ClInclude Include="engine\imgui\SpriteGizmo.h" />
+    <ClInclude Include="engine\io\SpriteSave.h" />
+    <ClInclude Include="application\controller\CollisionSettings.h" />
+    <ClInclude Include="engine\3d\collision\CollisionCategory.h" />
     <ClInclude Include="engine\effect\post\PostEffectPreview.h" />
     <ClInclude Include="engine\effect\post\PostEffectEditor.h" />
     <ClInclude Include="engine\effect\particle\ParticleEffectSettings.h" />
@@ -319,8 +319,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\io\ObjectSave.h" />
     <ClInclude Include="engine\imgui\ObjectEditor.h" />
     <ClInclude Include="application\controller\ObjectSettings.h" />
-    <ClInclude Include="application\actor\Player.h" />
-    <ClInclude Include="PlayerBullet.h" />
+    <ClInclude Include="application\actor\player\Player.h" />
+    <ClInclude Include="application\actor\player\PlayerBullet.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="engine\func\math\Transform.h" />
     <ClInclude Include="engine\state\StateMachine.h" />
