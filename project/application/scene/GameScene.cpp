@@ -226,8 +226,6 @@ void GameScene::ImGuiDebug() {
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
 
-	// ──────────────── スプライト編集 ───────────────
-	spriteSettings_.ImGuiDebug();
 #endif
 }
 

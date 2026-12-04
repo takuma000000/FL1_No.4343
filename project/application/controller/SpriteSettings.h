@@ -1,9 +1,7 @@
 #pragma once
 #include "Sprite.h"
-#include "SpriteEditor.h"
 #include "SpriteSave.h"
 
-#include <map>
 #include <memory>
 #include <vector>
 
@@ -35,16 +33,8 @@ public:
 	/// </summary>
 	void Finalize();
 
-	/// <summary>
-	/// ImGuiでスプライト編集画面を表示します。
-	/// </summary>
-	void ImGuiDebug();
-
 private:
-	/// <summary>
-	/// 現在存在するスプライトと編集・保存対象を同期します。
-	/// </summary>
-	void SynchronizeSprites();
+	void RegisterSprite(TKM::Sprite* sprite);
 
 	struct PlacedSprite {
 		TKM::SpriteSave::PlacedSprite data;
@@ -63,6 +53,4 @@ private:
 	int nextId_ = 1;
 
 	TKM::SpriteSave spriteSave_;
-	TKM::SpriteEditor spriteEditor_;
-	std::map<TKM::Sprite*, std::string> registeredSprites_;
 };

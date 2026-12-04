@@ -2,7 +2,6 @@
 
 #if defined(_DEBUG) && defined(USE_IMGUI)
 #include "DebugGameView.h"
-#include "SceneManager.h"
 #include "imgui_internal.h"
 
 namespace {
@@ -37,8 +36,7 @@ void UiEditorScene::Update() {
 	}
 
 	EditCanvas();
-	DrawToolbar();
-	DrawInspector();
+	DrawEditor();
 	layout_.Update();
 }
 
@@ -47,23 +45,18 @@ void UiEditorScene::DrawSprite() {
 	layout_.DrawFront();
 }
 
-void UiEditorScene::DrawToolbar() {
-	DockWith("スプライト編集");
+void UiEditorScene::DrawEditor() {
+	DockWith("オブジェクト編集");
 	if (ImGui::Begin("UIエディタ")) {
 		ImGui::TextUnformatted("編集対象  GAME");
 		if (ImGui::Button("ゲームに反映")) {
 			layout_.SaveLayout();
 		}
-		ImGui::SameLine();
-		if (ImGui::Button("ゲームで確認")) {
-			if (layout_.SaveLayout()) {
-				sceneManager_->ChangeScene("GAME");
-			}
-		}
 		if (!layout_.GetMessage().empty()) {
 			ImGui::TextWrapped("%s", layout_.GetMessage().c_str());
 		}
 
+		const ImVec2 listSize{ 0.0f, ImGui::GetTextLineHeightWithSpacing() * 7.0f };
 		if (ImGui::BeginTabBar("UI項目")) {
 			if (ImGui::BeginTabItem("素材")) {
 				if (ImGui::GetTime() >= nextScan_) {
@@ -72,7 +65,7 @@ void UiEditorScene::DrawToolbar() {
 				}
 				ImGui::SetNextItemWidth(-1.0f);
 				ImGui::InputTextWithHint("##TextureSearch", "画像を検索", search_, sizeof(search_));
-				if (ImGui::BeginChild("素材一覧")) {
+				if (ImGui::BeginChild("素材一覧", listSize)) {
 					for (const auto& texture : textures_) {
 						if (texture.find(search_) == std::string::npos) {
 							continue;
@@ -90,36 +83,41 @@ void UiEditorScene::DrawToolbar() {
 				ImGui::EndTabItem();
 			}
 			if (ImGui::BeginTabItem("配置済み")) {
-				const auto sprites = layout_.GetSpritesInDrawOrder();
-				for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
-					auto* sprite = *it;
-					ImGui::PushID(sprite);
-					if (ImGui::Selectable(layout_.GetDisplayName(sprite).c_str(), selection_ == sprite)) {
-						gizmo_.Clear();
-						selection_ = sprite;
+				if (ImGui::BeginChild("配置済み一覧", listSize)) {
+					const auto sprites = layout_.GetSpritesInDrawOrder();
+					for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
+						auto* sprite = *it;
+						ImGui::PushID(sprite);
+						if (ImGui::Selectable(layout_.GetDisplayName(sprite).c_str(), selection_ == sprite)) {
+							gizmo_.Clear();
+							selection_ = sprite;
+						}
+						ImGui::PopID();
 					}
-					ImGui::PopID();
 				}
+				ImGui::EndChild();
 				ImGui::EndTabItem();
 			}
 			ImGui::EndTabBar();
 		}
+		ImGui::SeparatorText("プロパティ");
+		DrawInspector();
 	}
 	ImGui::End();
 }
 
 void UiEditorScene::DrawInspector() {
-	DockWith("情報");
-	if (ImGui::Begin("UIプロパティ") && selection_) {
-		ImGui::TextUnformatted(layout_.GetDisplayName(selection_).c_str());
-		selection_->ImGuiDebug(true);
-		if (layout_.IsPlacedSprite(selection_) && ImGui::Button("配置から削除")) {
-			gizmo_.Clear();
-			layout_.RemoveSprite(selection_);
-			selection_ = nullptr;
-		}
+	if (!selection_) {
+		ImGui::TextDisabled("スプライトを選択");
+		return;
 	}
-	ImGui::End();
+	ImGui::TextUnformatted(layout_.GetDisplayName(selection_).c_str());
+	selection_->ImGuiDebug(true);
+	if (layout_.IsPlacedSprite(selection_) && ImGui::Button("配置から削除")) {
+		gizmo_.Clear();
+		layout_.RemoveSprite(selection_);
+		selection_ = nullptr;
+	}
 }
 
 void UiEditorScene::EditCanvas() {

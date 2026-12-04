@@ -67,9 +67,6 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 	checker_ = CreateSprite("./resources/texture/uvChecker.png", center);
 
 	spriteSave_.SetSettingsPath("resources/data/GAME_SPRITE.json");
-#ifdef USE_IMGUI
-	spriteEditor_.SetSpriteSave(&spriteSave_);
-#endif
 
 	canSave_ = spriteSave_.LoadPlacedSprites();
 	if (canSave_) {
@@ -86,18 +83,14 @@ void SpriteSettings::Initialize(TKM::DirectXCommon* dxCommon) {
 		message_ = spriteSave_.GetSettingsMessage();
 	}
 
-	SynchronizeSprites();
+	RegisterSprite(logo_.get());
+	RegisterSprite(checker_.get());
 	std::error_code error;
 	const bool layoutExists = fs::exists("resources/data/GAME_SPRITE.json", error);
 	if (error || (layoutExists && !spriteSave_.LoadSettings())) {
 		canSave_ = false;
 		message_ = spriteSave_.GetSettingsMessage();
 	}
-#ifdef USE_IMGUI
-	if (!canSave_) {
-		spriteEditor_.SetSpriteSave(nullptr);
-	}
-#endif
 	Update();
 }
 
@@ -109,6 +102,7 @@ TKM::Sprite* SpriteSettings::CreatePlacedSprite(TKM::SpriteSave::PlacedSprite da
 	auto sprite = CreateSprite(path, position, data.id);
 	auto* result = sprite.get();
 	placed_.push_back({ std::move(data), std::move(sprite) });
+	RegisterSprite(result);
 	return result;
 }
 
@@ -145,8 +139,6 @@ bool SpriteSettings::RemoveSprite(TKM::Sprite* sprite) {
 		return false;
 	}
 	spriteSave_.UnregisterSprite(entry->data.id);
-	spriteEditor_.UnregisterSprite(entry->data.id);
-	registeredSprites_.erase(sprite);
 	placed_.erase(entry);
 	return true;
 }
@@ -156,7 +148,6 @@ bool SpriteSettings::SaveLayout() {
 		message_ = "既存の配置を読み込めなかったため保存できません。";
 		return false;
 	}
-	SynchronizeSprites();
 	std::vector<TKM::SpriteSave::PlacedSprite> data;
 	for (const auto& entry : placed_) {
 		data.push_back(entry.data);
@@ -197,99 +188,34 @@ void SpriteSettings::DrawFront() {
 }
 
 void SpriteSettings::Finalize() {
-	registeredSprites_.clear();
-	spriteEditor_.Clear();
 	spriteSave_.Clear();
 	placed_.clear();
 	checker_.reset();
 	logo_.reset();
 }
 
-void SpriteSettings::ImGuiDebug() {
-#ifdef USE_IMGUI
-	// 実行中に追加・削除されたスプライトも自動で反映する
-	SynchronizeSprites();
-	spriteEditor_.ImGuiDebug();
-#endif
-}
-
-void SpriteSettings::SynchronizeSprites() {
-	const auto& activeSprites = TKM::Sprite::GetActiveSprites();
-
-	// 破棄済みのスプライトを編集・保存対象から解除する
-	for (auto iterator = registeredSprites_.begin();
-		iterator != registeredSprites_.end();) {
-		TKM::Sprite* sprite = iterator->first;
-		const std::string id = iterator->second;
-
-		if (std::find(activeSprites.begin(), activeSprites.end(), sprite)
-			== activeSprites.end()
-			|| sprite->GetEditorName() != id
-			|| !sprite->IsEditorEnabled()) {
-			spriteSave_.UnregisterSprite(id);
-#ifdef USE_IMGUI
-			spriteEditor_.UnregisterSprite(id);
-#endif
-			iterator = registeredSprites_.erase(iterator);
-		} else {
-			++iterator;
+void SpriteSettings::RegisterSprite(TKM::Sprite* sprite) {
+	spriteSave_.RegisterSprite(
+		sprite->GetEditorName(),
+		[sprite]() {
+			TKM::SpriteSave::Values values{};
+			values.position_ = sprite->GetPosition();
+			values.rotation_ = sprite->GetRotation();
+			values.size_ = sprite->GetSize();
+			values.color_ = sprite->GetColor();
+			values.anchorPoint_ = sprite->GetAnchorPoint();
+			values.isFlipX_ = sprite->GetIsFlipX();
+			values.isFlipY_ = sprite->GetIsFlipY();
+			return values;
+		},
+		[sprite](const TKM::SpriteSave::Values& values) {
+			sprite->SetPosition(values.position_);
+			sprite->SetRotation(values.rotation_);
+			sprite->SetSize(values.size_);
+			sprite->SetColor(values.color_);
+			sprite->SetAnchorPoint(values.anchorPoint_);
+			sprite->SetIsFlipX(values.isFlipX_);
+			sprite->SetIsFlipY(values.isFlipY_);
 		}
-	}
-
-	// 新しく生成されたスプライトを編集・保存対象へ登録する
-	for (TKM::Sprite* sprite : activeSprites) {
-		if (!sprite
-			|| sprite->GetEditorName().empty()
-			|| !sprite->IsEditorEnabled()
-			|| registeredSprites_.contains(sprite)) {
-			continue;
-		}
-
-		const std::string id = sprite->GetEditorName();
-
-		const bool saveRegistered = spriteSave_.RegisterSprite(
-			id,
-			[sprite]() {
-				TKM::SpriteSave::Values values{};
-				values.position_ = sprite->GetPosition();
-				values.rotation_ = sprite->GetRotation();
-				values.size_ = sprite->GetSize();
-				values.color_ = sprite->GetColor();
-				values.anchorPoint_ = sprite->GetAnchorPoint();
-				values.isFlipX_ = sprite->GetIsFlipX();
-				values.isFlipY_ = sprite->GetIsFlipY();
-				return values;
-			},
-			[sprite](const TKM::SpriteSave::Values& values) {
-				sprite->SetPosition(values.position_);
-				sprite->SetRotation(values.rotation_);
-				sprite->SetSize(values.size_);
-				sprite->SetColor(values.color_);
-				sprite->SetAnchorPoint(values.anchorPoint_);
-				sprite->SetIsFlipX(values.isFlipX_);
-				sprite->SetIsFlipY(values.isFlipY_);
-			}
-		);
-
-		if (!saveRegistered) {
-			continue;
-		}
-
-#ifdef USE_IMGUI
-		const bool editorRegistered = spriteEditor_.RegisterSprite(
-			id,
-			sprite,
-			[sprite]() {
-				sprite->ImGuiDebug();
-			}
-		);
-
-		if (!editorRegistered) {
-			spriteSave_.UnregisterSprite(id);
-			continue;
-		}
-#endif
-
-		registeredSprites_.emplace(sprite, id);
-	}
+	);
 }

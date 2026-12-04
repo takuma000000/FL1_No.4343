@@ -16,7 +16,7 @@ public:
 	void DrawSprite() override;
 
 private:
-	void DrawToolbar();
+	void DrawEditor();
 	void DrawInspector();
 	void EditCanvas();
 
