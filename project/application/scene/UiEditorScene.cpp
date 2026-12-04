@@ -5,6 +5,11 @@
 #include "imgui_internal.h"
 
 namespace {
+	const char* TextureLabel(const std::string& path) {
+		const auto separator = path.find_last_of("/\\");
+		return separator == std::string::npos ? path.c_str() : path.c_str() + separator + 1;
+	}
+
 	// 初回だけ既存の編集用ドックに置く。
 	void DockWith(const char* windowName) {
 		if (const auto* window = ImGui::FindWindowByName(windowName); window && window->DockId != 0) {
@@ -97,13 +102,15 @@ void UiEditorScene::DrawEditor() {
 						if (texture.find(search_) == std::string::npos) {
 							continue;
 						}
-						ImGui::Selectable(texture.c_str());
+						ImGui::PushID(texture.c_str());
+						ImGui::Selectable(TextureLabel(texture));
 						if (ImGui::BeginDragDropSource()) {
 							ImGui::SetDragDropPayload(TKM::DebugGameView::kUiTexturePayload,
 								texture.data(), texture.size());
-							ImGui::TextUnformatted(texture.c_str());
+							ImGui::TextUnformatted(TextureLabel(texture));
 							ImGui::EndDragDropSource();
 						}
+						ImGui::PopID();
 					}
 				}
 				ImGui::EndChild();
@@ -115,7 +122,7 @@ void UiEditorScene::DrawEditor() {
 					for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
 						auto* sprite = *it;
 						ImGui::PushID(sprite);
-						if (ImGui::Selectable(Layout().GetDisplayName(sprite).c_str(), selection_ == sprite)) {
+						if (ImGui::Selectable(TextureLabel(Layout().GetDisplayName(sprite)), selection_ == sprite)) {
 							gizmo_.Clear();
 							selection_ = sprite;
 						}
@@ -138,7 +145,7 @@ void UiEditorScene::DrawInspector() {
 		ImGui::TextDisabled("スプライトを選択");
 		return;
 	}
-	ImGui::TextUnformatted(Layout().GetDisplayName(selection_).c_str());
+	ImGui::TextUnformatted(TextureLabel(Layout().GetDisplayName(selection_)));
 	selection_->ImGuiTransform();
 	bool background = Layout().IsBackground(selection_);
 	if (ImGui::Checkbox("背景にする", &background)) {
