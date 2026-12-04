@@ -1,5 +1,6 @@
 #include "BaseScene.h"
 #include <string>
+#include <string_view>
 #include <vector>
 #include <algorithm>
 #include <cwchar>
@@ -45,8 +46,6 @@ namespace TKM {
 
 		ImGui::Begin("シーン移動");
 
-		static int currentSceneIndex = 0;
-
 		const char* sceneNames[] = {
 			"TITLE",
 			"GAME",
@@ -58,12 +57,17 @@ namespace TKM {
 #endif
 		};
 
-		ImGui::Combo(
-			"移動先",
-			&currentSceneIndex,
-			sceneNames,
-			IM_ARRAYSIZE(sceneNames)
-		);
+		const std::string_view currentSceneName = GetSceneName();
+		int sceneIndex = -1;
+		for (int i = 0; i < IM_ARRAYSIZE(sceneNames); ++i) {
+			if (currentSceneName == sceneNames[i]) {
+				sceneIndex = i;
+				break;
+			}
+		}
+		if (ImGui::Combo("移動先", &sceneIndex, sceneNames, IM_ARRAYSIZE(sceneNames))) {
+			sceneManager_->ChangeScene(sceneNames[sceneIndex]);
+		}
 
 		const char* transitionNames[] = {
 			"黒フェード", "白フラッシュ", "斜めワイプ", "アイリス", "タイルワイプ",
@@ -72,10 +76,6 @@ namespace TKM {
 		int transitionIndex = static_cast<int>(sceneManager_->GetTransitionType());
 		if (ImGui::Combo("遷移演出", &transitionIndex, transitionNames, IM_ARRAYSIZE(transitionNames))) {
 			sceneManager_->SetTransitionType(static_cast<SceneTransition::Type>(transitionIndex));
-		}
-
-		if (ImGui::Button("シーン移動")) {
-			sceneManager_->ChangeScene(sceneNames[currentSceneIndex]);
 		}
 
 		ImGui::Separator();
