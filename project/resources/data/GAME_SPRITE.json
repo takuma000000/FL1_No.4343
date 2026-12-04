@@ -5,6 +5,11 @@
             "background": true,
             "id": "UI#1",
             "texture": "TKMAX_logo.png"
+        },
+        {
+            "background": false,
+            "id": "UI#2",
+            "texture": "gradationLine.png"
         }
     ],
     "sprites": {
@@ -22,13 +27,36 @@
             "flipX": false,
             "flipY": false,
             "position": [
-                161.99826049804688,
-                141.70181274414063
+                140.44940185546875,
+                92.57054901123047
             ],
             "rotation": 0.0,
             "size": [
                 246.42576599121094,
                 154.0832061767578
+            ]
+        },
+        "UI#2": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                147.17852783203125,
+                320.9966125488281
+            ],
+            "rotation": 0.0,
+            "size": [
+                265.9124755859375,
+                265.9124755859375
             ]
         }
     },
