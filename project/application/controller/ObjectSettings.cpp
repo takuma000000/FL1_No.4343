@@ -1,4 +1,5 @@
 #include "ObjectSettings.h"
+#include "EnemyManager.h"
 
 void ObjectSettings::Initialize(
 	TKM::Object3d* sphere,
@@ -86,6 +87,19 @@ void ObjectSettings::Initialize(
 
 	// 全オブジェクトの登録後に保存値を読み込む
 	objectSave_.LoadSettings();
+}
+
+void ObjectSettings::RegisterEnemy(EnemyManager* enemyManager) {
+#ifdef USE_IMGUI
+	if (enemyManager) {
+		// 実行中の敵を操作するため、配置の保存・復元は表示しない。
+		objectEditor_.RegisterObject("Enemy", [enemyManager]() {
+			enemyManager->ImGuiDebug();
+		}, false);
+	}
+#else
+	(void)enemyManager;
+#endif
 }
 
 void ObjectSettings::Finalize() {

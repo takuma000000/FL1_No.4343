@@ -5,6 +5,8 @@
 
 #include "Player.h"
 
+class EnemyManager;
+
 //=============================================================
 // ObjectSettingsクラス
 // ゲームオブジェクトの保存・編集設定を管理するクラス。
@@ -26,6 +28,11 @@ public:
 	/// オブジェクトの保存・編集設定を終了します。
 	/// </summary>
 	void Finalize();
+
+	/// <summary>
+	/// 敵マネージャーを実行中の編集対象へ登録します。
+	/// </summary>
+	void RegisterEnemy(EnemyManager* enemyManager);
 
 	/// <summary>
 	/// ImGuiでオブジェクト編集画面を表示します。

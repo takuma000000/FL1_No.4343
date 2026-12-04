@@ -27,6 +27,7 @@ void GameScene::Initialize() {
 		Logger::Log("[Game] Failed to initialize route maps.\n");
 	}
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
+	objectSettings_.RegisterEnemy(enemyManager_.get());
 	const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
 		? enemyManager_->GetEnemies().front().get()
 		: nullptr;
@@ -52,6 +53,9 @@ void GameScene::Finalize() {
 	/// ──────────────── 当たり判定設定終了 ───────────────
 	collisionSettings_.Finalize();
 
+	/// ──────────────── オブジェクト設定終了 ───────────────
+	objectSettings_.Finalize();
+
 	/// ──────── 敵の終了処理 ────────
 	if (enemyManager_) {
 		enemyManager_->Clear();
@@ -60,9 +64,6 @@ void GameScene::Finalize() {
 
 	/// ──────────────── スプライト設定終了 ───────────────
 	gameUi_.Finalize();
-
-	/// ──────────────── オブジェクト設定終了 ───────────────
-	objectSettings_.Finalize();
 
 	/// ──────────────── 各種終了処理 ───────────────
 	TextureManager::GetInstance()->Finalize();
@@ -418,11 +419,6 @@ void GameScene::ImGuiDebug() {
 	}
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
-
-	// ──────────────── 敵管理 ───────────────
-	if (enemyManager_) {
-		enemyManager_->ImGuiDebug();
-	}
 
 #endif
 }
