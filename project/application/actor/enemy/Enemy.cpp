@@ -16,7 +16,6 @@ Enemy::~Enemy() = default;
 
 void Enemy::Initialize(
     std::uint64_t instanceId,
-    EnemyType type,
     const EnemyData& data,
     const Vector3& position,
     TKM::Object3dCommon* object3dCommon,
@@ -25,8 +24,8 @@ void Enemy::Initialize(
 ) {
     // 識別情報と、敵データから決まる初期状態を保存する。
     instanceId_ = instanceId;
-    type_ = type;
     data_ = data;
+    type_ = data_.type;
     position_ = position;
     currentHp_ = data_.maxHp;
 
@@ -51,29 +50,38 @@ void Enemy::Initialize(
 }
 
 void Enemy::Update(float deltaTime, const Vector3& targetPosition) {
-    // 前フレームの攻撃結果を残さない。
-    // 死亡済みでも必ずリセットできるよう、生存判定より先に行う。
-    didAttackThisFrame_ = false;
+    BeginUpdate();
 
-    // 死亡後は移動やObject3dの更新を行わない。
-    if (!IsAlive() || !object3d_) {
+    if (!CanUpdate()) {
         return;
     }
 
-    // 次の攻撃までの待機時間を更新する。
     UpdateAttackCooldown(deltaTime);
+    UpdateAction(deltaTime, targetPosition);
+    UpdateVisualMotion(deltaTime);
+}
 
-    // ターゲットが索敵範囲内にいる場合だけ追跡する。
-    if (IsWithinDetectionRange(targetPosition)) {
-        // 攻撃範囲とクールタイムの条件を満たせば攻撃する。
-        TryAttack(targetPosition);
+bool Enemy::CanUpdate() const {
+    // 死亡後や描画オブジェクトの生成前は更新しない。
+    return IsAlive() && object3d_ != nullptr;
+}
 
-        // まだ攻撃範囲外なら、範囲の境界まで接近する。
-        UpdateMovement(deltaTime, targetPosition);
+void Enemy::BeginUpdate() {
+    // 攻撃情報は1フレームだけ有効なため、更新開始時に戻す。
+    // 死亡済みでも前フレームの結果を残さないよう、生存判定より先に呼ぶ。
+    didAttackThisFrame_ = false;
+}
+
+void Enemy::UpdateAction(float deltaTime, const Vector3& targetPosition) {
+    // 索敵範囲外では攻撃も移動も行わない。
+    if (!IsWithinDetectionRange(targetPosition)) {
+        return;
     }
 
-    // ゲーム座標とは別に、モデルだけへ待機モーションを適用する。
-    UpdateVisualMotion(deltaTime);
+    // 攻撃判定後に移動を行う。
+    // 攻撃範囲内の場合、UpdateMovement側で移動を停止する。
+    TryAttack(targetPosition);
+    UpdateMovement(deltaTime, targetPosition);
 }
 
 void Enemy::Draw(TKM::DirectXCommon* dxCommon) {

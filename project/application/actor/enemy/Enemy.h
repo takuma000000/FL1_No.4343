@@ -14,8 +14,9 @@ namespace TKM {
 }
 
 //=============================================================
-// 敵クラス
-// 座標・HP・移動・描画など、敵の共通処理を管理する。
+// 1体の敵を表すクラス。
+// HP・座標などの実行中の状態と、移動・攻撃・描画などの共通処理を担当する。
+// JSONの読み込み、Enemyの生成、複数個体の管理は担当しない。
 //=============================================================
 class Enemy {
 public:
@@ -26,18 +27,16 @@ public:
     Enemy& operator=(const Enemy&) = delete;
 
     /// <summary>
-    /// 敵を初期化する。
+    /// EnemyDataと生成時の情報から敵を初期化する。
     /// </summary>
     /// <param name="instanceId">生成された敵個体を識別するID</param>
-    /// <param name="type">敵の行動種別</param>
-    /// <param name="data">JSONから読み込んだ敵の設定データ</param>
+    /// <param name="data">行動種別を含む、JSONから読み込んだ敵の設定データ</param>
     /// <param name="position">生成時の座標</param>
     /// <param name="object3dCommon">Object3dの共通機能</param>
     /// <param name="dxCommon">DirectXの共通機能</param>
     /// <param name="camera">描画に使用するカメラ</param>
     void Initialize(
         std::uint64_t instanceId,
-        EnemyType type,
         const EnemyData& data,
         const Vector3& position,
         TKM::Object3dCommon* object3dCommon,
@@ -135,6 +134,21 @@ public:
     void SetCamera(TKM::Camera* camera);
 
 private:
+    /// <summary>
+    /// Enemyを更新できる状態か判定する。
+    /// </summary>
+    bool CanUpdate() const;
+
+    /// <summary>
+    /// フレームごとの一時的な状態を初期化する。
+    /// </summary>
+    void BeginUpdate();
+
+    /// <summary>
+    /// 索敵結果に応じて攻撃と移動を更新する。
+    /// </summary>
+    void UpdateAction(float deltaTime, const Vector3& targetPosition);
+
     /// <summary>
     /// 敵の種類に応じた移動を行う。
     /// </summary>

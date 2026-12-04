@@ -15,8 +15,9 @@ namespace TKM {
 class EnemyDataCatalog;
 
 //=============================================================
-// 敵ファクトリークラス
-// EnemyDataCatalogに登録されている敵IDからEnemyを生成する。
+// Enemyの生成手順だけを担当するクラス。
+// EnemyDataCatalogから設定を取得し、個体ID・初期座標・描画依存先を渡す。
+// 生成後のEnemyの所有・更新・描画は担当しない。
 //=============================================================
 class EnemyFactory {
 public:

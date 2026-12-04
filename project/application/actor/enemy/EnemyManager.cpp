@@ -135,34 +135,31 @@ void EnemyManager::Update(
     }
 #endif
 
-    //=============================================================
-    // 敵の更新と攻撃イベントの収集
-    //=============================================================
     for (const auto& enemy : enemies_) {
         enemy->Update(deltaTime, targetPosition);
-
-        // このフレームに攻撃していない敵は無視する。
-        if (!enemy->DidAttackThisFrame()) {
-            continue;
-        }
-
-        // Enemyへの参照を残すと、敵削除後に無効になる。
-        // そのため、外部処理に必要な情報は値として保存する。
-        EnemyAttackEvent attackEvent{};
-        attackEvent.enemyInstanceId = enemy->GetInstanceId();
-        attackEvent.enemyId = enemy->GetData().id;
-        attackEvent.enemyPosition = enemy->GetPosition();
-        attackEvent.damage = enemy->GetData().attackPower;
-
-        attackEvents_.push_back(
-            std::move(attackEvent)
-        );
+        CollectAttackEvent(*enemy);
     }
 
-    //=============================================================
-    // 死亡した敵の破棄
-    //=============================================================
+    RemoveDeadEnemies();
+}
 
+void EnemyManager::CollectAttackEvent(const Enemy& enemy) {
+    if (!enemy.DidAttackThisFrame()) {
+        return;
+    }
+
+    // Enemyへの参照を残すと削除後に無効になるため、
+    // 外部処理に必要な攻撃情報だけを値として保存する。
+    EnemyAttackEvent attackEvent{};
+    attackEvent.enemyInstanceId = enemy.GetInstanceId();
+    attackEvent.enemyId = enemy.GetData().id;
+    attackEvent.enemyPosition = enemy.GetPosition();
+    attackEvent.damage = enemy.GetData().attackPower;
+
+    attackEvents_.push_back(std::move(attackEvent));
+}
+
+void EnemyManager::RemoveDeadEnemies() {
     // HPが0になった敵を、全Enemyの更新後にまとめて破棄する。
     // イテレート中にeraseしないことで、参照の無効化を防ぐ。
     std::erase_if(
