@@ -6,6 +6,7 @@ class ParticleEditorScene : public TKM::BaseScene {
 public:
 	ParticleEditorScene(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager)
 		: dxCommon_(dxCommon), srvManager_(srvManager) {}
+	bool ShowsCommonDebugWindows() const override { return false; }
 	const char* GetSceneName() const override { return "PARTICLE_EDITOR"; }
 	void Initialize() override;
 	void Finalize() override;

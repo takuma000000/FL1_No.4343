@@ -112,7 +112,7 @@ void UiEditorScene::DrawInspector() {
 		return;
 	}
 	ImGui::TextUnformatted(layout_.GetDisplayName(selection_).c_str());
-	selection_->ImGuiDebug(true);
+	selection_->ImGuiTransform();
 	bool background = layout_.IsBackground(selection_);
 	if (ImGui::Checkbox("背景にする", &background)) {
 		layout_.SetBackground(selection_, background);
@@ -121,6 +121,10 @@ void UiEditorScene::DrawInspector() {
 		gizmo_.Clear();
 		layout_.RemoveSprite(selection_);
 		selection_ = nullptr;
+		return;
+	}
+	if (ImGui::CollapsingHeader("詳細")) {
+		selection_->ImGuiAppearance();
 	}
 }
 

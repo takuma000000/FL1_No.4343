@@ -90,6 +90,11 @@ namespace TKM {
 		void ImGuiSceneChanger();
 
 		/// <summary>
+		/// 共通のデバッグウィンドウを表示するかを取得します。
+		/// </summary>
+		virtual bool ShowsCommonDebugWindows() const { return true; }
+
+		/// <summary>
 		/// 現在のシーン名を取得します。
 		/// </summary>
 		virtual const char* GetSceneName() const {

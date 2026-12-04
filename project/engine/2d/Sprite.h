@@ -72,7 +72,9 @@ namespace TKM {
 		/// ImGuiデバッグ表示。
 		/// 呼び出し側でImGui::BeginとImGui::Endを行います。
 		/// </summary>
-		void ImGuiDebug(bool compact = false);
+		void ImGuiDebug();
+		void ImGuiTransform();
+		void ImGuiAppearance();
 
 		// Gettet=====================================
 		/// <summary>

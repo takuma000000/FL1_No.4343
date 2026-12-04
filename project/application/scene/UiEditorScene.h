@@ -7,6 +7,7 @@
 class UiEditorScene : public TKM::BaseScene {
 public:
 	explicit UiEditorScene(TKM::DirectXCommon* dxCommon) : dxCommon_(dxCommon) {}
+	bool ShowsCommonDebugWindows() const override { return false; }
 	const char* GetSceneName() const override { return "UI_EDITOR"; }
 	void Initialize() override;
 	void Finalize() override;

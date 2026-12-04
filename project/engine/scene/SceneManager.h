@@ -55,6 +55,7 @@ namespace TKM {
 		/// シーン切り替えのフェードを描画します。
 		/// </summary>
 		void DrawTransition();
+		bool ShowsCommonDebugWindows() const { return !scene_ || scene_->ShowsCommonDebugWindows(); }
 
 		//=============================================================
 		// シーン制御

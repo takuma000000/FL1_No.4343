@@ -586,21 +586,16 @@ namespace TKM {
 	}
 
 	void BaseScene::FrameEnd() {
-		// パフォーマンス情報更新
-		UpdatePerformanceInfo();
-
-		// メモリ使用量更新
-		UpdateMemory();
-
+		if (ShowsCommonDebugWindows()) {
+			UpdatePerformanceInfo();
+			UpdateMemory();
 #ifdef USE_IMGUI
-		// 読み込み済みエフェクトの倍率を共通UIで調整・保存する
-		if (std::string(GetSceneName()) != "PARTICLE_EDITOR") { ParticleEffects::GetInstance()->ImGuiDebug(); }
-
-		// シーン遷移UI
+			ParticleEffects::GetInstance()->ImGuiDebug();
+			ImGuiDebugInfo();
+#endif
+		}
+#ifdef USE_IMGUI
 		ImGuiSceneChanger();
-
-		// FPSやCPUなどの共通情報表示
-		ImGuiDebugInfo();
 #endif
 	}
 

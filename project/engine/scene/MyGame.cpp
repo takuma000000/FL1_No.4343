@@ -75,7 +75,8 @@ namespace TKM {
 			SetEndRequest(true); // Frameworkの終了フラグを設定
 		}
 
-		postEffectEditor_.Update(DeltaTimeManager::GetInstance()->GetDeltaTime());
+		postEffectEditor_.Update(DeltaTimeManager::GetInstance()->GetDeltaTime(),
+			sceneManager_->ShowsCommonDebugWindows());
 
 		// ** ImGui処理終了 **
 		imguiManager_->End();
