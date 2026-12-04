@@ -8,6 +8,26 @@
         },
         {
             "background": false,
+            "id": "UI#4",
+            "texture": "input/keys_s.png"
+        },
+        {
+            "background": false,
+            "id": "UI#3",
+            "texture": "input/keys_d.png"
+        },
+        {
+            "background": false,
+            "id": "UI#5",
+            "texture": "input/keys_a.png"
+        },
+        {
+            "background": false,
+            "id": "UI#6",
+            "texture": "input/keys_w.png"
+        },
+        {
+            "background": false,
             "id": "UI#2",
             "texture": "effects/gradationLine.png"
         }
@@ -27,8 +47,8 @@
             "flipX": false,
             "flipY": false,
             "position": [
-                157.77426147460938,
-                100.377197265625
+                214.93258666992188,
+                81.32442474365234
             ],
             "rotation": 0.0,
             "size": [
@@ -50,13 +70,105 @@
             "flipX": false,
             "flipY": false,
             "position": [
-                153.22146606445313,
-                495.21661376953125
+                534.2769165039063,
+                181.71189880371094
             ],
             "rotation": 0.0,
             "size": [
                 265.9124755859375,
                 265.9124755859375
+            ]
+        },
+        "UI#3": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1227.0,
+                686.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
+            ]
+        },
+        "UI#4": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1177.0,
+                686.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
+            ]
+        },
+        "UI#5": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1127.0,
+                686.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
+            ]
+        },
+        "UI#6": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1177.0,
+                636.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                40.0,
+                40.0
             ]
         }
     },
