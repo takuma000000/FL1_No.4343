@@ -19,14 +19,20 @@ namespace TKM {
 	}
 
 	void TextureManager::LoadTexture(const std::string& filePath) {
+		const bool loaded = TryLoadTexture(filePath);
+		assert(loaded);
+		(void)loaded;
+	}
+
+	bool TextureManager::TryLoadTexture(const std::string& filePath) {
 
 		// 既に読み込み済みならスキップ
 		if (textureDatas_.contains(filePath)) {
-			return;
+			return true;
 		}
 
 		// テクスチャ上限チェック
-		assert(srvManager_->Available());
+		if (!srvManager_->Available()) { return false; }
 
 		// 画像読み込み
 		DirectX::ScratchImage image{};
@@ -39,7 +45,7 @@ namespace TKM {
 		} else { // WIC対応ファイル
 			hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
 		}
-		assert(SUCCEEDED(hr));
+		if (FAILED(hr)) { return false; }
 
 		// MipMap生成用
 		DirectX::ScratchImage mipImages{};
@@ -55,7 +61,7 @@ namespace TKM {
 				image.GetMetadata(),
 				DXGI_FORMAT_R8G8B8A8_UNORM,
 				decompressed);
-			assert(SUCCEEDED(hr));
+			if (FAILED(hr)) { return false; }
 
 			// MipMap生成
 			hr = DirectX::GenerateMipMaps(
@@ -65,7 +71,7 @@ namespace TKM {
 				DirectX::TEX_FILTER_SRGB,
 				0,
 				mipImages);
-			assert(SUCCEEDED(hr));
+			if (FAILED(hr)) { return false; }
 		} else { // 非圧縮フォーマット
 			// 非圧縮ならそのまま
 			hr = DirectX::GenerateMipMaps(
@@ -75,7 +81,7 @@ namespace TKM {
 				DirectX::TEX_FILTER_SRGB,
 				0,
 				mipImages);
-			assert(SUCCEEDED(hr));
+			if (FAILED(hr)) { return false; }
 		}
 
 		// テクスチャ情報作成
@@ -110,6 +116,7 @@ namespace TKM {
 
 		// 登録
 		textureDatas_.emplace(filePath, std::move(textureData));
+		return true;
 	}
 
 	uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath) {

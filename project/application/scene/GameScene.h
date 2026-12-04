@@ -63,10 +63,6 @@ public:
 	void ImGuiDebug();
 
 	/// <summary>
-	/// スプライトを初期化します。
-	/// </summary>
-	void InitializeSprite();
-	/// <summary>
 	/// オブジェクトを初期化します。
 	/// </summary>
 	void InitializeObjects();
@@ -102,12 +98,6 @@ private:
 	std::unique_ptr<TKM::Object3d> sphere_ = nullptr; // 球体
 
 	std::unique_ptr<Player> player_ = nullptr;
-
-	//======================================================================
-	// 2Dスプライト
-	//======================================================================
-	std::unique_ptr<TKM::Sprite> logoSprite_ = nullptr; // TKMAXロゴ
-	std::unique_ptr<TKM::Sprite> uvCheckerSprite_ = nullptr; // UVチェッカー
 
 	//======================================================================
 	// オブジェクト設定

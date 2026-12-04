@@ -223,6 +223,13 @@ namespace TKM {
 		DebugGameView::drawList_ = ImGui::GetWindowDrawList();
 		DebugGameView::drawList_->AddImage(static_cast<ImTextureID>(imageGPU.ptr),
 			ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+		if (DebugGameView::acceptsUiTextures_ && ImGui::BeginDragDropTarget()) {
+			if (const auto* payload = ImGui::AcceptDragDropPayload(DebugGameView::kUiTexturePayload)) {
+				DebugGameView::droppedUiTexture_.assign(static_cast<const char*>(payload->Data), payload->DataSize);
+				DebugGameView::droppedUiPosition_ = mapping.ToGame({ ImGui::GetMousePos().x, ImGui::GetMousePos().y });
+			}
+			ImGui::EndDragDropTarget();
+		}
 	}
 #endif
 

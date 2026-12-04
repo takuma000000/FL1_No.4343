@@ -28,6 +28,7 @@ namespace TKM {
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include <string>
 namespace TKM {
 	class DebugGameView {
 	public:
@@ -36,6 +37,10 @@ namespace TKM {
 		inline static ImDrawList* drawList_ = nullptr;
 		inline static bool hovered_ = false;
 		inline static bool mouseSurfaceActive_ = false;
+		inline static bool acceptsUiTextures_ = false;
+		inline static std::string droppedUiTexture_;
+		inline static Vector2 droppedUiPosition_{};
+		static constexpr char kUiTexturePayload[] = "TKM_UI_TEXTURE";
 		static bool CanUseMouse() { return mapping_.Valid() && hovered_ && !ImGui::GetIO().WantTextInput && (!ImGui::IsAnyItemActive() || mouseSurfaceActive_); }
 		static ImVec2 MousePosition() {
 			const auto mouse = ImGui::GetMousePos();

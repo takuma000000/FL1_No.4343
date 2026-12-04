@@ -19,6 +19,9 @@
     <ClCompile Include="application\scene\ParticleEditorScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\UiEditorScene.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="engine\2d\Sprite.cpp">
       <Filter>engine\2d</Filter>
@@ -213,6 +216,9 @@
       <Filter>engine\effect\particle</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\ParticleEditorScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\UiEditorScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="engine\2d\Sprite.h">

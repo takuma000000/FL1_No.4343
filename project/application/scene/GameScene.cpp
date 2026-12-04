@@ -16,8 +16,7 @@ void GameScene::Initialize() {
 	/// ──────────────── 各種初期化処理 ───────────────
 	InitializeObjects();
 	objectSettings_.Initialize(sphere_.get(), player_.get());
-	InitializeSprite();
-	spriteSettings_.Initialize();
+	spriteSettings_.Initialize(dxCommon_);
 	InitializeCamera();
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
 	const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
@@ -88,8 +87,7 @@ void GameScene::Update() {
 	}
 
 	/// ──────────────── スプライト更新 ───────────────
-	logoSprite_->Update();      // TKMAXロゴ更新
-	uvCheckerSprite_->Update(); // UVチェッカー更新
+	spriteSettings_.Update();
 
 	/// ──────── 敵更新 ────────
 	if (enemyManager_ && sphere_) {
@@ -139,19 +137,11 @@ void GameScene::Draw3D() {
 }
 
 void GameScene::DrawSprite() {
-	/// ──────────────── 2D描画共通設定 ───────────────
-	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
-
-	/// ──────────────── 前面スプライト描画 ───────────────
-	uvCheckerSprite_->Draw(); // UVチェッカー描画
+	spriteSettings_.DrawFront();
 }
 
 void GameScene::DrawBack() {
-	/// ──────────────── 背景描画共通設定 ───────────────
-	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
-
-	/// ──────────────── TKMAXロゴ背景描画 ───────────────
-	logoSprite_->Draw();
+	spriteSettings_.DrawBack();
 }
 
 TKM::Camera* GameScene::UpdateActiveCamera() {
@@ -165,53 +155,6 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
 	}
 
 	return activeCamera;
-}
-
-// *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-// スプライトを作成し、初期化する
-// *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-void GameScene::InitializeSprite() {
-	/// TKMAXロゴを生成する
-	logoSprite_ = std::make_unique<TKM::Sprite>();
-	logoSprite_->Initialize(
-		TKM::SpriteCommon::GetInstance(),
-		dxCommon_,
-		"./resources/texture/TKMAX_logo.png"
-	);
-
-	// 画像の中心を画面中央へ配置する
-	logoSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-	logoSprite_->SetPosition({
-		static_cast<float>(TKM::WindowsAPI::GetClientWidth()) * 0.5f,
-		static_cast<float>(TKM::WindowsAPI::GetClientHeight()) * 0.5f
-		});
-
-	// 元画像と同じサイズで表示する
-	logoSprite_->SetAutoAdjustTextureSize(false);
-	logoSprite_->SetTextureSize({ 459.0f, 287.0f });
-	logoSprite_->SetSize({ 459.0f, 287.0f });
-	logoSprite_->Update();
-
-	/// UVチェッカーを生成する
-	uvCheckerSprite_ = std::make_unique<TKM::Sprite>();
-	uvCheckerSprite_->Initialize(
-		TKM::SpriteCommon::GetInstance(),
-		dxCommon_,
-		"./resources/texture/uvChecker.png"
-	);
-
-	// 画像の中心を画面中央へ配置する
-	uvCheckerSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-	uvCheckerSprite_->SetPosition({
-		static_cast<float>(TKM::WindowsAPI::GetClientWidth()) * 0.5f,
-		static_cast<float>(TKM::WindowsAPI::GetClientHeight()) * 0.5f
-		});
-
-	// 元画像と同じサイズで表示する
-	uvCheckerSprite_->SetAutoAdjustTextureSize(false);
-	uvCheckerSprite_->SetTextureSize({ 512.0f, 512.0f });
-	uvCheckerSprite_->SetSize({ 512.0f, 512.0f });
-	uvCheckerSprite_->Update();
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*

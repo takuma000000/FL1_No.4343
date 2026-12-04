@@ -52,7 +52,10 @@ namespace TKM {
 			"GAME",
 			"CLEAR",
 			"GAMEOVER",
-			"PARTICLE_EDITOR"
+			"PARTICLE_EDITOR",
+#if defined(_DEBUG)
+			"UI_EDITOR",
+#endif
 		};
 
 		ImGui::Combo(

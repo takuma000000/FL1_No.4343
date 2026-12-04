@@ -267,20 +267,13 @@ namespace TKM {
 		dxCommon_->GetCommandList()->DrawIndexedInstanced(6, 1, 0, 0, 0);
 	}
 
-	void Sprite::ImGuiDebug() {
+	void Sprite::ImGuiDebug(bool compact) {
 #ifdef USE_IMGUI
 		// 位置
 		ImGui::DragFloat2(
 			"位置",
 			&position_.x,
 			1.0f
-		);
-
-		// 回転
-		ImGui::DragFloat(
-			"回転",
-			&rotation_,
-			0.01f
 		);
 
 		// サイズ
@@ -291,6 +284,17 @@ namespace TKM {
 			1.0f,
 			4096.0f,
 			"%.1f"
+		);
+
+		if (compact && !ImGui::CollapsingHeader("詳細")) {
+			return;
+		}
+
+		// 回転
+		ImGui::DragFloat(
+			"回転",
+			&rotation_,
+			0.01f
 		);
 
 		// 色
@@ -311,6 +315,8 @@ namespace TKM {
 		// 反転
 		ImGui::Checkbox("左右反転", &isFlipX_);
 		ImGui::Checkbox("上下反転", &isFlipY_);
+#else
+		(void)compact;
 #endif
 	}
 
