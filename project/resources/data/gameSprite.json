@@ -20,37 +20,9 @@
             "background": false,
             "id": "UI#6",
             "texture": "input/keys_w.png"
-        },
-        {
-            "background": false,
-            "id": "UI#2",
-            "texture": "effects/gradationLine.png"
         }
     ],
     "sprites": {
-        "UI#2": {
-            "anchor": [
-                0.5,
-                0.5
-            ],
-            "color": [
-                1.0,
-                1.0,
-                1.0,
-                1.0
-            ],
-            "flipX": false,
-            "flipY": false,
-            "position": [
-                534.2769165039063,
-                181.71189880371094
-            ],
-            "rotation": 0.0,
-            "size": [
-                265.9124755859375,
-                265.9124755859375
-            ]
-        },
         "UI#3": {
             "anchor": [
                 0.5,
