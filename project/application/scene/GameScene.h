@@ -63,6 +63,9 @@ public:
 	/// </summary>
 	void ImGuiDebug();
 
+	/// <summary>音量ウィンドウにGAMEのSE試聴ボタンを表示します。</summary>
+	void ImGuiAudioControlsExtra() override;
+
 	/// <summary>
 	/// オブジェクトを初期化します。
 	/// </summary>

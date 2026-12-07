@@ -356,7 +356,10 @@ namespace TKM {
 
 	void BaseScene::ImGuiAudioControl() {
 #ifdef USE_IMGUI
-		ImGui::Begin("音量");
+		if (!ImGui::Begin("音量")) {
+			ImGui::End();
+			return;
+		}
 
 		float gameVolume = TKM::AudioManager::GetInstance()->GetGameVolume();
 		if (ImGui::SliderFloat("ゲーム全体音量", &gameVolume, 0.0f, 1.0f, "%.2f")) {
@@ -371,6 +374,7 @@ namespace TKM {
 			TKM::AudioManager::GetInstance()->SetGameVolume(1.0f);
 		}
 
+		ImGuiAudioControlsExtra();
 		ImGui::End();
 #endif
 	}

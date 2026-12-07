@@ -437,18 +437,20 @@ void GameScene::ImGuiDebug() {
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
 
-	if (ImGui::Begin("SE試聴")) {
-		auto* audio = AudioManager::GetInstance();
-		for (const char* sound : kPreviewSounds) {
-			if (ImGui::Button(sound)) {
-				// 同じSEを連打したときは頭から再生する。
-				audio->StopSound(sound);
-				audio->PlaySound(sound);
-			}
+#endif
+}
+
+void GameScene::ImGuiAudioControlsExtra() {
+#ifdef USE_IMGUI
+	ImGui::SeparatorText("SE試聴");
+	auto* audio = AudioManager::GetInstance();
+	for (const char* sound : kPreviewSounds) {
+		if (ImGui::Button(sound)) {
+			// 同じSEを連打したときは頭から再生する。
+			audio->StopSound(sound);
+			audio->PlaySound(sound);
 		}
 	}
-	ImGui::End();
-
 #endif
 }
 
