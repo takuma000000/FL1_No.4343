@@ -51,7 +51,7 @@ public:
 	void SetPos(const Vector3& pos) { pos_ = pos; }
 
 	const Vector3& GetRotation() const { return rotation_; }
-	void SetRotation(const Vector3& rotation) { rotation_ = rotation; }
+	void SetRotation(const Vector3& rotation) { rotation_ = rotation; targetYaw_ = rotation.y; }
 
 	const Vector3& GetScale() const { return size_; }
 	void SetScale(const Vector3& scale) { size_ = scale; }
@@ -121,6 +121,7 @@ private:
 
 	Vector3 pos_;
 	Vector3 rotation_;
+	float targetYaw_ = 0.0f; // 移動方向に向くための目標角度
 	Vector3 size_;
 
 	float moveSpeed_ = 0.3f;     // 上下左右の移動速度

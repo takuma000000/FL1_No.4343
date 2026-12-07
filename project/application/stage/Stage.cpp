@@ -162,7 +162,7 @@ Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target
 	const float halfX = 0.5f * (playerSize.x * std::abs(inverse.m[0][0]) + playerSize.z * std::abs(inverse.m[2][0]));
 	const float halfZ = 0.5f * (playerSize.x * std::abs(inverse.m[0][2]) + playerSize.z * std::abs(inverse.m[2][2]));
 
-	const auto moveAxis = [&](const Vector3& from, const Vector3& to) {
+	const auto sweep = [&](const Vector3& from, const Vector3& to) {
 		const Vector3 localStart = MyMath::Transform(from, inverse);
 		const Vector3 localDelta = MyMath::TransformNormal(to - from, inverse);
 		float allowed = 1.0f;
@@ -172,9 +172,20 @@ Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target
 			const float minZ = mountain.minZ - halfZ;
 			const float maxZ = mountain.maxZ + halfZ;
 
-			// ステージ編集中などに重なった場合は、動いて外に出られるようにする。
+			// すでに重なっているときは、最寄りの面から抜ける方向だけ許可する。
 			if (localStart.x > minX && localStart.x < maxX && localStart.z > minZ && localStart.z < maxZ) {
-				continue;
+				const float left = localStart.x - minX;
+				const float right = maxX - localStart.x;
+				const float back = localStart.z - minZ;
+				const float front = maxZ - localStart.z;
+				const float nearest = (std::min)({ left, right, back, front });
+				if ((left == nearest && localDelta.x < 0.0f) ||
+					(right == nearest && localDelta.x > 0.0f) ||
+					(back == nearest && localDelta.z < 0.0f) ||
+					(front == nearest && localDelta.z > 0.0f)) {
+					continue;
+				}
+				return from;
 			}
 
 			float entry = 0.0f;
@@ -187,9 +198,14 @@ Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target
 		return from + (to - from) * allowed;
 	};
 
-	// XとZを別々に解決し、斜め入力で壁に当たっても進める軸の移動を残す。
-	const Vector3 afterX = moveAxis(start, { target.x, start.y, start.z });
-	return moveAxis(afterX, { afterX.x, target.y, target.z });
+	// 斜めの移動線分で最初の接触まで進み、残りは各軸で再判定して壁沿いに滑らせる。
+	const Vector3 contact = sweep(start, target);
+	if (contact.x == target.x && contact.z == target.z) {
+		return target;
+	}
+
+	const Vector3 afterX = sweep(contact, { target.x, contact.y, contact.z });
+	return sweep(afterX, { afterX.x, target.y, target.z });
 }
 
 #ifdef _DEBUG

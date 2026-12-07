@@ -2,7 +2,10 @@
 #include "../../stage/Stage.h"
 #include "Input.h"
 #include "DeltaTimeManager.h"
+#include "Model.h"
+#include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <cstdio>
 
 Player::Player()
@@ -19,7 +22,7 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	dxCommon_ = dxCommon;
 
 	pos_ = { 0.0f, 0.0f, 0.0f };
-	rotation_ = { 0.0f, 0.0f, 0.0f };
+	SetRotation({ 0.0f, 0.0f, 0.0f });
 	size_ = { 1.0f, 1.0f, 1.0f };
 	isVisible_ = true;
 
@@ -141,14 +144,31 @@ void Player::Update(const Stage* stage) {
 			if (input->PushKey(DIK_DOWN)) { pos_.z -= moveSpeed_; }
 
 			if (stage && object_ && (pos_.x != prevPos.x || pos_.z != prevPos.z)) {
-				pos_ = stage->ResolvePlayerMovement(prevPos, pos_, object_->GetWorldBoundsSize());
+				Vector3 collisionSize = object_->GetWorldBoundsSize();
+				if (const auto* model = object_->GetModel(); model && model->HasLocalBounds()) {
+					// 旋回中に幅が変わって壁に入り込まないよう、XZの回転を包むサイズを使う。
+					const Vector3 half = model->GetLocalBoundsSize() * 0.5f;
+					const Vector3 center = model->GetLocalBoundsCenter();
+					const float diameter = 2.0f * std::hypot(
+						(half.x + std::abs(center.x)) * size_.x,
+						(half.z + std::abs(center.z)) * size_.z);
+					collisionSize.x = diameter;
+					collisionSize.z = diameter;
+				}
+				pos_ = stage->ResolvePlayerMovement(prevPos, pos_, collisionSize);
 			}
 
-			// 壁判定後に実際に進んだ方向へ向ける。停止中は最後の向きを保つ。
+			// 実際に進んだ方向を目標にし、最短方向へ一定の速さで旋回する。
 			const Vector3 movement = pos_ - prevPos;
 			if (movement.x != 0.0f || movement.z != 0.0f) {
-				rotation_.y = std::atan2(movement.x, movement.z);
+				targetYaw_ = std::atan2(movement.x, movement.z);
 			}
+			constexpr float kPi = std::numbers::pi_v<float>;
+			constexpr float kTurnSpeed = 5.0f * kPi; // 180度を約0.2秒で回る
+			const float difference = std::remainder(targetYaw_ - rotation_.y, 2.0f * kPi);
+			const float step = kTurnSpeed * (std::max)(0.0f, deltaTime);
+			rotation_.y = std::remainder(
+				rotation_.y + std::clamp(difference, -step, step), 2.0f * kPi);
 
 			// スペースキーで弾発射
 			if (shotCooldown_ > 0) {
@@ -310,7 +330,7 @@ void Player::ImGuiDebug() {
 	// 5. 回転（Rotation）
 	float r[3] = { rotation_.x, rotation_.y, rotation_.z };
 	if (ImGui::DragFloat3("Rotation", r, 0.01f)) {
-		rotation_ = { r[0], r[1], r[2] };
+		SetRotation({ r[0], r[1], r[2] });
 	}
 
 	// 6. 拡大縮小（Scale）
@@ -331,7 +351,7 @@ void Player::ImGuiDebug() {
 	// 7. リセットボタン
 	if (ImGui::Button("Reset Transform")) {
 		pos_ = { 0.0f, 0.0f, 0.0f };
-		rotation_ = { 0.0f, 0.0f, 0.0f };
+		SetRotation({ 0.0f, 0.0f, 0.0f });
 		size_ = { 0.5f, 0.5f, 0.5f };
 		hp_ = maxHp_;
 		invincibleTimer_ = 0;
