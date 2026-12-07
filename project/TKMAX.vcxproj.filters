@@ -203,6 +203,7 @@
     <ClCompile Include="engine\io\SpriteSave.cpp" />
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
     <ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\stage\Stage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h">
@@ -450,6 +451,7 @@
     <ClInclude Include="engine\io\SpriteSave.h" />
     <ClInclude Include="application\actor\player\PlayerBullet.h" />
     <ClInclude Include="application\catalog\AudioCatalog.h" />
+    <ClInclude Include="application\stage\Stage.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />

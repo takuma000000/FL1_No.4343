@@ -7,6 +7,7 @@
 #include "CollisionSettings.h"
 #include "GameUi.h"
 #include "SkyBox.h"
+#include "../stage/Stage.h"
 
 #include <memory>
 #include <string>
@@ -131,7 +132,9 @@ TKM::Skybox skybox_; // GAMEの体内遠景
 //======================================================================
 std::unique_ptr<Player> player_ = nullptr;
 
-//======================================================================
+	std::unique_ptr<Stage> stage_ = nullptr; // 道路モデル
+
+	//======================================================================
 // ルートマップ
 //======================================================================
 std::vector<std::unique_ptr<TKM::Object3d>> routeMapObjects_;

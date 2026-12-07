@@ -7,6 +7,7 @@
 #include <list>
 
 class Input;
+class Stage;
 
 //=============================================================
 // Playerクラス
@@ -24,7 +25,7 @@ public:
 	/// <summary>
 	/// 操作入力、プレイヤーと弾の状態、追従カメラを更新します。
 	/// </summary>
-	void Update();
+	void Update(const Stage* stage = nullptr);
 	/// <summary>
 	/// プレイヤーと弾を描画します。
 	/// </summary>
