@@ -21,11 +21,11 @@
 using namespace TKM;
 
 namespace {
-	// 5体を倒し、奥の出口を通るまでを1ループで示すミッション専用アニメーション。
-	constexpr int kMissionFrames = 32;
-	constexpr int kMissionSheetColumns = 8;
 	constexpr float kMissionLoopTime = 4.0f;
-	constexpr Vector2 kMissionFrame{ 390.0f, 130.0f };
+	constexpr Vector2 kMissionTargets[] = {
+		{ 460.0f, 289.0f }, { 552.0f, 363.0f }, { 644.0f, 287.0f },
+		{ 744.0f, 361.0f }, { 834.0f, 295.0f }
+	};
 	constexpr char kGameBgm[] = "playBGM.wav";
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
@@ -52,7 +52,10 @@ void GameScene::Initialize() {
 	// if (!InitializeRouteMaps()) {
 	// 	Logger::Log("[Game] Failed to initialize route maps.\n");
 	// }
-	InitializeEnemies(); // カメラ初期化後に敵を生成する
+	UpdateActiveCamera();
+	player_->RefreshDrawPose();
+	stage_->Update();
+	InitializeEnemies(); // カメラの描画距離を確定してから敵を生成する
 	objectSettings_.RegisterEnemy(enemyManager_.get());
 	collisionSettings_.Initialize(player_.get());
 	collisionSettings_.SyncEnemies(enemyManager_.get());
@@ -80,16 +83,23 @@ void GameScene::Initialize() {
 	missionPanel_.SetPosition({ screenSize.x * 0.5f, screenSize.y * 0.5f });
 	missionPanel_.Update();
 	missionTime_ = 0.0f;
-	missionRoute_.SetEditorEnabled(false);
-	missionRoute_.Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_,
-		"resources/texture/instructions/mission_route.png");
-	missionRoute_.SetAnchorPoint({ 0.5f, 0.5f });
-	missionRoute_.SetAutoAdjustTextureSize(false);
-	missionRoute_.SetTextureSize(kMissionFrame);
+	const auto initMissionSprite = [&](TKM::Sprite& sprite, const char* texture, Vector2 textureSize) {
+		sprite.SetEditorEnabled(false);
+		sprite.Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_, texture);
+		sprite.SetAnchorPoint({ 0.5f, 0.5f });
+		sprite.SetAutoAdjustTextureSize(false);
+		sprite.SetTextureSize(textureSize);
+	};
+	initMissionSprite(missionRoute_, "resources/texture/instructions/mission_route.png", { 780.0f, 260.0f });
 	missionRoute_.SetSize({ 780.0f * screenSize.x / 1280.0f, 260.0f * screenSize.y / 720.0f });
 	missionRoute_.SetPosition({ screenSize.x * 0.5f, screenSize.y * 325.0f / 720.0f });
-	missionRoute_.SetTextureLeftTop({ 0.0f, 0.0f });
 	missionRoute_.Update();
+	initMissionSprite(missionPlayer_, "./resources/texture/instructions/player.png", { 192.0f, 192.0f });
+	initMissionSprite(missionShot_, "./resources/texture/instructions/shot.png", { 128.0f, 48.0f });
+	for (auto& virus : missionViruses_) {
+		initMissionSprite(virus, "./resources/texture/instructions/virus.png", { 192.0f, 192.0f });
+	}
+	UpdateMissionAnimation(0.0f);
 #ifdef USE_IMGUI
 	for (const char* sound : kPreviewSounds) {
 		audio->LoadSound(sound);
@@ -132,13 +142,7 @@ void GameScene::Update() {
 	auto* input = TKM::Input::GetInstance();
 	if (showingMission_) {
 		if (!input || (sceneManager_ && sceneManager_->IsTransitioning()) || !input->TriggerKey(DIK_SPACE)) {
-			missionTime_ = std::fmod(missionTime_ + (std::max)(deltaTime, 0.0f), kMissionLoopTime);
-			const int frame = static_cast<int>(missionTime_ * kMissionFrames / kMissionLoopTime);
-			missionRoute_.SetTextureLeftTop({
-				kMissionFrame.x * (frame % kMissionSheetColumns),
-				kMissionFrame.y * (frame / kMissionSheetColumns)
-			});
-			missionRoute_.Update();
+			UpdateMissionAnimation(deltaTime);
 			return;
 		}
 
@@ -272,8 +276,6 @@ void GameScene::Draw() {
 }
 
 void GameScene::Draw3D() {
-	if (showingMission_) { return; }
-
 	/// ──────────────── 3Dオブジェクト描画 ───────────────
 	Object3dCommon::GetInstance()->DrawSetCommon();
 
@@ -309,19 +311,59 @@ void GameScene::Draw3D() {
 	ParticleManager::GetInstance()->Draw();
 }
 
+void GameScene::UpdateMissionAnimation(float deltaTime) {
+	if (std::isfinite(deltaTime) && deltaTime > 0.0f) {
+		missionTime_ = std::fmod(missionTime_ + deltaTime, kMissionLoopTime);
+	}
+	const float t = missionTime_ / kMissionLoopTime;
+	const Vector2 scale{ missionPanel_.GetSize().x / 1280.0f, missionPanel_.GetSize().y / 720.0f };
+	const auto pose = [&](TKM::Sprite& sprite, Vector2 position, Vector2 size, float alpha) {
+		sprite.SetPosition({ position.x * scale.x, position.y * scale.y });
+		sprite.SetSize({ size.x * scale.x, size.y * scale.y });
+		sprite.SetColor({ 1.0f, 1.0f, 1.0f, alpha });
+		sprite.Update();
+	};
+	const Vector2 player{
+		std::lerp(332.0f, 961.0f, std::clamp((t - 0.06f) / 0.88f, 0.0f, 1.0f)),
+		325.0f + 14.0f * std::sin(t * 18.0f)
+	};
+	const float loopAlpha = (std::min)(std::clamp(t / 0.05f, 0.0f, 1.0f),
+		std::clamp((1.0f - t) / 0.055f, 0.0f, 1.0f));
+	pose(missionPlayer_, player, { 62.0f, 62.0f }, loopAlpha);
+	Vector2 shotPos{};
+	float shotAlpha = 0.0f;
+	for (std::size_t i = 0; i < missionViruses_.size(); ++i) {
+		const auto& target = kMissionTargets[i];
+		const float age = t - (0.20f + 0.12f * static_cast<float>(i));
+		const float burst = std::clamp(age / 0.09f, 0.0f, 1.0f);
+		const float size = 49.0f + std::sin(t * 22.0f + static_cast<float>(i)) * 4.0f + burst * 28.0f;
+		pose(missionViruses_[i], target, { size, size }, (1.0f - burst) * loopAlpha);
+		if (age >= -0.08f && age < 0.0f) {
+			const float progress = (age + 0.08f) / 0.08f;
+			shotPos = { std::lerp(player.x + 15.0f, target.x, progress),
+				std::lerp(player.y, target.y, progress) };
+			missionShot_.SetRotation(std::atan2(target.y - player.y, target.x - player.x - 15.0f));
+			shotAlpha = loopAlpha;
+		}
+	}
+	pose(missionShot_, shotPos, { 45.0f, 13.0f }, shotAlpha);
+}
+
 void GameScene::DrawSprite() {
+	gameUi_.DrawFront();
 	if (showingMission_) {
 		TKM::SpriteCommon::GetInstance()->DrawSetCommon();
 		missionPanel_.Draw();
 		missionRoute_.Draw();
-		return;
+		for (auto& virus : missionViruses_) {
+			virus.Draw();
+		}
+		missionPlayer_.Draw();
+		missionShot_.Draw();
 	}
-	gameUi_.DrawFront();
 }
 
 void GameScene::DrawBack() {
-	if (showingMission_) { return; }
-
 	// 背景スプライトのさらに奥に描画する。
 	skybox_.Draw();
 	gameUi_.DrawBack();

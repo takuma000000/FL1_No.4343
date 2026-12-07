@@ -31,6 +31,8 @@ public:
 	/// プレイヤーと弾を描画します。
 	/// </summary>
 	void Draw(TKM::DirectXCommon* dxCommon);
+	/// <summary>ゲームの状態を進めず、現在の姿勢を描画へ反映します。</summary>
+	void RefreshDrawPose(float distance = 0.0f, float deltaTime = 0.0f);
 
 #ifdef USE_IMGUI
 	void ImGuiDebug();

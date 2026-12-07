@@ -259,16 +259,8 @@ void Player::Update(const Stage* stage, bool allowShooting) {
 	// 追従カメラが設定されていれば、遅れなしで即座に一定距離を保って追従させる
 	followCamera_.Update(pos_);
 
-	// 位置・回転・スケールの最新値を 3D オブジェクトへセットして行列更新
-	if (object_) {
-		object_->SetTranslate(pos_);
-		object_->SetRotate(rotation_);
-		object_->SetScale(size_);
-		object_->Update();
-	}
-
 	// 山に阻まれた分を除き、実際に進んだ距離で足運びを更新する。
-	UpdateWalkPose(std::hypot(pos_.x - prevPos.x, pos_.z - prevPos.z), deltaTime);
+	RefreshDrawPose(std::hypot(pos_.x - prevPos.x, pos_.z - prevPos.z), deltaTime);
 
 	// 弾の更新と、消滅した弾の削除
 	for (auto& bullet : bullets_) {
@@ -277,6 +269,17 @@ void Player::Update(const Stage* stage, bool allowShooting) {
 	bullets_.remove_if([](const std::unique_ptr<PlayerBullet>& bullet) {
 		return !bullet->IsAlive();
 		});
+}
+
+void Player::RefreshDrawPose(float distance, float deltaTime) {
+	// 位置・回転・スケールの最新値を 3D オブジェクトへセットして行列更新
+	if (object_) {
+		object_->SetTranslate(pos_);
+		object_->SetRotate(rotation_);
+		object_->SetScale(size_);
+		object_->Update();
+	}
+	UpdateWalkPose(distance, deltaTime);
 }
 
 void Player::UpdateWalkPose(float distance, float deltaTime) {
