@@ -30,7 +30,7 @@ namespace TKM {
 		} else if (sceneName == "CLEAR") { // "CLEAR"というシーン名でゲームクリアシーンを生成
 			return std::make_unique<GameClearScene>(dxCommon_, srvManager_);
 		} else if (sceneName == "INSTRUCTIONS") {
-			return std::make_unique<InstructionsScene>();
+			return std::make_unique<InstructionsScene>(dxCommon_);
 		} else if (sceneName == "GAMEOVER") { // "GAMEOVER"というシーン名でゲームオーバーシーンを生成
 			return std::make_unique<GameOverScene>(dxCommon_, srvManager_);
 		}
