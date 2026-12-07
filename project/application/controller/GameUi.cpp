@@ -1,23 +1,23 @@
 #include "GameUi.h"
-
 #include "Input.h"
 #include "Player.h"
 #include "SpriteCommon.h"
-#include "TextureManager.h"
+#include <algorithm>
+#include <array>
 
 namespace {
-	struct KeyTexture {
-		const char* texture;
+	struct KeyTextureBinding {
 		unsigned char key;
+		const char* texture;
 	};
 
-	// UIエディタの配置データに保存される相対パスと、対応するキー。
-	constexpr KeyTexture kKeyTextures[] = {
-		{ "input/keys_w.png", DIK_W },
-		{ "input/keys_a.png", DIK_A },
-		{ "input/keys_s.png", DIK_S },
-		{ "input/keys_d.png", DIK_D },
-	};
+	// 各キーとレイアウト内のテクスチャパスの対応表
+	constexpr std::array<KeyTextureBinding, 4> kKeyTextures = { {
+		{ DIK_W, "input/keys_w.png" },
+		{ DIK_A, "input/keys_a.png" },
+		{ DIK_S, "input/keys_s.png" },
+		{ DIK_D, "input/keys_d.png" },
+	} };
 }
 
 void GameUi::Initialize(TKM::DirectXCommon* dxCommon) {
@@ -34,69 +34,53 @@ void GameUi::Initialize(TKM::DirectXCommon* dxCommon) {
 		}
 	}
 
-	// 体温ゲージ背景枠の作成
+	const std::string whiteTex = "resources/texture/others/white1x1.png";
+
+	// --- HPバー（上段） ---
+	hpGaugeBg_ = std::make_unique<TKM::Sprite>();
+	hpGaugeBg_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
+	hpGaugeBg_->SetAutoAdjustTextureSize(false);
+	hpGaugeBg_->SetAnchorPoint({ 0.0f, 0.0f });
+	hpGaugeBg_->SetPosition(hpGaugePos_);
+	hpGaugeBg_->SetSize(hpGaugeSize_);
+	hpGaugeBg_->SetColor({ 0.1f, 0.1f, 0.15f, 0.85f });
+
+	hpGaugeBar_ = std::make_unique<TKM::Sprite>();
+	hpGaugeBar_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
+	hpGaugeBar_->SetAutoAdjustTextureSize(false);
+	hpGaugeBar_->SetAnchorPoint({ 0.0f, 0.0f });
+	hpGaugeBar_->SetPosition({ hpGaugePos_.x + 2.0f, hpGaugePos_.y + 2.0f });
+	hpGaugeBar_->SetSize({ hpGaugeSize_.x - 4.0f, hpGaugeSize_.y - 4.0f });
+	hpGaugeBar_->SetColor({ 0.2f, 0.9f, 0.3f, 1.0f });
+
+	// --- 体温ゲージ（下段） ---
 	tempGaugeBg_ = std::make_unique<TKM::Sprite>();
-	tempGaugeBg_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, "resources/texture/others/white1x1.png");
+	tempGaugeBg_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
 	tempGaugeBg_->SetAutoAdjustTextureSize(false);
 	tempGaugeBg_->SetAnchorPoint({ 0.0f, 0.0f });
 	tempGaugeBg_->SetPosition(gaugePos_);
 	tempGaugeBg_->SetSize(gaugeSize_);
-	tempGaugeBg_->SetColor({ 0.1f, 0.1f, 0.15f, 0.8f }); // 半透明の暗い背景
+	tempGaugeBg_->SetColor({ 0.1f, 0.1f, 0.15f, 0.85f });
 
-	// 体温ゲージ中身バーの作成（背景より上下左右2pxずつ内側に配置）
 	tempGaugeBar_ = std::make_unique<TKM::Sprite>();
-	tempGaugeBar_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, "resources/texture/others/white1x1.png");
+	tempGaugeBar_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
 	tempGaugeBar_->SetAutoAdjustTextureSize(false);
 	tempGaugeBar_->SetAnchorPoint({ 0.0f, 0.0f });
 	tempGaugeBar_->SetPosition({ gaugePos_.x + 2.0f, gaugePos_.y + 2.0f });
 	tempGaugeBar_->SetSize({ 0.0f, gaugeSize_.y - 4.0f });
-	tempGaugeBar_->SetColor({ 0.2f, 0.85f, 0.4f, 1.0f }); // 初期は緑
+	tempGaugeBar_->SetColor({ 0.2f, 0.85f, 0.4f, 1.0f });
+
+	hpGaugeBg_->Update();
+	hpGaugeBar_->Update();
+	tempGaugeBg_->Update();
+	tempGaugeBar_->Update();
 }
 
 void GameUi::Update() {
 	UpdateKeyIndicators();
 	layout_.Update();
+	UpdateHpGauge();
 	UpdateTempGauge();
-}
-
-void GameUi::UpdateKeyIndicators() {
-	auto* input = TKM::Input::GetInstance();
-	for (const auto& indicator : keyIndicators_) {
-		// 押下色に切り替えても、UIエディタで設定した透明度を引き継ぐ。
-		const Vector4 pressedColor{ 0.2f, 0.55f, 1.0f, indicator.normalColor.w };
-		indicator.sprite->SetColor(input->PushKey(indicator.key) ? pressedColor : indicator.normalColor);
-	}
-}
-
-void GameUi::UpdateTempGauge() {
-	if (!player_ || !tempGaugeBg_ || !tempGaugeBar_) {
-		return;
-	}
-
-	// Playerから現在の割合（0.0f ～ 1.0f）と体温（36.0℃ ～ 42.0℃）を取得
-	const float ratio = player_->GetMoveGaugeRatio();
-	const float bodyTemp = player_->GetBodyTemperature();
-	const float maxBarWidth = gaugeSize_.x - 4.0f;
-
-	// 体温の割合に合わせてバーの横幅を更新
-	tempGaugeBar_->SetSize({ maxBarWidth * ratio, gaugeSize_.y - 4.0f });
-
-	// 体温に応じた色変化
-	if (!player_->IsTempChangeEnabled()) {
-		tempGaugeBar_->SetColor({ 0.5f, 0.5f, 0.5f, 0.7f }); // 変化OFF時はグレー
-	}
-	else if (bodyTemp >= 40.8f) {
-		tempGaugeBar_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f }); // 危険（赤）
-	}
-	else if (bodyTemp >= 38.5f) {
-		tempGaugeBar_->SetColor({ 1.0f, 0.6f, 0.1f, 1.0f }); // 警戒（オレンジ）
-	}
-	else {
-		tempGaugeBar_->SetColor({ 0.2f, 0.85f, 0.4f, 1.0f }); // 安全（緑）
-	}
-
-	tempGaugeBg_->Update();
-	tempGaugeBar_->Update();
 }
 
 void GameUi::DrawBack() {
@@ -106,8 +90,13 @@ void GameUi::DrawBack() {
 void GameUi::DrawFront() {
 	layout_.DrawFront();
 
-	// 2Dスプライト共通描画設定のうえ、体温ゲージを描画
 	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
+	if (hpGaugeBg_) {
+		hpGaugeBg_->Draw();
+	}
+	if (hpGaugeBar_) {
+		hpGaugeBar_->Draw();
+	}
 	if (tempGaugeBg_) {
 		tempGaugeBg_->Draw();
 	}
@@ -117,11 +106,76 @@ void GameUi::DrawFront() {
 }
 
 void GameUi::Finalize() {
-	// スプライト本体を解放する前に参照を破棄する。
+	hpGaugeBar_.reset();
+	hpGaugeBg_.reset();
 	tempGaugeBar_.reset();
 	tempGaugeBg_.reset();
 	player_ = nullptr;
 
 	keyIndicators_.clear();
 	layout_.Finalize();
+}
+
+void GameUi::UpdateKeyIndicators() {
+	auto* input = TKM::Input::GetInstance();
+	for (auto& indicator : keyIndicators_) {
+		if (!indicator.sprite) {
+			continue;
+		}
+		if (input && input->PushKey(indicator.key)) {
+			indicator.sprite->SetColor({ 0.3f, 0.6f, 1.0f, 1.0f });
+		}
+		else {
+			indicator.sprite->SetColor(indicator.normalColor);
+		}
+	}
+}
+
+void GameUi::UpdateHpGauge() {
+	if (!player_ || !hpGaugeBg_ || !hpGaugeBar_) {
+		return;
+	}
+
+	const float hpRatio = std::clamp<float>(player_->GetHpRatio(), 0.0f, 1.0f);
+	const float maxBarWidth = hpGaugeSize_.x - 4.0f;
+
+	hpGaugeBar_->SetSize({ maxBarWidth * hpRatio, hpGaugeSize_.y - 4.0f });
+
+	if (hpRatio <= 0.25f) {
+		hpGaugeBar_->SetColor({ 0.95f, 0.2f, 0.2f, 1.0f }); // 残りわずか（赤）
+	}
+	else if (hpRatio <= 0.5f) {
+		hpGaugeBar_->SetColor({ 0.95f, 0.75f, 0.15f, 1.0f }); // 半分以下（黄）
+	}
+	else {
+		hpGaugeBar_->SetColor({ 0.2f, 0.9f, 0.3f, 1.0f }); // 通常（緑）
+	}
+
+	hpGaugeBg_->Update();
+	hpGaugeBar_->Update();
+}
+
+void GameUi::UpdateTempGauge() {
+	if (!player_ || !tempGaugeBg_ || !tempGaugeBar_) {
+		return;
+	}
+
+	const float ratio = std::clamp<float>(player_->GetMoveGaugeRatio(), 0.0f, 1.0f);
+	const float maxBarWidth = gaugeSize_.x - 4.0f;
+
+	tempGaugeBar_->SetSize({ maxBarWidth * ratio, gaugeSize_.y - 4.0f });
+
+	const float bodyTemp = player_->GetBodyTemperature();
+	if (bodyTemp >= 40.8f) {
+		tempGaugeBar_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f }); // 危険（赤）
+	}
+	else if (bodyTemp >= 38.5f) {
+		tempGaugeBar_->SetColor({ 1.0f, 0.6f, 0.1f, 1.0f }); // 注意（オレンジ）
+	}
+	else {
+		tempGaugeBar_->SetColor({ 0.2f, 0.85f, 0.4f, 1.0f }); // 平熱付近（緑）
+	}
+
+	tempGaugeBg_->Update();
+	tempGaugeBar_->Update();
 }

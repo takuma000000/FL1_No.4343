@@ -108,6 +108,10 @@ public:
 	float GetMinBodyTemp() const { return kMinBodyTemp; }
 	float GetMaxBodyTemp() const { return kMaxBodyTemp; }
 
+	float GetHpRatio() const {
+		return (maxHp_ > 0) ? (static_cast<float>(hp_) / static_cast<float>(maxHp_)) : 0.0f;
+	}
+
 private:
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
@@ -149,5 +153,8 @@ private:
 	static constexpr float kGaugeDecayRate = 0.5f;   // 停止中の減少スピード（1秒あたり -0.5）
 	static constexpr float kMinBodyTemp = 36.0f;     // 平熱（ゲージ 0% 時）
 	static constexpr float kMaxBodyTemp = 42.0f;     // 限界体温（ゲージ 100% 時・即死）
+
+	float overheatDamageTimer_ = 0.0f;               // 体温マックス時の連続ダメージ間隔タイマー（秒）
+	static constexpr float kOverheatDamageInterval = 1.5f; // マックス到達後、1ダメージ受ける間隔（秒）
 
 };

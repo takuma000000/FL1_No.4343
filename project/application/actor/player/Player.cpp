@@ -34,6 +34,7 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	isTempChangeEnabled_ = true;
 	moveGauge_ = 0.0f;
 	coolDownDelayTimer_ = 0.0f;
+	overheatDamageTimer_ = 0.0f;
 
 	object_ = std::make_unique<TKM::Object3d>();
 	object_->Initialize(
@@ -162,16 +163,22 @@ void Player::Update() {
 
 		// 体温変化がONのときのみ増減させる
 		if (isTempChangeEnabled_) {
+			if (overheatDamageTimer_ > 0.0f) {
+				overheatDamageTimer_ -= deltaTime;
+			}
+
 			if (isMoving) {
 				// 再び動いたら冷却待機タイマーをリセットして体温を上げる
 				coolDownDelayTimer_ = 0.0f;
 				moveGauge_ += deltaTime * kGaugeChargeRate;
 
-				// 42.0℃（満タン）になったら即死
+				// 42.0℃（満タン）になったらHPを1減らす
 				if (moveGauge_ >= kMaxMoveGauge) {
 					moveGauge_ = kMaxMoveGauge;
-					invincibleTimer_ = 0; // 無敵時間中でも確実に即死させる
-					Damage(hp_);
+					if (overheatDamageTimer_ <= 0.0f) {
+						Damage(1);
+						overheatDamageTimer_ = kOverheatDamageInterval;
+					}
 				}
 			}
 			else {
@@ -184,6 +191,7 @@ void Player::Update() {
 					if (moveGauge_ < 0.0f) {
 						moveGauge_ = 0.0f;
 					}
+					overheatDamageTimer_ = 0.0f;
 				}
 			}
 		}
@@ -248,10 +256,11 @@ void Player::ImGuiDebug() {
 
 	ImGui::Separator();
 
-	// 3. 体温ゲージ（36.0℃ ～ 42.0℃、42.0℃で即死）確認
+	// 3. 体温ゲージ（36.0℃ ～ 42.0℃、42.0℃でHP -1）確認
 	if (ImGui::Checkbox("Enable Body Temp Change", &isTempChangeEnabled_)) {
 		if (!isTempChangeEnabled_) {
 			coolDownDelayTimer_ = 0.0f;
+			overheatDamageTimer_ = 0.0f;
 		}
 	}
 	ImGui::DragFloat("Cool Down Delay (sec)", &coolDownDelay_, 0.1f, 0.0f, 10.0f, "%.1f");
@@ -282,6 +291,7 @@ void Player::ImGuiDebug() {
 	if (ImGui::Button("Cool Down (36.0 C)")) {
 		moveGauge_ = 0.0f;
 		coolDownDelayTimer_ = 0.0f;
+		overheatDamageTimer_ = 0.0f;
 	}
 
 	ImGui::Separator();
@@ -322,6 +332,7 @@ void Player::ImGuiDebug() {
 		invincibleTimer_ = 0;
 		moveGauge_ = 0.0f;
 		coolDownDelayTimer_ = 0.0f;
+		overheatDamageTimer_ = 0.0f;
 		sFacingDirX = 1.0f;
 		isVisible_ = true;
 	}
