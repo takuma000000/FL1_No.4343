@@ -6,7 +6,6 @@
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
 #include "GameUi.h"
-#include "InstructionsScene.h"
 #include "SkyBox.h"
 #include "../stage/Stage.h"
 
@@ -159,7 +158,8 @@ private:
 	CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
 	GameUi gameUi_;
 	TKM::Sprite missionPanel_;
-	InstructionAnimation missionAnimation_;
+	TKM::Sprite missionRoute_;
+	float missionTime_ = 0.0f;
 	bool showingMission_ = true;
 	bool waitForStartKeyRelease_ = false;
 

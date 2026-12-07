@@ -39,18 +39,22 @@ void ObjectSettings::Initialize(Player* player, Stage* stage) {
 	if (road) {
 		objectSave_.RegisterObject(
 			"Stage",
-			[road]() {
+			[road, stage]() {
 				return TKM::ObjectSave::Values{
 					road->GetTranslate(),
 					road->GetRotate(),
 					road->GetScale(),
-					std::nullopt
+					std::nullopt,
+					{ { "floor", stage->GetFloorColor() }, { "mountains", stage->GetMountainColor() } }
 				};
 			},
-			[road](const TKM::ObjectSave::Values& values) {
+			[road, stage](const TKM::ObjectSave::Values& values) {
 				road->SetTranslate(values.position_);
 				road->SetRotate(values.rotation_);
 				road->SetScale(values.scale_);
+				const auto& colors = values.materialColors_;
+				stage->SetFloorColor(colors.contains("floor") ? colors.at("floor") : Stage::kDefaultFloorColor);
+				stage->SetMountainColor(colors.contains("mountains") ? colors.at("mountains") : Stage::kDefaultMountainColor);
 			}
 		);
 	}

@@ -26,6 +26,8 @@ namespace TKM {
 
 			// 表示状態を持つオブジェクトだけ使用する
 			std::optional<bool> visible_;
+
+			std::map<std::string, Vector3> materialColors_; // 名前ごとのRGB
 		};
 
 		// オブジェクトから現在値を取得する処理

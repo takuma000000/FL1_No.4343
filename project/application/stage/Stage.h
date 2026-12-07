@@ -50,6 +50,14 @@ public:
 	/// </summary>
 	Vector3 ResolvePlayerMovement(const Vector3& start, const Vector3& target, const Vector3& playerSize) const;
 
+	/// <summary>地面と山の色。テクスチャはそれぞれの陰影を保持する。</summary>
+	Vector3 GetFloorColor() const { return floorColor_; }
+	Vector3 GetMountainColor() const { return mountainColor_; }
+	void SetFloorColor(const Vector3& color) { floorColor_ = color; }
+	void SetMountainColor(const Vector3& color) { mountainColor_ = color; }
+	static constexpr Vector3 kDefaultFloorColor{ 1.0f, 0.43f, 0.48f };
+	static constexpr Vector3 kDefaultMountainColor{ 1.0f, 0.40f, 0.36f };
+
 #ifdef _DEBUG
 	void AddCollisionDebugLines() const;
 #endif
@@ -62,5 +70,9 @@ private:
 	void ResetRoadTransforms();
 
 	std::vector<std::unique_ptr<TKM::Object3d>> roadObjects_;
+	std::unique_ptr<TKM::Object3d> floor_;
+	std::unique_ptr<TKM::Object3d> mountains_;
+	Vector3 floorColor_ = kDefaultFloorColor;
+	Vector3 mountainColor_ = kDefaultMountainColor;
 };
 

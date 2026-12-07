@@ -84,11 +84,21 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 		auto road = std::make_unique<TKM::Object3d>();
 		road->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
 		road->SetModel(setting.modelPath);
-		// 組織の陰影はテクスチャで表現し、強い照明による黒つぶれを避ける。
-		road->SetUseObjectColor(true);
-		road->SetObjectLightingEnabled(false);
 		roadObjects_.push_back(std::move(road));
 	}
+
+	// 全体モデルは寸法と配置の基準にし、地面と山は別々に着色して描画する。
+	const auto createPart = [&](const char* path) {
+		auto part = std::make_unique<TKM::Object3d>();
+		part->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
+		part->SetModel(path);
+		part->SetParent(GetRoadObject());
+		part->SetUseObjectColor(true);
+		part->SetObjectLightingEnabled(false);
+		return part;
+	};
+	floor_ = createPart("straightRoad/floor.obj");
+	mountains_ = createPart("straightRoad/folds.obj");
 
 	ResetRoadTransforms();
 }
@@ -107,18 +117,23 @@ void Stage::Update() {
 	for (auto& road : roadObjects_) {
 		road->Update();
 	}
+	floor_->SetColor({ floorColor_.x, floorColor_.y, floorColor_.z, 1.0f });
+	floor_->Update();
+	mountains_->SetColor({ mountainColor_.x, mountainColor_.y, mountainColor_.z, 1.0f });
+	mountains_->Update();
 }
 
 void Stage::Draw(TKM::DirectXCommon* dxCommon) {
-	for (auto& road : roadObjects_) {
-		road->Draw(dxCommon);
-	}
+	floor_->Draw(dxCommon);
+	mountains_->Draw(dxCommon);
 }
 
 void Stage::SetCamera(TKM::Camera* camera) {
 	for (auto& road : roadObjects_) {
 		road->SetCamera(camera);
 	}
+	floor_->SetCamera(camera);
+	mountains_->SetCamera(camera);
 }
 
 float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
@@ -259,6 +274,9 @@ void Stage::AddCollisionDebugLines() const {
 
 #ifdef USE_IMGUI
 void Stage::ImGuiDebug() {
+	ImGui::ColorEdit3("地面の色", &floorColor_.x);
+	ImGui::ColorEdit3("山の色", &mountainColor_.x);
+	ImGui::Separator();
 	ImGui::Text("Road Count: %d", static_cast<int>(roadObjects_.size()));
 
 	if (ImGui::Button("Reset Stage Transform")) {

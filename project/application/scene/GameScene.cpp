@@ -21,6 +21,11 @@
 using namespace TKM;
 
 namespace {
+	// 5体を倒し、奥の出口を通るまでを1ループで示すミッション専用アニメーション。
+	constexpr int kMissionFrames = 32;
+	constexpr int kMissionSheetColumns = 8;
+	constexpr float kMissionLoopTime = 4.0f;
+	constexpr Vector2 kMissionFrame{ 390.0f, 130.0f };
 	constexpr char kGameBgm[] = "playBGM.wav";
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
@@ -74,9 +79,17 @@ void GameScene::Initialize() {
 	missionPanel_.SetSize(screenSize);
 	missionPanel_.SetPosition({ screenSize.x * 0.5f, screenSize.y * 0.5f });
 	missionPanel_.Update();
-	missionAnimation_.Initialize(dxCommon_);
-	missionAnimation_.SetPose({ screenSize.x * 0.5f, screenSize.y * 0.5f },
-		(std::min)(screenSize.x / 1280.0f, screenSize.y / 720.0f) * 0.76f, 0.0f);
+	missionTime_ = 0.0f;
+	missionRoute_.SetEditorEnabled(false);
+	missionRoute_.Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_,
+		"resources/texture/instructions/mission_route.png");
+	missionRoute_.SetAnchorPoint({ 0.5f, 0.5f });
+	missionRoute_.SetAutoAdjustTextureSize(false);
+	missionRoute_.SetTextureSize(kMissionFrame);
+	missionRoute_.SetSize({ 780.0f * screenSize.x / 1280.0f, 260.0f * screenSize.y / 720.0f });
+	missionRoute_.SetPosition({ screenSize.x * 0.5f, screenSize.y * 325.0f / 720.0f });
+	missionRoute_.SetTextureLeftTop({ 0.0f, 0.0f });
+	missionRoute_.Update();
 #ifdef USE_IMGUI
 	for (const char* sound : kPreviewSounds) {
 		audio->LoadSound(sound);
@@ -119,10 +132,13 @@ void GameScene::Update() {
 	auto* input = TKM::Input::GetInstance();
 	if (showingMission_) {
 		if (!input || (sceneManager_ && sceneManager_->IsTransitioning()) || !input->TriggerKey(DIK_SPACE)) {
-			missionAnimation_.Advance(deltaTime);
-			const auto& size = missionPanel_.GetSize();
-			missionAnimation_.SetPose(missionPanel_.GetPosition(),
-				(std::min)(size.x / 1280.0f, size.y / 720.0f) * 0.76f, 0.0f);
+			missionTime_ = std::fmod(missionTime_ + (std::max)(deltaTime, 0.0f), kMissionLoopTime);
+			const int frame = static_cast<int>(missionTime_ * kMissionFrames / kMissionLoopTime);
+			missionRoute_.SetTextureLeftTop({
+				kMissionFrame.x * (frame % kMissionSheetColumns),
+				kMissionFrame.y * (frame / kMissionSheetColumns)
+			});
+			missionRoute_.Update();
 			return;
 		}
 
@@ -297,7 +313,7 @@ void GameScene::DrawSprite() {
 	if (showingMission_) {
 		TKM::SpriteCommon::GetInstance()->DrawSetCommon();
 		missionPanel_.Draw();
-		missionAnimation_.Draw();
+		missionRoute_.Draw();
 		return;
 	}
 	gameUi_.DrawFront();
