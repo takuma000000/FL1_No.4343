@@ -19,6 +19,17 @@ namespace TKM {
 		ParticleManager::GetInstance()->SetEffectScale("__effect_" + name, settings.scale);
 		return true;
 	}
+	bool ParticleEffects::Preload(const std::string& name) {
+		if (!cache_.contains(name) && !Reload(name)) { return false; }
+
+		const auto& settings = cache_.at(name);
+		if (!ParticleManager::GetInstance()->PrepareEffectGroup("__effect_" + name, settings)) {
+			error_ = "ParticleManager is not initialized or group limit reached";
+			return false;
+		}
+		error_.clear();
+		return true;
+	}
 	bool ParticleEffects::Play(const std::string& name, const Vector3& position) {
 		if (!ParticleEffectStore::IsValidName(name)) { error_ = "Invalid effect name"; return false; }
 		if (!cache_.contains(name) && !Reload(name)) { return false; }

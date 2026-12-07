@@ -27,6 +27,9 @@ namespace {
 		{ 460.0f, 289.0f }, { 552.0f, 363.0f }, { 644.0f, 287.0f },
 		{ 744.0f, 361.0f }, { 834.0f, 295.0f }
 	};
+	constexpr char kEnemyHitEffect[] = "enemy_hit";
+	constexpr char kEnemyDefeatEffect[] = "enemy_defeat";
+	constexpr char kEnemyDefeatRingEffect[] = "enemy_defeat_ring";
 	constexpr char kGameBgm[] = "playBGM.wav";
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
@@ -68,9 +71,14 @@ void GameScene::Initialize() {
 	auto* audio = AudioManager::GetInstance();
 	audio->LoadSound(kGameBgm);
 
-	// 初回ヒットでシェーダーをコンパイルしないよう、シーン開始時に準備する。
-	hitBlur_.Initialize(dxCommon_);
-	dxCommon_->SetRadialBlurEffect(&hitBlur_);
+	// 初回命中でテクスチャの読み込みや描画用バッファの確保を行わない。
+	auto* effects = ParticleEffects::GetInstance();
+	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect }) {
+		if (!effects->Preload(name)) {
+			Logger::Log(std::string("[Game] Could not preload particle effect ") + name
+				+ ": " + effects->GetLastError() + "\n");
+		}
+	}
 
 	showingMission_ = true;
 	waitForStartKeyRelease_ = false;
@@ -113,7 +121,6 @@ void GameScene::Initialize() {
 }
 
 void GameScene::Finalize() {
-	dxCommon_->SetRadialBlurEffect(nullptr);
 	for (auto& routeMap : routeMapObjects_) {
 		routeMap.reset();
 	}
@@ -157,8 +164,6 @@ void GameScene::Update() {
 		ParticleEffects::GetInstance()->Play("player_aura", player_->GetPos());
 		AudioManager::GetInstance()->PlaySound(kGameBgm, 1.0f, true);
 	}
-	hitBlur_.Update(deltaTime);
-
 	// 閉じる操作の押しっぱなしを射撃に引き継がない。
 	if (waitForStartKeyRelease_ && input && !input->PushKey(DIK_SPACE)) {
 		waitForStartKeyRelease_ = false;
@@ -201,9 +206,6 @@ void GameScene::Update() {
 	}
 	collisionSettings_.SyncEnemies(enemyManager_.get());
 
-	/// ──────────────── パーティクル更新 ───────────────
-	TKM::ParticleManager::GetInstance()->Update();
-
 	/// ──────── 当たり判定更新 & ダメージ処理 ────────
 	auto* collisionManager = TKM::CollisionManager::GetInstance();
 	collisionManager->Update();
@@ -241,21 +243,22 @@ void GameScene::Update() {
 
 				if (isHit) {
 					enemy->TakeDamage(1);
-					bullet->OnHit();
-
-					// 撃破時は強く長めに。連射中でも通常ヒットで撃破の余韻を消さない。
-					if (!enemy->IsAlive()) {
-						hitBlur_.BlurStartShock(1.65f, 0.22f);
-						defeatBlur_ = true;
-					} else if (!defeatBlur_ || !hitBlur_.IsActive()) {
-						hitBlur_.BlurStartShock(0.55f, 0.10f);
-						defeatBlur_ = false;
+					auto* effects = ParticleEffects::GetInstance();
+					if (enemy->IsAlive()) {
+						effects->Play(kEnemyHitEffect, bPos);
+					} else {
+						effects->Play(kEnemyDefeatEffect, bPos);
+						effects->Play(kEnemyDefeatRingEffect, bPos);
 					}
+					bullet->OnHit();
 					break; // 1発の弾が複数の敵に同時ヒットしないように抜ける
 				}
 			}
 		}
 	}
+	// 命中フレームから粒子を表示する。
+	TKM::ParticleManager::GetInstance()->Update();
+
 	// 命中したフレームのHPと、追従更新後のカメラを反映する。
 	gameUi_.Update();
 	gameUi_.UpdateEnemyHpGauges(enemyManager_.get(), TKM::CameraManager::GetInstance()->GetActiveCamera());

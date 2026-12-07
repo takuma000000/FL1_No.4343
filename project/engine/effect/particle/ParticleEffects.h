@@ -11,6 +11,8 @@ namespace TKM {
 		static ParticleEffects* GetInstance();
 		// resources/effects/<name>.jsonを初回だけ読み込む。loopならStopまで放出する。
 		bool Play(const std::string& name, const Vector3& position);
+		// 初回再生前に設定・テクスチャ・描画用バッファを準備する。
+		bool Preload(const std::string& name);
 		bool Reload(const std::string& name);
 		// 再生中の同名エフェクトの発生位置を更新する。既に出た粒子は移動させない。
 		void SetPosition(const std::string& name, const Vector3& position);

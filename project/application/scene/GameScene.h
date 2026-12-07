@@ -7,7 +7,6 @@
 #include "CollisionSettings.h"
 #include "GameUi.h"
 #include "SkyBox.h"
-#include "RadialBlurEffect.h"
 #include "../stage/Stage.h"
 
 #include <array>
@@ -159,8 +158,6 @@ private:
 	ObjectSettings objectSettings_; // オブジェクトの保存・編集設定
 	CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
 	GameUi gameUi_;
-	TKM::RadialBlurEffect hitBlur_;
-	bool defeatBlur_ = false; // 撃破ブラーが終わるまで通常ヒットによる上書きを防ぐ
 	TKM::Sprite missionPanel_;
 	void UpdateMissionAnimation(float deltaTime);
 

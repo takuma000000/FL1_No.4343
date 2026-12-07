@@ -1,0 +1,44 @@
+{
+    "version": 1,
+    "texture": "resources/texture/effects/impactRing.png",
+    "shape": 0,
+    "count": 1,
+    "loop": false,
+    "interval": 0.15,
+    "spawnExtent": [
+        0,
+        0,
+        0
+    ],
+    "velocityMin": [
+        0,
+        0,
+        0
+    ],
+    "velocityMax": [
+        0,
+        0,
+        0
+    ],
+    "gravity": [
+        0,
+        0,
+        0
+    ],
+    "lifeMin": 0.36,
+    "lifeMax": 0.36,
+    "startSize": 0.75,
+    "endSize": 3.15,
+    "startColor": [
+        0.76,
+        1,
+        0.94,
+        0.95
+    ],
+    "endColor": [
+        0.23,
+        0.92,
+        0.86,
+        0
+    ]
+}
