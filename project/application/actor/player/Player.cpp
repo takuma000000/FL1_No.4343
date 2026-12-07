@@ -122,8 +122,8 @@ void Player::Update() {
 			if (input->PushKey(DIK_D) || input->PushKey(DIK_RIGHT)) { pos_.x += moveSpeed_; }
 
 			// W / S キーで Y軸移動
-			if (input->PushKey(DIK_W)) { pos_.y += moveSpeed_; }
-			if (input->PushKey(DIK_S)) { pos_.y -= moveSpeed_; }
+			if (input->PushKey(DIK_W)) { pos_.z += moveSpeed_; }
+			if (input->PushKey(DIK_S)) { pos_.z -= moveSpeed_; }
 
 			// 上下矢印キーで Z軸（前後）移動
 			if (input->PushKey(DIK_UP)) { pos_.z += moveSpeed_; }
