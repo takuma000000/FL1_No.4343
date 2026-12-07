@@ -3,6 +3,7 @@
 #include "GameScene.h"
 #include "GameClearScene.h"
 #include "GameOverScene.h"
+#include "InstructionsScene.h"
 #include "ParticleEditorScene.h"
 #if defined(_DEBUG) && defined(USE_IMGUI)
 #include "UiEditorScene.h"
@@ -28,6 +29,8 @@ namespace TKM {
 			return std::make_unique<GameScene>(dxCommon_, srvManager_);
 		} else if (sceneName == "CLEAR") { // "CLEAR"というシーン名でゲームクリアシーンを生成
 			return std::make_unique<GameClearScene>(dxCommon_, srvManager_);
+		} else if (sceneName == "INSTRUCTIONS") {
+			return std::make_unique<InstructionsScene>();
 		} else if (sceneName == "GAMEOVER") { // "GAMEOVER"というシーン名でゲームオーバーシーンを生成
 			return std::make_unique<GameOverScene>(dxCommon_, srvManager_);
 		}

@@ -48,6 +48,7 @@ namespace TKM {
 
 		const char* sceneNames[] = {
 			"TITLE",
+			"INSTRUCTIONS",
 			"GAME",
 			"CLEAR",
 			"GAMEOVER",

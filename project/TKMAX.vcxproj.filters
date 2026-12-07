@@ -367,6 +367,9 @@
     <ClInclude Include="application\scene\GameOverScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
+    <ClInclude Include="application\scene\InstructionsScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
     <ClInclude Include="engine\func\math\Vector2.h">
       <Filter>engine\func\math</Filter>
     </ClInclude>
