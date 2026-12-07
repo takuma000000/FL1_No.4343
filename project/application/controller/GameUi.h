@@ -4,6 +4,11 @@
 #include <memory>
 
 class Player;
+class EnemyManager;
+
+namespace TKM {
+	class Camera;
+}
 
 //=============================================================
 // GameUiクラス
@@ -19,6 +24,10 @@ public:
 	/// 入力状態を表示に反映してから、配置済みスプライトを更新します。
 	/// </summary>
 	void Update();
+	/// <summary>
+	/// 被弾した敵のモデル範囲を画面に投影し、頭上のHPゲージを更新します。
+	/// </summary>
+	void UpdateEnemyHpGauges(const EnemyManager* enemies, const TKM::Camera* camera);
 	/// <summary>
 	/// 3Dシーンの描画前に背景UIを描画します。
 	/// </summary>
@@ -63,6 +72,16 @@ private:
 	// UIエディタで保存した配置と、描画するスプライト本体。
 	SpriteSettings layout_;
 	std::vector<KeyIndicator> keyIndicators_;
+
+	// 同じフレームに描く敵ごとにスプライトを確保し、次のフレームで再利用する。
+	struct EnemyHpGauge {
+		TKM::Sprite border;
+		TKM::Sprite background;
+		TKM::Sprite fill;
+	};
+	std::vector<std::unique_ptr<EnemyHpGauge>> enemyHpGauges_;
+	std::size_t visibleEnemyHpGaugeCount_ = 0;
+	TKM::DirectXCommon* dxCommon_ = nullptr;
 
 	const Player* player_ = nullptr;
 

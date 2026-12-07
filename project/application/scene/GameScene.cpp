@@ -189,6 +189,8 @@ void GameScene::Update() {
 			}
 		}
 	}
+	// 命中したフレームのHPと、追従更新後のカメラを反映する。
+	gameUi_.UpdateEnemyHpGauges(enemyManager_.get(), TKM::CameraManager::GetInstance()->GetActiveCamera());
 }
 
 void GameScene::Draw() {

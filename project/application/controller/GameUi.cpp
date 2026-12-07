@@ -2,10 +2,17 @@
 #include "Input.h"
 #include "Player.h"
 #include "SpriteCommon.h"
+#include "Camera.h"
+#include "Enemy.h"
+#include "EnemyManager.h"
+#include "Model.h"
+#include "WindowsAPI.h"
 #include <algorithm>
 #include <array>
+#include <limits>
 
 namespace {
+	constexpr char kWhiteTexture[] = "resources/texture/others/white1x1.png";
 	struct KeyTextureBinding {
 		unsigned char key;
 		const char* texture;
@@ -21,6 +28,7 @@ namespace {
 }
 
 void GameUi::Initialize(TKM::DirectXCommon* dxCommon) {
+	dxCommon_ = dxCommon;
 	layout_.Initialize(dxCommon, "GAME");
 
 	// キー表示の参照と通常色を初期化時に控えておく。
@@ -34,7 +42,7 @@ void GameUi::Initialize(TKM::DirectXCommon* dxCommon) {
 		}
 	}
 
-	const std::string whiteTex = "resources/texture/others/white1x1.png";
+	const std::string whiteTex = kWhiteTexture;
 
 	// --- HPバー（上段） ---
 	hpGaugeBg_ = std::make_unique<TKM::Sprite>();
@@ -83,6 +91,104 @@ void GameUi::Update() {
 	UpdateTempGauge();
 }
 
+void GameUi::UpdateEnemyHpGauges(const EnemyManager* enemies, const TKM::Camera* camera) {
+	visibleEnemyHpGaugeCount_ = 0;
+	if (!enemies || !camera || !dxCommon_) {
+		return;
+	}
+
+	const float screenWidth = static_cast<float>(TKM::WindowsAPI::GetClientWidth());
+	const float screenHeight = static_cast<float>(TKM::WindowsAPI::GetClientHeight());
+	constexpr float kHeight = 8.0f;
+	constexpr float kBorder = 1.0f;
+	constexpr float kHeadGap = 7.0f;
+
+	for (const auto& enemy : enemies->GetEnemies()) {
+		if (!enemy || !enemy->IsAlive() || enemy->GetCurrentHp() >= enemy->GetData().maxHp) {
+			continue;
+		}
+
+		const auto* object = enemy->GetObject3d();
+		const auto* model = object ? object->GetModel() : nullptr;
+		if (!model || !model->HasLocalBounds()) {
+			continue;
+		}
+
+		// モデルの8隅を投影して、回転・スケール込みの画面上の幅と上端を求める。
+		const auto worldViewProjection = MyMath::Multiply(object->GetWorldMatrix(), camera->GetViewProjectionMatrix());
+		const Vector3 center = model->GetLocalBoundsCenter();
+		const Vector3 halfSize = model->GetLocalBoundsSize() * 0.5f;
+		const float infinity = std::numeric_limits<float>::infinity();
+		Vector2 min{ infinity, infinity };
+		Vector2 max{ -infinity, -infinity };
+		bool visible = true;
+		for (int corner = 0; corner < 8; ++corner) {
+			const Vector3 position{
+				center.x + ((corner & 1) ? halfSize.x : -halfSize.x),
+				center.y + ((corner & 2) ? halfSize.y : -halfSize.y),
+				center.z + ((corner & 4) ? halfSize.z : -halfSize.z)
+			};
+			const auto& m = worldViewProjection.m;
+			const float w = position.x * m[0][3] + position.y * m[1][3] + position.z * m[2][3] + m[3][3];
+			if (w <= 0.0f) {
+				visible = false;
+				break;
+			}
+			const Vector3 ndc = MyMath::Transform(position, worldViewProjection);
+			if (ndc.z < 0.0f || ndc.z > 1.0f) {
+				visible = false;
+				break;
+			}
+			const float x = (ndc.x * 0.5f + 0.5f) * screenWidth;
+			const float y = (0.5f - ndc.y * 0.5f) * screenHeight;
+			min.x = (std::min)(min.x, x);
+			min.y = (std::min)(min.y, y);
+			max.x = (std::max)(max.x, x);
+			max.y = (std::max)(max.y, y);
+		}
+		if (!visible || max.x < 0.0f || min.x > screenWidth || max.y < 0.0f || min.y > screenHeight) {
+			continue;
+		}
+
+		const float width = std::clamp(max.x - min.x, 32.0f, 96.0f);
+		const Vector2 position{ (min.x + max.x - width) * 0.5f, min.y - kHeadGap - kHeight };
+		if (position.y + kHeight <= 0.0f) {
+			continue;
+		}
+
+		if (visibleEnemyHpGaugeCount_ == enemyHpGauges_.size()) {
+			auto gauge = std::make_unique<EnemyHpGauge>();
+			for (auto* sprite : { &gauge->border, &gauge->background, &gauge->fill }) {
+				sprite->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_, kWhiteTexture);
+				sprite->SetAutoAdjustTextureSize(false);
+				sprite->SetAnchorPoint({ 0.0f, 0.0f });
+			}
+			gauge->border.SetColor({ 0.9f, 0.9f, 0.9f, 1.0f });
+			gauge->background.SetColor({ 0.12f, 0.12f, 0.15f, 1.0f });
+			enemyHpGauges_.push_back(std::move(gauge));
+		}
+
+		auto& gauge = *enemyHpGauges_[visibleEnemyHpGaugeCount_++];
+		const Vector2 innerPosition{ position.x + kBorder, position.y + kBorder };
+		const Vector2 innerSize{ width - kBorder * 2.0f, kHeight - kBorder * 2.0f };
+		const float ratio = static_cast<float>(enemy->GetCurrentHp()) / enemy->GetData().maxHp;
+
+		gauge.border.SetPosition(position);
+		gauge.border.SetSize({ width, kHeight });
+		gauge.background.SetPosition(innerPosition);
+		gauge.background.SetSize(innerSize);
+		gauge.fill.SetPosition(innerPosition);
+		gauge.fill.SetSize({ innerSize.x * ratio, innerSize.y });
+		gauge.fill.SetColor(enemy->GetCurrentHp() == 1
+			? Vector4{ 1.0f, 0.08f, 0.10f, 1.0f }
+			: Vector4{ 0.35f, 0.85f, 0.27f, 1.0f });
+
+		gauge.border.Update();
+		gauge.background.Update();
+		gauge.fill.Update();
+	}
+}
+
 void GameUi::DrawBack() {
 	layout_.DrawBack();
 }
@@ -91,6 +197,12 @@ void GameUi::DrawFront() {
 	layout_.DrawFront();
 
 	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
+	for (std::size_t i = 0; i < visibleEnemyHpGaugeCount_; ++i) {
+		auto& gauge = *enemyHpGauges_[i];
+		gauge.border.Draw();
+		gauge.background.Draw();
+		gauge.fill.Draw();
+	}
 	if (hpGaugeBg_) {
 		hpGaugeBg_->Draw();
 	}
@@ -106,6 +218,9 @@ void GameUi::DrawFront() {
 }
 
 void GameUi::Finalize() {
+	visibleEnemyHpGaugeCount_ = 0;
+	enemyHpGauges_.clear();
+	dxCommon_ = nullptr;
 	hpGaugeBar_.reset();
 	hpGaugeBg_.reset();
 	tempGaugeBar_.reset();
