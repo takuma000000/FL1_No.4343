@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <memory>
 
 #include "EnemyData.h"
@@ -13,8 +14,9 @@ namespace TKM {
 }
 
 //=============================================================
-// 敵クラス
-// 座標・HP・移動・描画など、敵の共通処理を管理する。
+// 1体の敵を表すクラス。
+// HP・座標などの実行中の状態と、移動・攻撃・描画などの共通処理を担当する。
+// JSONの読み込み、Enemyの生成、複数個体の管理は担当しない。
 //=============================================================
 class Enemy {
 public:
@@ -25,10 +27,16 @@ public:
     Enemy& operator=(const Enemy&) = delete;
 
     /// <summary>
-    /// 敵を初期化する。
+    /// EnemyDataと生成時の情報から敵を初期化する。
     /// </summary>
+    /// <param name="instanceId">生成された敵個体を識別するID</param>
+    /// <param name="data">行動種別を含む、JSONから読み込んだ敵の設定データ</param>
+    /// <param name="position">生成時の座標</param>
+    /// <param name="object3dCommon">Object3dの共通機能</param>
+    /// <param name="dxCommon">DirectXの共通機能</param>
+    /// <param name="camera">描画に使用するカメラ</param>
     void Initialize(
-        EnemyType type,
+        std::uint64_t instanceId,
         const EnemyData& data,
         const Vector3& position,
         TKM::Object3dCommon* object3dCommon,
@@ -110,6 +118,12 @@ public:
     /// <returns>攻撃が発生した場合はtrue</returns>
     bool DidAttackThisFrame() const { return didAttackThisFrame_; }
 
+    /// <summary>
+    /// 敵のインスタンスIDを取得する。
+    /// </summary>
+    /// <returns>敵のインスタンスID</returns>
+    std::uint64_t GetInstanceId() const { return instanceId_; }
+
     //============================================================
     // Setter
     //============================================================
@@ -120,7 +134,27 @@ public:
     /// <param name="position">設定する座標</param>
     void SetPosition(const Vector3& position) { position_ = position; }
 
+    /// <summary>
+    /// 描画に使用するカメラを設定する。
+    /// </summary>
+    void SetCamera(TKM::Camera* camera);
+
 private:
+    /// <summary>
+    /// Enemyを更新できる状態か判定する。
+    /// </summary>
+    bool CanUpdate() const;
+
+    /// <summary>
+    /// フレームごとの一時的な状態を初期化する。
+    /// </summary>
+    void BeginUpdate();
+
+    /// <summary>
+    /// 索敵結果に応じて攻撃と移動を更新する。
+    /// </summary>
+    void UpdateAction(float deltaTime, const Vector3& targetPosition);
+
     /// <summary>
     /// 敵の種類に応じた移動を行う。
     /// </summary>
@@ -145,17 +179,40 @@ private:
     /// <param name="targetPosition">ターゲットの座標</param>
     void TryAttack(const Vector3& targetPosition);
 
+    /// <summary>
+    /// ゲーム座標へ影響しない、見た目だけの待機モーションを更新する。
+    /// </summary>
+    void UpdateVisualMotion(float deltaTime);
+
 private:
-    // 描画対象。Enemyが所有権を持つ。
+    //============================================================
+    // 描画
+    //============================================================
+
+    // Enemyが描画オブジェクトの所有権を持つ。
     std::unique_ptr<TKM::Object3d> object3d_;
 
-    // 敵の種類と調整用パラメータ。
+    //============================================================
+    // 識別情報・設定値
+    //============================================================
+
+    // JSON上の種類IDとは別に、生成された個体を識別するID。
+    std::uint64_t instanceId_ = 0;
+
     EnemyType type_ = EnemyType::Normal;
     EnemyData data_{};
 
-    // ゲーム中に変化する値。
+    //============================================================
+    // 実行中に変化する状態
+    //============================================================
+
     Vector3 position_{ 0.0f, 0.0f, 0.0f };
     int currentHp_ = 0;
+
+    // 見た目の浮遊と回転に使用する状態。
+    // position_とは分離し、当たり判定の中心を動かさない。
+    float visualMotionTimer_ = 0.0f;
+    Vector3 visualRotation_{ 0.0f, 0.0f, 0.0f };
 
     // 次の攻撃が可能になるまでの残り時間。
     // 0以下の場合は攻撃可能。
@@ -164,4 +221,5 @@ private:
     // 攻撃を行ったかどうかのフラグ。
     // 攻撃を行った場合は、次のフレームでfalseに戻す。
     bool didAttackThisFrame_ = false;
+
 };

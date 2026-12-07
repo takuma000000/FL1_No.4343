@@ -2,19 +2,32 @@
 #include "MyGame.h"
 #include "Object3d.h"
 #include "FollowCamera.h"
-#include "../../PlayerBullet.h"
+#include "PlayerBullet.h"
 #include <memory>
 #include <list>
 
 class Input;
 
+//=============================================================
+// Playerクラス
+// プレイヤーの移動、弾の発射、モデル描画と追従カメラを管理する。
+//=============================================================
 class Player {
 public:
 	Player();
 	~Player();
 
+	/// <summary>
+	/// プレイヤーの描画オブジェクトを初期化します。
+	/// </summary>
 	void Initialize(TKM::DirectXCommon* dxCommon);
+	/// <summary>
+	/// 操作入力、プレイヤーと弾の状態、追従カメラを更新します。
+	/// </summary>
 	void Update();
+	/// <summary>
+	/// プレイヤーと弾を描画します。
+	/// </summary>
 	void Draw(TKM::DirectXCommon* dxCommon);
 
 #ifdef USE_IMGUI
@@ -59,6 +72,19 @@ public:
 	// 弾の発射処理
 	void Attack();
 
+	// ──────────────── HP関連のゲッター / セッター / 操作 ────────────────
+	int GetHp() const { return hp_; }
+	int GetMaxHp() const { return maxHp_; }
+	void SetMaxHp(int maxHp) {
+		maxHp_ = maxHp;
+		if (hp_ > maxHp_) {
+			hp_ = maxHp_;
+		}
+	}
+
+	// ダメージを受ける処理（無敵時間中は無効）
+	void Damage(int amount = 1);
+
 private:
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
@@ -83,4 +109,17 @@ private:
 	std::list<std::unique_ptr<PlayerBullet>> bullets_;
 	float bulletSpeed_ = 1.5f;   // 弾のスピード
 	int shotCooldown_ = 0;       // 連射クールタイム用カウンタ
+
+	// HP・無敵時間関連
+	int maxHp_ = 5;              // 最大HP
+	int hp_ = 5;                 // 現在のHP
+	int invincibleTimer_ = 0;    // ダメージ後の無敵フレーム残り時間
+	static constexpr int kMaxInvincibleTime = 60; // 被弾後の無敵時間（60フレーム = 約1秒）
+
+	// 10秒経過後の継続ダメージ用タイマー
+	float totalElapsedTime_ = 0.0f;                 // ゲーム開始からの累計経過時間（秒）
+	float damageIntervalTimer_ = 0.0f;              // ダメージ間隔カウント用タイマー（秒）
+	static constexpr float kSafeDuration = 10.0f;   // 安全時間（10秒）
+	static constexpr float kDamageInterval = 3.0f;  // 10秒経過後のダメージ間隔（3秒）
+
 };

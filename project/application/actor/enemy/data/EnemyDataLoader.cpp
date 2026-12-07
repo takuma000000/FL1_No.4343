@@ -189,6 +189,24 @@ bool EnemyDataLoader::LoadFromFile(
 			scale.at(2).get<float>()
 		};
 
+		//=========================================================
+		// 見た目の待機モーション（省略可能）
+		//=========================================================
+		// visualMotionがない既存データは、動きなしの初期値を使用する。
+		if (root.contains("visualMotion")) {
+			const nlohmann::json& visualMotion =
+				root.at("visualMotion");
+
+			loadedData.bobAmplitude =
+				visualMotion.value("bobAmplitude", 0.0f);
+
+			loadedData.bobFrequency =
+				visualMotion.value("bobFrequency", 0.0f);
+
+			loadedData.rotationSpeed =
+				visualMotion.value("rotationSpeed", 0.0f);
+		}
+
         //=========================================================
         // 読み込み値の検証
         //=========================================================
@@ -350,6 +368,39 @@ bool EnemyDataLoader::Validate(
 	if (!isScaleValid) {
 		errorMessage =
 			"scaleの各要素は0より大きい有限値である必要があります: " +
+			data.id;
+
+		return false;
+	}
+
+	//=========================================================
+	// 見た目の待機モーション
+	//=========================================================
+	if (
+		!std::isfinite(data.bobAmplitude) ||
+		data.bobAmplitude < 0.0f
+		) {
+		errorMessage =
+			"bobAmplitudeは0以上の有限値である必要があります: " +
+			data.id;
+
+		return false;
+	}
+
+	if (
+		!std::isfinite(data.bobFrequency) ||
+		data.bobFrequency < 0.0f
+		) {
+		errorMessage =
+			"bobFrequencyは0以上の有限値である必要があります: " +
+			data.id;
+
+		return false;
+	}
+
+	if (!std::isfinite(data.rotationSpeed)) {
+		errorMessage =
+			"rotationSpeedは有限値である必要があります: " +
 			data.id;
 
 		return false;

@@ -14,7 +14,7 @@ namespace TKM {
 			if (effect >= PostEffectPreview::Game && effect < PostEffectPreview::Count) { selected_ = static_cast<int>(effect); time_ = 0; }
 		}
 		PostEffectPreview GetSelection() const { return static_cast<PostEffectPreview>(selected_); }
-		void Update(float deltaTime);
+		void Update(float deltaTime, bool showWindow);
 		void Finalize();
 	private:
 		void ImGuiDebug();

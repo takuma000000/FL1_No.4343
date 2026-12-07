@@ -14,7 +14,7 @@
 
 namespace {
 	constexpr const char* kFadeTexturePath =
-		"./resources/texture/uvChecker.png";
+		"./resources/texture/others/uvChecker.png";
 }
 
 namespace TKM {

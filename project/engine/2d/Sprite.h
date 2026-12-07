@@ -73,6 +73,8 @@ namespace TKM {
 		/// 呼び出し側でImGui::BeginとImGui::Endを行います。
 		/// </summary>
 		void ImGuiDebug();
+		void ImGuiTransform();
+		void ImGuiAppearance();
 
 		// Gettet=====================================
 		/// <summary>
@@ -217,6 +219,7 @@ namespace TKM {
 		/// <summary>
 		/// エディターへの自動登録を有効・無効にします。
 		/// </summary>
+		void SetEditorName(const std::string& name) { editorName_ = name; }
 		void SetEditorEnabled(bool enable) { editorEnabled_ = enable; }
 		/// <summary>
 		/// 発光の有効 / 無効を設定。

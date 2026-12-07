@@ -1,7 +1,7 @@
 #pragma once
 #include "CollisionCategory.h"
 #include "Object3d.h"
-#include "player.h"
+#include "Player.h"
 
 class Enemy;
 

@@ -63,9 +63,19 @@ namespace TKM {
 			canControlCamera
 			&& (GetAsyncKeyState(VK_RBUTTON) & 0x8000);
 
+#if defined(_DEBUG) && defined(USE_IMGUI)
+		// ゲームビューで始めたドラッグは、ボタンを離すまで維持する。
+		// ドラッグ中に画像から外れたり ImGui のアクティブ項目が変わったりしても継続する。
+		const bool canContinuePan = DebugGameView::mapping_.Valid()
+			&& hwnd != nullptr && GetForegroundWindow() == hwnd
+			&& ImGui::IsMouseDown(ImGuiMouseButton_Left);
+		isPanning_ = canContinuePan && (isPanning_
+			|| (canControlCamera && ImGui::IsMouseClicked(ImGuiMouseButton_Left)));
+#else
 		isPanning_ =
 			canControlCamera
 			&& (GetAsyncKeyState(VK_LBUTTON) & 0x8000);
+#endif
 
 		// ホイール状態は毎フレーム判定し直す
 		isZooming_ = false;

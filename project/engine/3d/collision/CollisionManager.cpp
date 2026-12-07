@@ -153,10 +153,8 @@ namespace TKM {
 		auto* lineRenderer =
 			LineRenderer::GetInstance();
 
-		// 1. 前フレームに登録したラインを消去する
-		lineRenderer->BeginFrame();
-
-		// 2. 登録されているすべてのAABBをラインへ追加する
+		// 登録されているすべてのAABBをラインへ追加する。
+		// BeginFrameはMyGame::Drawの先頭で一度だけ実行する。
 		for (const auto& [id, entry] : entries_) {
 			if (!entry.collider_ || !entry.collider_->IsActive()) {
 				continue;
@@ -180,7 +178,7 @@ namespace TKM {
 			);
 		}
 
-		// 3. 追加したAABBラインをまとめて描画する
+		// 他システムが追加したラインも含めてまとめて描画する。
 		lineRenderer->Draw(viewProjection);
 	}
 
@@ -202,18 +200,13 @@ namespace TKM {
 				continue;
 			}
 
-			entry.collider_->SetCenter(
-				entry.positionGetter_()
-			);
-
-			entry.collider_->SetSize(
-				entry.sizeGetter_()
-			);
+			entry.collider_->SavePreviousBounds();
+			entry.collider_->Set(entry.positionGetter_(), entry.sizeGetter_());
 		}
 	}
 
 	void CollisionManager::CheckAllCollisions() {
-		std::vector<Collider*> colliders;
+		std::vector<AABBCollider*> colliders;
 		colliders.reserve(entries_.size());
 
 		for (auto& [id, entry] : entries_) {
@@ -232,7 +225,7 @@ namespace TKM {
 			firstIndex < colliders.size();
 			++firstIndex
 			) {
-			Collider* first = colliders[firstIndex];
+			AABBCollider* first = colliders[firstIndex];
 
 			if (!first || !first->IsActive()) {
 				continue;
@@ -243,7 +236,7 @@ namespace TKM {
 				secondIndex < colliders.size();
 				++secondIndex
 				) {
-				Collider* second =
+				AABBCollider* second =
 					colliders[secondIndex];
 
 				if (!second || !second->IsActive()) {
@@ -254,7 +247,7 @@ namespace TKM {
 					continue;
 				}
 
-				if (!first->IsColliding(*second)) {
+				if (!first->IsColliding(*second) && !first->IsCollidingDuringMovement(*second)) {
 					continue;
 				}
 

@@ -4,9 +4,17 @@
 #include "GameClearScene.h"
 #include "GameOverScene.h"
 #include "ParticleEditorScene.h"
+#if defined(_DEBUG) && defined(USE_IMGUI)
+#include "UiEditorScene.h"
+#endif
 
 namespace TKM {
 	std::unique_ptr<TKM::BaseScene> SceneFactory::CreateScene(const std::string& sceneName) {
+#if defined(_DEBUG) && defined(USE_IMGUI)
+		if (sceneName == "UI_EDITOR") {
+			return std::make_unique<UiEditorScene>(dxCommon_);
+		}
+#endif
 		// シーン名に応じてシーンを生成して返す
 		if (sceneName == "PARTICLE_EDITOR") {
 			return std::make_unique<ParticleEditorScene>(dxCommon_, srvManager_);

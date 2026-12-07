@@ -13,11 +13,14 @@ namespace TKM {
 		/// マウスがスプライトの表示範囲内にあるか確認します。
 		/// </summary>
 		bool IsMouseOver(const Sprite* sprite) const;
+		bool IsMouseOverHandle(const Sprite* sprite) const;
+		void DrawOutline(const Sprite& sprite, unsigned int color, float thickness) const;
 
 		/// <summary>
-		/// 選択中スプライトのGizmoを更新・描画します。
+		/// 選択中スプライトのGizmoの操作を更新します。
 		/// </summary>
 		void Update(Sprite* sprite);
+		void Draw(const Sprite& sprite) const;
 
 		/// <summary>
 		/// 操作状態を解除します。
@@ -47,7 +50,6 @@ namespace TKM {
 		Handle HitTestHandle(const Geometry& geometry) const;
 		void BeginOperation(Sprite* sprite, Handle handle);
 		void ApplyOperation(Sprite* sprite);
-		void Draw(const Sprite& sprite) const;
 
 		Handle activeHandle_ = Handle::None;
 		Sprite* activeSprite_ = nullptr;

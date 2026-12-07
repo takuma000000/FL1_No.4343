@@ -116,6 +116,7 @@ namespace TKM {
 #if defined(_DEBUG)
 		DebugGameView::drawList_ = nullptr;
 		DebugGameView::hovered_ = false;
+		DebugGameView::mouseSurfaceActive_ = false;
 		DebugGameView::mapping_ = {};
 #endif
 
@@ -151,7 +152,7 @@ namespace TKM {
 			ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.25f, &left, &center);
 			ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.28f, &bottom, &center);
 			ImGui::DockBuilderDockWindow("ゲームビュー", center);
-			for (const char* name : { "オブジェクト編集", "スプライト編集", "デバッグカメラ", "カメラ", "追従カメラ", "シーン移動", "音量", "ゲームパッド", "エフェクトサイズ調整", "スカイボックス" }) {
+			for (const char* name : { "オブジェクト編集", "UIエディタ", "デバッグカメラ", "カメラ", "追従カメラ", "シーン移動", "音量", "ゲームパッド", "エフェクトサイズ調整", "スカイボックス" }) {
 				ImGui::DockBuilderDockWindow(name, left);
 			}
 			for (const char* name : { "情報", "ポストエフェクト", "パーティクルエディタ", "プレビュー表示", "モーションブラー", "霧(空間)", "霧 (Fog)", "煙ボリューム 3D", "ビネット（Vignetting）", "ノイズ（Noise）", "トレイル(リボン) 調整", "AuraEffect", "LaserBeam3D" }) {
@@ -162,6 +163,7 @@ namespace TKM {
 		ImGui::DockSpaceOverViewport(dock, viewport);
 		DebugGameView::mapping_.size = {};
 		DebugGameView::hovered_ = false;
+		DebugGameView::mouseSurfaceActive_ = false;
 		DebugGameView::drawList_ = nullptr;
 		static constexpr char kMaximizedGameView[] = "ゲームビュー最大化";
 		constexpr auto imageFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
@@ -202,6 +204,11 @@ namespace TKM {
 	}
 
 	void ImGuiManager::DrawDebugGameImage() {
+		if (DebugGameView::acceptsUiTextures_) {
+			ImGui::TextUnformatted("テクスチャ枠");
+			ImGui::TextUnformatted("手前(デフォルト): 黄色　　背景: 青");
+		}
+
 		const auto origin = ImGui::GetCursorScreenPos();
 		const auto available = ImGui::GetContentRegionAvail();
 		const auto mapping = GameViewMapping::Fit({ origin.x, origin.y }, { available.x, available.y },
@@ -214,9 +221,20 @@ namespace TKM {
 		ImGui::SetCursorScreenPos({ mapping.origin.x, mapping.origin.y });
 		auto imageGPU = srvHeap_->GetGPUDescriptorHandleForHeapStart();
 		imageGPU.ptr += dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-		ImGui::Image(static_cast<ImTextureID>(imageGPU.ptr), { mapping.size.x, mapping.size.y });
+		// Imageだけでは背景クリックとして扱われるため、ゲーム画像の入力領域を登録する。
+		ImGui::InvisibleButton("##GameViewMouseSurface", { mapping.size.x, mapping.size.y });
+		DebugGameView::mouseSurfaceActive_ = ImGui::IsItemActive();
 		DebugGameView::hovered_ = ImGui::IsItemHovered() && GetForegroundWindow() == winApp_->GetHwnd();
 		DebugGameView::drawList_ = ImGui::GetWindowDrawList();
+		DebugGameView::drawList_->AddImage(static_cast<ImTextureID>(imageGPU.ptr),
+			ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+		if (DebugGameView::acceptsUiTextures_ && ImGui::BeginDragDropTarget()) {
+			if (const auto* payload = ImGui::AcceptDragDropPayload(DebugGameView::kUiTexturePayload)) {
+				DebugGameView::droppedUiTexture_.assign(static_cast<const char*>(payload->Data), payload->DataSize);
+				DebugGameView::droppedUiPosition_ = mapping.ToGame({ ImGui::GetMousePos().x, ImGui::GetMousePos().y });
+			}
+			ImGui::EndDragDropTarget();
+		}
 	}
 #endif
 
