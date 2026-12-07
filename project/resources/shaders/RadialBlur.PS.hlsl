@@ -3,6 +3,11 @@
 Texture2D<float4> gTexture : register(t0);
 SamplerState gSamplerLinear : register(s0);
 
+cbuffer RadialBlurParams : register(b0)
+{
+    float strength;
+};
+
 struct PixelShaderOutput
 {
     float4 color : SV_TARGET0;
@@ -15,7 +20,7 @@ PixelShaderOutput main(VertexShaderOutput input)
     // サンプリング数。多いほど滑らかだが重い
     const int kNumSamples = 10;
     // ぼかしの幅。大きいほど広くぼける
-    const float kBlurWidth = 0.01f;
+    const float blurWidth = 0.01f * strength;
 
     // 中心から現在の uv に対しての方向を計算。
     // 単位ベクトルではないが、ここではあえて正規化せず、遠いほどより遠くをサンプリングする
@@ -25,7 +30,7 @@ PixelShaderOutput main(VertexShaderOutput input)
     for (int sampleIndex = 0; sampleIndex < kNumSamples; ++sampleIndex)
     {
         // 現在の uv からさほどに沿って計算した方向にサンプリング点を進めながらサンプリングしていく
-        float2 texcoord = input.texcoord + direction * kBlurWidth * float(sampleIndex);
+        float2 texcoord = input.texcoord + direction * blurWidth * float(sampleIndex);
         outputColor.rgb += gTexture.Sample(gSamplerLinear, texcoord).rgb;
     }
 

@@ -542,10 +542,23 @@ namespace TKM {
 	void DirectXCommon::InitializeRadialBlurPipeline() {
 		if (radialBlurInitialized_) { return; }
 
-		// まず CopyImage 側が初期化されていることを保証
-		if (!copyImageInitialized_) {
-			InitializeCopyImagePipeline();
-		}
+		// t0 に画面、b0 にそのフレームのブラー強度を渡す。
+		CD3DX12_DESCRIPTOR_RANGE range{};
+		range.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
+		CD3DX12_ROOT_PARAMETER rootParams[2]{};
+		rootParams[0].InitAsDescriptorTable(1, &range, D3D12_SHADER_VISIBILITY_PIXEL);
+		rootParams[1].InitAsConstants(1, 0, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+		const CD3DX12_STATIC_SAMPLER_DESC sampler(
+			0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+			D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+			D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
+		const CD3DX12_ROOT_SIGNATURE_DESC rsDesc(2, rootParams, 1, &sampler);
+		Microsoft::WRL::ComPtr<ID3DBlob> rootBlob;
+		HRESULT hr = D3D12SerializeRootSignature(&rsDesc, D3D_ROOT_SIGNATURE_VERSION_1, &rootBlob, nullptr);
+		assert(SUCCEEDED(hr));
+		hr = device_->CreateRootSignature(0, rootBlob->GetBufferPointer(), rootBlob->GetBufferSize(),
+			IID_PPV_ARGS(&radialBlurRootSignature_));
+		assert(SUCCEEDED(hr));
 
 		// VS は CopyImage と同じフルスクリーントライアングル
 		Microsoft::WRL::ComPtr<IDxcBlob> vsBlob =
@@ -555,7 +568,7 @@ namespace TKM {
 			CompileShader(L"resources/shaders/RadialBlur.PS.hlsl", L"ps_6_0");
 
 		D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-		psoDesc.pRootSignature = copyImageRootSignature_.Get();
+		psoDesc.pRootSignature = radialBlurRootSignature_.Get();
 		psoDesc.VS = { vsBlob->GetBufferPointer(), vsBlob->GetBufferSize() };
 		psoDesc.PS = { psBlob->GetBufferPointer(), psBlob->GetBufferSize() };
 
@@ -583,7 +596,7 @@ namespace TKM {
 		psoDesc.DepthStencilState = dsDesc;
 		psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-		HRESULT hr = device_->CreateGraphicsPipelineState(
+		hr = device_->CreateGraphicsPipelineState(
 			&psoDesc, IID_PPV_ARGS(&radialBlurPipelineState_));
 		assert(SUCCEEDED(hr));
 
@@ -613,7 +626,7 @@ namespace TKM {
 		// ===== 2. 出力RTVセット & 描画 =====
 		commandList_->OMSetRenderTargets(1, &outputRtv, false, nullptr);
 
-		commandList_->SetGraphicsRootSignature(copyImageRootSignature_.Get());
+		commandList_->SetGraphicsRootSignature(radialBlurRootSignature_.Get());
 		commandList_->SetPipelineState(radialBlurPipelineState_.Get());
 		commandList_->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -623,6 +636,10 @@ namespace TKM {
 			srvManager_->SetGraphicsRootDescriptorTable(0, inputSrvIndex);
 		}
 
+		// エディターのプレビューは従来と同じ強度で描く。
+		const float strength = postEffectPreview_ == PostEffectPreview::Game && radialBlurEffect_
+			? radialBlurEffect_->GetStrength() : 1.0f;
+		commandList_->SetGraphicsRoot32BitConstants(1, 1, &strength, 0);
 		commandList_->DrawInstanced(3, 1, 0, 0);
 
 		// ===== 3. 入力テクスチャだけ PS → RT に戻す =====

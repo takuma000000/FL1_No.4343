@@ -36,6 +36,9 @@ namespace TKM {
 		/// <returns></returns>
 		bool IsActive() const { return active_; }
 
+		/// <summary>減衰を反映した現在のブラー強度を取得します。</summary>
+		float GetStrength() const;
+
 		/// <summary>
 		/// 手動制御を解除します。
 		/// </summary>

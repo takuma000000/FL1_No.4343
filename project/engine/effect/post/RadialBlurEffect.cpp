@@ -14,7 +14,8 @@ namespace TKM {
 	}
 
 	void RadialBlurEffect::BlurStartShock(float strength, float duration) {
-		active_ = true; // エフェクトを有効にする
+		manualControl_ = false;
+		active_ = duration > 0.0f; // エフェクトを有効にする
 		timer_ = 0.0f; // タイマーをリセット
 		maxStrength_ = strength; // エフェクトの最大強度を設定
 		duration_ = duration; // エフェクトの持続時間を設定
@@ -52,6 +53,13 @@ namespace TKM {
 		if (timer_ >= duration_) {
 			active_ = false;
 		}
+	}
+
+	float RadialBlurEffect::GetStrength() const {
+		if (!active_) { return 0.0f; }
+		if (manualControl_) { return manualStrength_; }
+		const float remaining = 1.0f - timer_ / duration_;
+		return maxStrength_ * remaining * remaining;
 	}
 
 	void RadialBlurEffect::Draw() {

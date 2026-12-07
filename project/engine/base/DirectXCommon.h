@@ -1005,7 +1005,8 @@ namespace TKM {
 		Microsoft::WRL::ComPtr<ID3D12PipelineState>  copyImagePipelineState_;
 		bool                                          copyImageInitialized_ = false;
 
-		// RadialBlur 用 PSO
+		// RadialBlur 用ルートシグネチャと PSO
+		Microsoft::WRL::ComPtr<ID3D12RootSignature> radialBlurRootSignature_;
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> radialBlurPipelineState_;
 		bool                                         radialBlurInitialized_ = false;
 		PostEffectPreview postEffectPreview_ = PostEffectPreview::Game;

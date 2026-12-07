@@ -4,6 +4,7 @@
 #include "CameraManager.h"
 #include "ParticleManager.h"
 #include "ParticleEffects.h"
+#include "DirectXCommon.h"
 #include "DeltaTimeManager.h"
 #include "Input.h"
 #include "Logger.h"
@@ -67,6 +68,10 @@ void GameScene::Initialize() {
 	auto* audio = AudioManager::GetInstance();
 	audio->LoadSound(kGameBgm);
 
+	// 初回ヒットでシェーダーをコンパイルしないよう、シーン開始時に準備する。
+	hitBlur_.Initialize(dxCommon_);
+	dxCommon_->SetRadialBlurEffect(&hitBlur_);
+
 	showingMission_ = true;
 	waitForStartKeyRelease_ = false;
 	missionPanel_.SetEditorEnabled(false);
@@ -108,6 +113,7 @@ void GameScene::Initialize() {
 }
 
 void GameScene::Finalize() {
+	dxCommon_->SetRadialBlurEffect(nullptr);
 	for (auto& routeMap : routeMapObjects_) {
 		routeMap.reset();
 	}
@@ -151,6 +157,8 @@ void GameScene::Update() {
 		ParticleEffects::GetInstance()->Play("player_aura", player_->GetPos());
 		AudioManager::GetInstance()->PlaySound(kGameBgm, 1.0f, true);
 	}
+	hitBlur_.Update(deltaTime);
+
 	// 閉じる操作の押しっぱなしを射撃に引き継がない。
 	if (waitForStartKeyRelease_ && input && !input->PushKey(DIK_SPACE)) {
 		waitForStartKeyRelease_ = false;
@@ -234,6 +242,15 @@ void GameScene::Update() {
 				if (isHit) {
 					enemy->TakeDamage(1);
 					bullet->OnHit();
+
+					// 撃破時は強く長めに。連射中でも通常ヒットで撃破の余韻を消さない。
+					if (!enemy->IsAlive()) {
+						hitBlur_.BlurStartShock(1.65f, 0.22f);
+						defeatBlur_ = true;
+					} else if (!defeatBlur_ || !hitBlur_.IsActive()) {
+						hitBlur_.BlurStartShock(0.55f, 0.10f);
+						defeatBlur_ = false;
+					}
 					break; // 1発の弾が複数の敵に同時ヒットしないように抜ける
 				}
 			}
