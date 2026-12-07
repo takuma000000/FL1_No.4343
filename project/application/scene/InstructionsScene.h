@@ -1,6 +1,7 @@
 #pragma once
 #include "BaseScene.h"
 #include "Sprite.h"
+#include "SpriteGizmo.h"
 
 //=============================================================
 // InstructionsSceneクラス
@@ -21,7 +22,9 @@ private:
 	/// <summary>説明パネル全体の位置と拡大率を調整します。</summary>
 	void ImGuiLayout();
 
-	void UpdateSprites();
+	void UpdateSprites(bool allowMouseEditing);
+	void EditPanelWithMouse(float fit, Vector2 screenCenter);
+	Vector2 GetPanelMargins() const;
 
 	TKM::DirectXCommon* dxCommon_;
 	TKM::Sprite panel_;
@@ -31,5 +34,8 @@ private:
 	TKM::Sprite impact_;
 	Vector2 panelOffset_{};
 	float panelScale_ = 1.0f;
+	float panelRotation_ = 0.0f;
+	TKM::SpriteGizmo panelGizmo_;
+	bool panelSelected_ = false;
 	float time_ = 0.0f;
 };

@@ -10,10 +10,23 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "DebugGameView.h"
 #endif
 
 namespace {
 	constexpr Vector2 kPanelSize{ 1280.0f, 720.0f };
+	// panel.pngの透過余白を除いた、角丸枠の画像内範囲。
+	constexpr Vector2 kFrameOrigin{ 112.0f, 81.0f };
+	constexpr Vector2 kFrameSize{ 1057.0f, 551.0f };
+	constexpr Vector2 kFrameCenter{
+		kFrameOrigin.x + kFrameSize.x * 0.5f, kFrameOrigin.y + kFrameSize.y * 0.5f
+	};
+
+	Vector2 Rotate(Vector2 offset, float angle) {
+		const float cosine = std::cos(angle);
+		const float sine = std::sin(angle);
+		return { offset.x * cosine - offset.y * sine, offset.x * sine + offset.y * cosine };
+	}
 	constexpr float kLoopSeconds = 3.15f;
 	constexpr float kShotTime = 0.78f;
 	constexpr float kImpactTime = 1.17f;
@@ -44,11 +57,13 @@ void InstructionsScene::Initialize() {
 	};
 
 	initialize(panel_, "./resources/texture/instructions/panel.png");
+	panel_.SetTextureLeftTop(kFrameOrigin);
+	panel_.SetTextureSize(kFrameSize);
 	initialize(player_, "./resources/texture/instructions/player.png");
 	initialize(virus_, "./resources/texture/instructions/virus.png");
 	initialize(shot_, "./resources/texture/instructions/shot.png");
 	initialize(impact_, "./resources/texture/instructions/impact.png");
-	UpdateSprites();
+	UpdateSprites(false);
 }
 
 void InstructionsScene::Update() {
@@ -57,48 +72,94 @@ void InstructionsScene::Update() {
 		time_ = std::fmod(time_ + deltaTime, kLoopSeconds);
 	}
 	ImGuiLayout();
-	UpdateSprites();
+	UpdateSprites(true);
 }
 
 void InstructionsScene::ImGuiLayout() {
 #ifdef USE_IMGUI
 	if (ImGui::Begin("説明パネル調整")) {
 		ImGui::SliderFloat("拡大率", &panelScale_, 0.2f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-		const float horizontalMargin = kPanelSize.x * (1.0f - panelScale_) * 0.5f;
-		const float verticalMargin = kPanelSize.y * (1.0f - panelScale_) * 0.5f;
-		ImGui::BeginDisabled(horizontalMargin == 0.0f);
-		ImGui::SliderFloat("左右", &panelOffset_.x, -horizontalMargin, horizontalMargin, "%.0f", ImGuiSliderFlags_AlwaysClamp);
-		ImGui::SliderFloat("上下", &panelOffset_.y, -verticalMargin, verticalMargin, "%.0f", ImGuiSliderFlags_AlwaysClamp);
-		ImGui::EndDisabled();
-		panelOffset_.x = std::clamp(panelOffset_.x, -horizontalMargin, horizontalMargin);
-		panelOffset_.y = std::clamp(panelOffset_.y, -verticalMargin, verticalMargin);
+		const auto margin = GetPanelMargins();
+		ImGui::SliderFloat("左右", &panelOffset_.x, -margin.x, margin.x, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderFloat("上下", &panelOffset_.y, -margin.y, margin.y, "%.0f", ImGuiSliderFlags_AlwaysClamp);
 		if (ImGui::Button("初期配置に戻す")) {
 			panelOffset_ = {};
 			panelScale_ = 1.0f;
+			panelRotation_ = 0.0f;
+			panelGizmo_.Clear();
 		}
 	}
 	ImGui::End();
 #endif
 }
 
-void InstructionsScene::UpdateSprites() {
+Vector2 InstructionsScene::GetPanelMargins() const {
+	const float cosine = std::abs(std::cos(panelRotation_));
+	const float sine = std::abs(std::sin(panelRotation_));
+	return {
+		std::max(0.0f, (kPanelSize.x - panelScale_ * (kFrameSize.x * cosine + kFrameSize.y * sine)) * 0.5f),
+		std::max(0.0f, (kPanelSize.y - panelScale_ * (kFrameSize.x * sine + kFrameSize.y * cosine)) * 0.5f)
+	};
+}
+
+void InstructionsScene::EditPanelWithMouse(float fit, Vector2 screenCenter) {
+#ifdef USE_IMGUI
+	if (TKM::DebugGameView::CanUseMouse() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)
+		&& !(panelSelected_ && panelGizmo_.IsMouseOverHandle(&panel_))) {
+		panelSelected_ = panelGizmo_.IsMouseOver(&panel_);
+	}
+	panelGizmo_.Update(panelSelected_ ? &panel_ : nullptr);
+	if (panelSelected_) {
+		panelScale_ = std::clamp(panel_.GetSize().x / (fit * kFrameSize.x), 0.2f, 1.0f);
+		panelRotation_ = panel_.GetRotation();
+		const auto& position = panel_.GetPosition();
+		panelOffset_ = { (position.x - screenCenter.x) / fit, (position.y - screenCenter.y) / fit };
+	}
+#else
+	(void)fit;
+	(void)screenCenter;
+#endif
+}
+
+void InstructionsScene::UpdateSprites(bool allowMouseEditing) {
 	const float width = static_cast<float>(TKM::WindowsAPI::GetClientWidth());
 	const float height = static_cast<float>(TKM::WindowsAPI::GetClientHeight());
 	const float fit = std::min(width / kPanelSize.x, height / kPanelSize.y);
-	const float scale = fit * panelScale_;
-	const Vector2 center{ width * 0.5f + panelOffset_.x * fit, height * 0.5f + panelOffset_.y * fit };
+	if (fit <= 0.0f) { return; }
 
-	// すべてのスプライトに同じ位置と倍率を適用する。
-	const auto setPose = [center, scale](TKM::Sprite& sprite, Vector2 position, Vector2 size, float opacity = 1.0f) {
-		sprite.SetPosition({
-			center.x + (position.x - kPanelSize.x * 0.5f) * scale,
-			center.y + (position.y - kPanelSize.y * 0.5f) * scale
-		});
+	const Vector2 screenCenter{
+		width * 0.5f + (kFrameCenter.x - kPanelSize.x * 0.5f) * fit,
+		height * 0.5f + (kFrameCenter.y - kPanelSize.y * 0.5f) * fit
+	};
+	const auto updatePanelTransform = [&]() {
+		const auto margin = GetPanelMargins();
+		panelOffset_.x = std::clamp(panelOffset_.x, -margin.x, margin.x);
+		panelOffset_.y = std::clamp(panelOffset_.y, -margin.y, margin.y);
+		panel_.SetPosition({ screenCenter.x + panelOffset_.x * fit, screenCenter.y + panelOffset_.y * fit });
+		panel_.SetSize({ kFrameSize.x * fit * panelScale_, kFrameSize.y * fit * panelScale_ });
+		panel_.SetRotation(panelRotation_);
+	};
+	updatePanelTransform();
+	if (allowMouseEditing) {
+		EditPanelWithMouse(fit, screenCenter);
+		updatePanelTransform();
+	}
+	panel_.Update();
+	if (allowMouseEditing && panelSelected_) { panelGizmo_.Draw(panel_); }
+
+	const auto center = panel_.GetPosition();
+	const float scale = fit * panelScale_;
+	const float rotation = panelRotation_;
+	// 枠を基準に、アニメーションの位置・大きさ・角度をまとめて変換する。
+	const auto setPose = [center, scale, rotation](TKM::Sprite& sprite, Vector2 position, Vector2 size,
+		float opacity = 1.0f, float localRotation = 0.0f) {
+		const auto offset = Rotate({ position.x - kFrameCenter.x, position.y - kFrameCenter.y }, rotation);
+		sprite.SetPosition({ center.x + offset.x * scale, center.y + offset.y * scale });
 		sprite.SetSize({ size.x * scale, size.y * scale });
+		sprite.SetRotation(rotation + localRotation);
 		sprite.SetColor({ 1.0f, 1.0f, 1.0f, opacity });
 		sprite.Update();
 	};
-	setPose(panel_, { kPanelSize.x * 0.5f, kPanelSize.y * 0.5f }, kPanelSize);
 
 	// 発射直後の反動と、途切れない待機モーション。
 	const float sinceShot = time_ - kShotTime;
@@ -113,13 +174,13 @@ void InstructionsScene::UpdateSprites() {
 		const float respawn = time_ < kImpactTime ? 1.0f
 			: std::clamp((time_ - kRespawnTime) / kRespawnSeconds, 0.0f, 1.0f);
 		const float size = std::lerp(142.0f, 182.0f, respawn);
-		virus_.SetRotation(std::sin(phase * 2.0f) * 0.18f);
-		setPose(virus_, VirusPosition(time_), { size, size }, respawn);
+		setPose(virus_, VirusPosition(time_), { size, size }, respawn, std::sin(phase * 2.0f) * 0.18f);
 	}
 	if (time_ >= kShotTime && time_ < kImpactTime) {
 		const float progress = (time_ - kShotTime) / (kImpactTime - kShotTime);
-		shot_.SetRotation(std::atan2(hit.y - 375.0f, hit.x - 475.0f));
-		setPose(shot_, { std::lerp(475.0f, hit.x, progress), std::lerp(375.0f, hit.y, progress) }, { 122.0f, 39.0f });
+		const float angle = std::atan2(hit.y - 375.0f, hit.x - 475.0f);
+		setPose(shot_, { std::lerp(475.0f, hit.x, progress), std::lerp(375.0f, hit.y, progress) },
+			{ 122.0f, 39.0f }, 1.0f, angle);
 	}
 	if (time_ >= kImpactTime && time_ < kImpactTime + kBurstSeconds) {
 		const float progress = (time_ - kImpactTime) / kBurstSeconds;
