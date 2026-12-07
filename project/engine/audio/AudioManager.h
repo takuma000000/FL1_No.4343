@@ -140,6 +140,16 @@ namespace TKM {
 		/// </summary>
 		float GetGameVolume() const;
 
+		/// <summary>
+		/// 音声キーごとの音量倍率を設定し、再生中の同じ音声にも反映します。
+		/// </summary>
+		void SetSoundVolume(const std::string& key, float volume);
+
+		/// <summary>
+		/// 音声キーごとの音量倍率を返します。未設定の場合は1.0です。
+		/// </summary>
+		float GetSoundVolume(const std::string& key) const;
+
 		//=============================================================
 
 	private:
@@ -166,6 +176,7 @@ namespace TKM {
 		// 音声データ
 		//=============================================================
 
+		std::unordered_map<std::string, float> soundVolumes_; // 音声キーごとの音量倍率
 		std::unordered_map<std::string, SoundData> soundMap_; // 音声データ管理
 
 		//=============================================================

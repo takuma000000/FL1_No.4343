@@ -442,14 +442,26 @@ void GameScene::ImGuiDebug() {
 
 void GameScene::ImGuiAudioControlsExtra() {
 #ifdef USE_IMGUI
-	ImGui::SeparatorText("SE試聴");
 	auto* audio = AudioManager::GetInstance();
+	float bgmVolume = audio->GetSoundVolume(kGameBgm);
+	if (ImGui::SliderFloat("BGM音量", &bgmVolume, 0.0f, 1.0f, "%.2f")) {
+		audio->SetSoundVolume(kGameBgm, bgmVolume);
+	}
+
+	ImGui::SeparatorText("SE音量・試聴");
 	for (const char* sound : kPreviewSounds) {
-		if (ImGui::Button(sound)) {
+		ImGui::PushID(sound);
+		float volume = audio->GetSoundVolume(sound);
+		if (ImGui::SliderFloat(sound, &volume, 0.0f, 1.0f, "%.2f")) {
+			audio->SetSoundVolume(sound, volume);
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("再生")) {
 			// 同じSEを連打したときは頭から再生する。
 			audio->StopSound(sound);
 			audio->PlaySound(sound);
 		}
+		ImGui::PopID();
 	}
 #endif
 }
