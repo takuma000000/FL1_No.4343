@@ -211,7 +211,7 @@ void GameScene::UpdateRouteSelection() {
         return;
     }
 
-    const Vector3& position = player_->GetPos();
+    const Vector3 position = player_->GetPos() - currentMapWorldOffset_;
     if (position.z < 20.0f) {
         return;
     }
@@ -225,10 +225,13 @@ void GameScene::UpdateRouteSelection() {
 }
 
 bool GameScene::InitializeRouteMaps() {
-    return LoadRouteMapSet("resources/data/maps/Start.csv");
+    return LoadRouteMapSet("resources/data/maps/Start.csv", { 0.0f, 0.0f, 0.0f });
 }
 
-bool GameScene::LoadRouteMapSet(const std::string& currentMapCsv) {
+bool GameScene::LoadRouteMapSet(
+    const std::string& currentMapCsv,
+    const Vector3& currentMapWorldOffset
+) {
     std::vector<std::vector<std::string>> currentRows;
     if (!TKM::CsvReader::ReadFile(currentMapCsv.c_str(), currentRows) || currentRows.empty()) {
         Logger::Log("[Game] Could not read current route map CSV: " + currentMapCsv + "\n");
@@ -248,15 +251,16 @@ bool GameScene::LoadRouteMapSet(const std::string& currentMapCsv) {
         ? ""
         : "resources/data/maps/" + routeRow[2];
 
-    const Vector3 leftOffset = {
-        std::strtof(routeRow[3].c_str(), nullptr),
-        std::strtof(routeRow[4].c_str(), nullptr),
-        std::strtof(routeRow[5].c_str(), nullptr)
+    currentMapWorldOffset_ = currentMapWorldOffset;
+    leftRouteMapOffset_ = {
+        currentMapWorldOffset_.x + std::strtof(routeRow[3].c_str(), nullptr),
+        currentMapWorldOffset_.y + std::strtof(routeRow[4].c_str(), nullptr),
+        currentMapWorldOffset_.z + std::strtof(routeRow[5].c_str(), nullptr)
     };
-    const Vector3 rightOffset = {
-        std::strtof(routeRow[6].c_str(), nullptr),
-        std::strtof(routeRow[7].c_str(), nullptr),
-        std::strtof(routeRow[8].c_str(), nullptr)
+    rightRouteMapOffset_ = {
+        currentMapWorldOffset_.x + std::strtof(routeRow[6].c_str(), nullptr),
+        currentMapWorldOffset_.y + std::strtof(routeRow[7].c_str(), nullptr),
+        currentMapWorldOffset_.z + std::strtof(routeRow[8].c_str(), nullptr)
     };
 
     routeMapObjects_.clear();
@@ -266,9 +270,9 @@ bool GameScene::LoadRouteMapSet(const std::string& currentMapCsv) {
     std::vector<std::unique_ptr<TKM::Object3d>> leftObjects;
     std::vector<std::unique_ptr<TKM::Object3d>> rightObjects;
 
-    const bool currentLoaded = LoadRouteMapObjects(currentMapCsv, { 0.0f, 0.0f, 0.0f }, currentObjects);
-    const bool leftLoaded = leftRouteMapCsv_.empty() || LoadRouteMapObjects(leftRouteMapCsv_, leftOffset, leftObjects);
-    const bool rightLoaded = rightRouteMapCsv_.empty() || LoadRouteMapObjects(rightRouteMapCsv_, rightOffset, rightObjects);
+    const bool currentLoaded = LoadRouteMapObjects(currentMapCsv, currentMapWorldOffset_, currentObjects);
+    const bool leftLoaded = leftRouteMapCsv_.empty() || LoadRouteMapObjects(leftRouteMapCsv_, leftRouteMapOffset_, leftObjects);
+    const bool rightLoaded = rightRouteMapCsv_.empty() || LoadRouteMapObjects(rightRouteMapCsv_, rightRouteMapOffset_, rightObjects);
 
     if (!currentLoaded) {
         return false;
@@ -283,9 +287,6 @@ bool GameScene::LoadRouteMapSet(const std::string& currentMapCsv) {
     }
 
     routeAdvanced_ = false;
-    if (player_) {
-        player_->SetPos({ 0.0f, 0.0f, 0.0f });
-    }
     return true;
 }
 
@@ -330,9 +331,12 @@ bool GameScene::LoadRouteMapObjects(
 }
 
 void GameScene::AdvanceRouteMap(bool leftRoute) {
-    const std::string& nextMapCsv = leftRoute
+    const std::string nextMapCsv = leftRoute
         ? leftRouteMapCsv_
         : rightRouteMapCsv_;
+    const Vector3 nextMapWorldOffset = leftRoute
+        ? leftRouteMapOffset_
+        : rightRouteMapOffset_;
 
     if (nextMapCsv.empty()) {
         Logger::Log("[Game] The selected route has no next map.\n");
@@ -340,7 +344,7 @@ void GameScene::AdvanceRouteMap(bool leftRoute) {
     }
 
     routeAdvanced_ = true;
-    if (!LoadRouteMapSet(nextMapCsv)) {
+    if (!LoadRouteMapSet(nextMapCsv, nextMapWorldOffset)) {
         Logger::Log("[Game] Failed to load selected route map.\n");
     }
 }

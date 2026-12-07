@@ -97,7 +97,7 @@ private:
     /// <summary>
     /// 現在マップと左右ルートのCSVを地続きに読み込みます。
     /// </summary>
-    bool LoadRouteMapSet(const std::string& currentMapCsv);
+    bool LoadRouteMapSet(const std::string& currentMapCsv, const Vector3& currentMapWorldOffset);
 
     /// <summary>
     /// 選択したルートへ進みます。
@@ -136,6 +136,9 @@ private:
     std::string currentRouteMapCsv_;
     std::string leftRouteMapCsv_;
     std::string rightRouteMapCsv_;
+    Vector3 currentMapWorldOffset_{ 0.0f, 0.0f, 0.0f };
+    Vector3 leftRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
+    Vector3 rightRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
     bool routeAdvanced_ = false;
 
     //======================================================================
