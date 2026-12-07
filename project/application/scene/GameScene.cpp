@@ -62,12 +62,12 @@ void GameScene::Initialize() {
 	showingMission_ = true;
 	waitForStartKeyRelease_ = false;
 	missionPanel_.SetEditorEnabled(false);
-	missionPanel_.Initialize(SpriteCommon::GetInstance(), dxCommon_,
+	missionPanel_.Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_,
 		"resources/texture/instructions/mission.png");
 	missionPanel_.SetAnchorPoint({ 0.5f, 0.5f });
 	const Vector2 screenSize{
-		static_cast<float>(WindowsAPI::GetClientWidth()),
-		static_cast<float>(WindowsAPI::GetClientHeight())
+		static_cast<float>(TKM::WindowsAPI::GetClientWidth()),
+		static_cast<float>(TKM::WindowsAPI::GetClientHeight())
 	};
 	missionPanel_.SetAutoAdjustTextureSize(false);
 	missionPanel_.SetTextureSize({ 1280.0f, 720.0f });
@@ -116,7 +116,7 @@ void GameScene::Finalize() {
 
 void GameScene::Update() {
 	const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
-	auto* input = Input::GetInstance();
+	auto* input = TKM::Input::GetInstance();
 	if (showingMission_) {
 		if (!input || (sceneManager_ && sceneManager_->IsTransitioning()) || !input->TriggerKey(DIK_SPACE)) {
 			missionAnimation_.Advance(deltaTime);
@@ -295,7 +295,7 @@ void GameScene::Draw3D() {
 
 void GameScene::DrawSprite() {
 	if (showingMission_) {
-		SpriteCommon::GetInstance()->DrawSetCommon();
+		TKM::SpriteCommon::GetInstance()->DrawSetCommon();
 		missionPanel_.Draw();
 		missionAnimation_.Draw();
 		return;
