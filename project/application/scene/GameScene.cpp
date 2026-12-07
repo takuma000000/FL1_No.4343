@@ -49,6 +49,8 @@ void GameScene::Finalize() {
         routeMap.reset();
     }
 
+    stage_.reset();
+
     /// ──────────────── 当たり判定設定終了 ───────────────
     collisionSettings_.Finalize();
 
@@ -107,6 +109,10 @@ void GameScene::Update() {
         }
     }
 
+    if (stage_) {
+        stage_->Update();
+    }
+
     /// ──────────────── スプライト更新 ───────────────
     gameUi_.Update();
 
@@ -150,6 +156,10 @@ void GameScene::Draw() {
 void GameScene::Draw3D() {
     /// ──────────────── 3Dオブジェクト描画 ───────────────
     Object3dCommon::GetInstance()->DrawSetCommon();
+
+    if (stage_) {
+        stage_->Draw(dxCommon_);
+    }
 
     // 現在マップと左右の次マップを描画
     for (auto& routeMap : routeMapObjects_) {
@@ -199,6 +209,9 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
         player_->SetCamera(activeCamera); // プレイヤーにカメラを設定
         if (enemyManager_) {
             enemyManager_->SetCamera(activeCamera);
+        }
+        if (stage_) {
+			stage_->SetCamera(activeCamera);// ステージにカメラを設定
         }
     }
 
@@ -350,6 +363,9 @@ void GameScene::AdvanceRouteMap(bool leftRoute) {
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
 void GameScene::InitializeObjects() {
 
+    stage_ = std::make_unique<Stage>();
+    stage_->Initialize(dxCommon_);
+
     // テスト用Sphere生成
     sphere_ = std::make_unique<TKM::Object3d>();
     sphere_->Initialize(
@@ -417,6 +433,14 @@ void GameScene::ImGuiDebug() {
         ImGui::End();
 
     }
+
+	// ──────────────── ステージ編集 ───────────────
+    if (stage_) {
+        ImGui::Begin("Stage");
+        stage_->ImGuiDebug();
+        ImGui::End();
+    }
+
     // ──────────────── オブジェクト編集 ───────────────
     objectSettings_.ImGuiDebug();
 

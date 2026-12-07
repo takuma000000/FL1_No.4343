@@ -6,6 +6,7 @@
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
 #include "GameUi.h"
+#include "../stage/Stage.h"
 
 #include <memory>
 #include <string>
@@ -126,6 +127,11 @@ private:
     // テスト用3Dオブジェクト
     //======================================================================
     std::unique_ptr<TKM::Object3d> sphere_ = nullptr; // 球体
+
+    /// <summary>
+    /// ステージ
+    /// </summary>
+    std::unique_ptr<Stage> stage_ = nullptr;
 
     std::unique_ptr<Player> player_ = nullptr;
 

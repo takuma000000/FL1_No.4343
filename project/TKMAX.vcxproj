@@ -119,7 +119,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
     <ClCompile Include="engine\io\SpriteSave.cpp" />
     <ClCompile Include="application\controller\CollisionSettings.cpp" />
-	<ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\controller\GameUi.cpp" />
     <ClCompile Include="engine\effect\post\ComicPipeline.cpp" />
     <ClCompile Include="engine\effect\post\PostEffectEditor.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEffectSettings.cpp" />
@@ -219,6 +219,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="application\controller\ObjectSettings.cpp" />
     <ClCompile Include="application\actor\player\Player.cpp" />
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
+    <ClCompile Include="application\stage\Stage.cpp" />
+    <ClCompile Include="Stage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h" />
@@ -228,7 +230,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\io\SpriteSave.h" />
     <ClInclude Include="application\controller\CollisionSettings.h" />
     <ClInclude Include="engine\3d\collision\CollisionCategory.h" />
-	<ClInclude Include="application\controller\GameUi.h" />
+    <ClInclude Include="application\controller\GameUi.h" />
     <ClInclude Include="engine\effect\post\PostEffectPreview.h" />
     <ClInclude Include="engine\effect\post\PostEffectEditor.h" />
     <ClInclude Include="engine\effect\particle\ParticleEffectSettings.h" />
@@ -330,6 +332,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\state\StateMachine.h" />
     <ClInclude Include="engine\effect\post\TrailRibbonRenderer.h" />
     <ClInclude Include="engine\effect\post\SpeedLineEffect.h" />
+    <ClInclude Include="application\stage\Stage.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />
