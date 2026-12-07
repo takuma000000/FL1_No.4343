@@ -5,6 +5,7 @@
 #include "Player.h"
 
 class EnemyManager;
+class Stage;
 
 //=============================================================
 // ObjectSettingsクラス
@@ -17,7 +18,8 @@ public:
 	/// オブジェクトの保存・編集設定を初期化します。
 	/// </summary>
 	/// <param name="player">Player</param>
-	void Initialize(Player* player);
+	/// <param name="stage">ステージ</param>
+	void Initialize(Player* player, Stage* stage);
 
 	/// <summary>
 	/// オブジェクトの保存・編集設定を終了します。

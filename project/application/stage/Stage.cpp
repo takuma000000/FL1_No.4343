@@ -18,16 +18,11 @@ namespace {
 		Vector3 scale;
 	};
 
-	// straightRoad.obj の床面は Y=0、幅 8.710646、奥行き 17.707736。
-	// プレイヤーの初期足元 (Y=-3) に直線ステージの床を合わせる。
-	constexpr float kRoadWidth = 40.0f;
-	constexpr float kRoadBack = -18.0f;
-	constexpr float kRoadFront = 45.0f;
 	constexpr RoadSetting kRoadSettings[] = {
 		{
 			"straightRoad/straightRoad.obj",
-			{ 0.0f, -3.05f, (kRoadBack + kRoadFront) * 0.5f },
-			{ kRoadWidth / 8.710646f, 2.5f, (kRoadFront - kRoadBack) / 17.707736f },
+			{ 0.0f, -3.05f, 13.5f },
+			{ 7.792f, 9.1f, 22.0f },
 		},
 	};
 }

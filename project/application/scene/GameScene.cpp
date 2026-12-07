@@ -32,7 +32,7 @@ void GameScene::Initialize() {
 
 	/// ──────────────── 各種初期化処理 ───────────────
 	InitializeObjects();
-	objectSettings_.Initialize(player_.get());
+	objectSettings_.Initialize(player_.get(), stage_.get());
 	gameUi_.Initialize(dxCommon_);
 	InitializeCamera();
 
@@ -77,13 +77,12 @@ void GameScene::Finalize() {
 		routeMap.reset();
 	}
 
-	stage_.reset();
-
 	/// ──────────────── 当たり判定設定終了 ───────────────
 	collisionSettings_.Finalize();
 
 	/// ──────────────── オブジェクト設定終了 ───────────────
 	objectSettings_.Finalize();
+	stage_.reset();
 
 	/// ──────── 敵の終了処理 ────────
 	if (enemyManager_) {
@@ -469,12 +468,6 @@ void GameScene::ImGuiDebug() {
 		player_->ImGuiDebug();
 		ImGui::End();
 
-	}
-
-	if (stage_) {
-		ImGui::Begin("Stage");
-		stage_->ImGuiDebug();
-		ImGui::End();
 	}
 
 	// ──────────────── オブジェクト編集 ───────────────

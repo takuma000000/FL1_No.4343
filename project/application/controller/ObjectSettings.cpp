@@ -1,9 +1,10 @@
 #include "ObjectSettings.h"
 #include "EnemyManager.h"
+#include "../stage/Stage.h"
 
-void ObjectSettings::Initialize(Player* player) {
+void ObjectSettings::Initialize(Player* player, Stage* stage) {
 	// 保存先を設定
-	objectSave_.SetSettingsPath("resources/data/game.json");
+	objectSave_.SetSettingsPath("resources/data/GAME.json");
 
 	// Playerを保存対象へ登録
 	if (player) {
@@ -33,6 +34,27 @@ void ObjectSettings::Initialize(Player* player) {
 		);
 	}
 
+	// Stageを保存対象へ登録
+	auto* road = stage ? stage->GetRoadObject() : nullptr;
+	if (road) {
+		objectSave_.RegisterObject(
+			"Stage",
+			[road]() {
+				return TKM::ObjectSave::Values{
+					road->GetTranslate(),
+					road->GetRotate(),
+					road->GetScale(),
+					std::nullopt
+				};
+			},
+			[road](const TKM::ObjectSave::Values& values) {
+				road->SetTranslate(values.position_);
+				road->SetRotate(values.rotation_);
+				road->SetScale(values.scale_);
+			}
+		);
+	}
+
 #ifdef USE_IMGUI
 
 	// 編集画面へ保存機能を設定
@@ -46,6 +68,13 @@ void ObjectSettings::Initialize(Player* player) {
 				player->ImGuiDebug();
 			}
 		);
+	}
+
+	// Stageを編集対象へ登録
+	if (road) {
+		objectEditor_.RegisterObject("Stage", [stage]() {
+			stage->ImGuiDebug();
+		});
 	}
 
 #endif
