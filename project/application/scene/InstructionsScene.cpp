@@ -22,6 +22,18 @@ namespace {
 		kFrameOrigin.x + kFrameSize.x * 0.5f, kFrameOrigin.y + kFrameSize.y * 0.5f
 	};
 
+	// 初期配置の中心と画像全体の中心との差を両側の余白に見込む。
+	const Vector2 kFrameCanvasSize{
+		kPanelSize.x - 2.0f * std::abs(kFrameCenter.x - kPanelSize.x * 0.5f),
+		kPanelSize.y - 2.0f * std::abs(kFrameCenter.y - kPanelSize.y * 0.5f)
+	};
+
+	Vector2 RotatedFrameSize(float rotation) {
+		const float cosine = std::abs(std::cos(rotation));
+		const float sine = std::abs(std::sin(rotation));
+		return { kFrameSize.x * cosine + kFrameSize.y * sine, kFrameSize.x * sine + kFrameSize.y * cosine };
+	}
+
 	Vector2 Rotate(Vector2 offset, float angle) {
 		const float cosine = std::cos(angle);
 		const float sine = std::sin(angle);
@@ -78,7 +90,7 @@ void InstructionsScene::Update() {
 void InstructionsScene::ImGuiLayout() {
 #ifdef USE_IMGUI
 	if (ImGui::Begin("説明パネル調整")) {
-		ImGui::SliderFloat("拡大率", &panelScale_, 0.2f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderFloat("拡大率", &panelScale_, 0.2f, GetMaxPanelScale(), "%.2f", ImGuiSliderFlags_AlwaysClamp);
 		const auto margin = GetPanelMargins();
 		ImGui::SliderFloat("左右", &panelOffset_.x, -margin.x, margin.x, "%.0f", ImGuiSliderFlags_AlwaysClamp);
 		ImGui::SliderFloat("上下", &panelOffset_.y, -margin.y, margin.y, "%.0f", ImGuiSliderFlags_AlwaysClamp);
@@ -93,12 +105,16 @@ void InstructionsScene::ImGuiLayout() {
 #endif
 }
 
+float InstructionsScene::GetMaxPanelScale() const {
+	const auto bounds = RotatedFrameSize(panelRotation_);
+	return std::min({ 1.0f, kFrameCanvasSize.x / bounds.x, kFrameCanvasSize.y / bounds.y });
+}
+
 Vector2 InstructionsScene::GetPanelMargins() const {
-	const float cosine = std::abs(std::cos(panelRotation_));
-	const float sine = std::abs(std::sin(panelRotation_));
+	const auto bounds = RotatedFrameSize(panelRotation_);
 	return {
-		std::max(0.0f, (kPanelSize.x - panelScale_ * (kFrameSize.x * cosine + kFrameSize.y * sine)) * 0.5f),
-		std::max(0.0f, (kPanelSize.y - panelScale_ * (kFrameSize.x * sine + kFrameSize.y * cosine)) * 0.5f)
+		std::max(0.0f, (kFrameCanvasSize.x - panelScale_ * bounds.x) * 0.5f),
+		std::max(0.0f, (kFrameCanvasSize.y - panelScale_ * bounds.y) * 0.5f)
 	};
 }
 
@@ -132,6 +148,7 @@ void InstructionsScene::UpdateSprites(bool allowMouseEditing) {
 		height * 0.5f + (kFrameCenter.y - kPanelSize.y * 0.5f) * fit
 	};
 	const auto updatePanelTransform = [&]() {
+		panelScale_ = std::min(panelScale_, GetMaxPanelScale());
 		const auto margin = GetPanelMargins();
 		panelOffset_.x = std::clamp(panelOffset_.x, -margin.x, margin.x);
 		panelOffset_.y = std::clamp(panelOffset_.y, -margin.y, margin.y);

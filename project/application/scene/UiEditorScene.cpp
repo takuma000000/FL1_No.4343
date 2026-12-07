@@ -78,6 +78,7 @@ void UiEditorScene::Update() {
 		if (auto* sprite = Layout().AddSprite(dropped, TKM::DebugGameView::droppedUiPosition_)) {
 			gizmo_.Clear();
 			selection_ = sprite;
+			gizmo_.KeepInCanvas(*sprite, TKM::DebugGameView::mapping_.resolution);
 		}
 		dropped.clear();
 	}
@@ -174,6 +175,10 @@ void UiEditorScene::DrawInspector() {
 		return;
 	}
 	ImGui::TextUnformatted(TextureLabel(Layout().GetTexturePath(selection_)));
+	const auto position = selection_->GetPosition();
+	const auto size = selection_->GetSize();
+	const auto rotation = selection_->GetRotation();
+	const auto anchor = selection_->GetAnchorPoint();
 	selection_->ImGuiTransform();
 	bool background = Layout().IsBackground(selection_);
 	if (ImGui::Checkbox("背景にする", &background)) {
@@ -193,6 +198,11 @@ void UiEditorScene::DrawInspector() {
 	}
 	if (ImGui::CollapsingHeader("詳細")) {
 		selection_->ImGuiAppearance();
+	}
+	const auto changed = [](Vector2 before, Vector2 after) { return before.x != after.x || before.y != after.y; };
+	if (changed(position, selection_->GetPosition()) || changed(size, selection_->GetSize())
+		|| rotation != selection_->GetRotation() || changed(anchor, selection_->GetAnchorPoint())) {
+		gizmo_.KeepInCanvas(*selection_, TKM::DebugGameView::mapping_.resolution);
 	}
 }
 

@@ -25,6 +25,7 @@ private:
 	void UpdateSprites(bool allowMouseEditing);
 	void EditPanelWithMouse(float fit, Vector2 screenCenter);
 	Vector2 GetPanelMargins() const;
+	float GetMaxPanelScale() const;
 
 	TKM::DirectXCommon* dxCommon_;
 	TKM::Sprite panel_;

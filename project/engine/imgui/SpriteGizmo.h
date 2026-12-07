@@ -27,6 +27,11 @@ namespace TKM {
 		void Draw(const Sprite& sprite) const;
 
 		/// <summary>
+		/// 回転後のスプライトを画面内に収めます。必要な場合は縦横比を保って縮小します。
+		/// </summary>
+		void KeepInCanvas(Sprite& sprite, Vector2 canvasSize) const;
+
+		/// <summary>
 		/// 操作状態を解除します。
 		/// </summary>
 		void Clear();

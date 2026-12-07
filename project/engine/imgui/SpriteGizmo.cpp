@@ -100,6 +100,42 @@ namespace TKM {
 		return geometry;
 	}
 
+	void SpriteGizmo::KeepInCanvas(Sprite& sprite, Vector2 canvasSize) const {
+		if (canvasSize.x <= 0.0f || canvasSize.y <= 0.0f) { return; }
+
+		const auto bounds = [this, &sprite]() {
+			const auto geometry = CalculateGeometry(sprite);
+			Vector2 low = geometry.corners_[0];
+			Vector2 high = low;
+			for (const auto& corner : geometry.corners_) {
+				low.x = std::min(low.x, corner.x);
+				low.y = std::min(low.y, corner.y);
+				high.x = std::max(high.x, corner.x);
+				high.y = std::max(high.y, corner.y);
+			}
+			return std::array{ low, high };
+		};
+
+		auto [low, high] = bounds();
+		const Vector2 extent = Subtract(high, low);
+		if (extent.x > canvasSize.x || extent.y > canvasSize.y) {
+			const float scaleX = extent.x > canvasSize.x ? canvasSize.x / extent.x : 1.0f;
+			const float scaleY = extent.y > canvasSize.y ? canvasSize.y / extent.y : 1.0f;
+			const float scale = std::min(scaleX, scaleY);
+			const auto size = sprite.GetSize();
+			sprite.SetSize({ size.x * scale, size.y * scale });
+			const auto resized = bounds();
+			low = resized[0];
+			high = resized[1];
+		}
+
+		const Vector2 shift{
+			std::max(0.0f, -low.x) - std::max(0.0f, high.x - canvasSize.x),
+			std::max(0.0f, -low.y) - std::max(0.0f, high.y - canvasSize.y)
+		};
+		sprite.SetPosition(Add(sprite.GetPosition(), shift));
+	}
+
 	bool SpriteGizmo::IsMouseOver(const Sprite* sprite) const {
 #ifdef USE_IMGUI
 		if (!sprite) {
@@ -561,6 +597,7 @@ namespace TKM {
 
 			if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
 				ApplyOperation(sprite, snapTargets, canvasSize);
+				KeepInCanvas(*sprite, canvasSize);
 			} else {
 				Clear();
 			}
