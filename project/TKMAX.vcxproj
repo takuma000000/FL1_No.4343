@@ -220,7 +220,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="application\actor\player\Player.cpp" />
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
     <ClCompile Include="application\stage\Stage.cpp" />
-    <ClCompile Include="Stage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h" />

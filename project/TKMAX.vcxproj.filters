@@ -198,7 +198,6 @@
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
     <ClCompile Include="application\controller\GameUi.cpp" />
     <ClCompile Include="application\stage\Stage.cpp" />
-    <ClCompile Include="Stage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h">
