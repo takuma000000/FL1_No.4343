@@ -1,6 +1,9 @@
 #pragma once
 
 #include "SpriteSettings.h"
+#include <memory>
+
+class Player;
 
 //=============================================================
 // GameUiクラス
@@ -29,6 +32,11 @@ public:
 	/// </summary>
 	void Finalize();
 
+	/// <summary>
+	/// 体温ゲージの参照元プレイヤーを設定します。
+	/// </summary>
+	void SetPlayer(const Player* player) { player_ = player; }
+
 private:
 	// layout_ が所有するスプライトと、入力キー・通常色の組。
 	struct KeyIndicator {
@@ -42,7 +50,19 @@ private:
 	/// </summary>
 	void UpdateKeyIndicators();
 
+	/// <summary>
+	/// プレイヤーの体温に合わせてゲージバーの長さと色を更新します。
+	/// </summary>
+	void UpdateTempGauge();
+
 	// UIエディタで保存した配置と、描画するスプライト本体。
 	SpriteSettings layout_;
 	std::vector<KeyIndicator> keyIndicators_;
+
+	// 体温ゲージ用
+	const Player* player_ = nullptr;
+	std::unique_ptr<TKM::Sprite> tempGaugeBg_;   // ゲージ背景
+	std::unique_ptr<TKM::Sprite> tempGaugeBar_;  // ゲージ中身（伸び縮みするバー）
+	Vector2 gaugePos_ = { 40.0f, 40.0f };
+	Vector2 gaugeSize_ = { 240.0f, 22.0f };
 };

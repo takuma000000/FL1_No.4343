@@ -24,6 +24,7 @@ void GameScene::Initialize() {
     InitializeObjects();
     objectSettings_.Initialize(sphere_.get(), player_.get());
     gameUi_.Initialize(dxCommon_);
+    gameUi_.SetPlayer(player_.get());
     InitializeCamera();
     if (!InitializeRouteMaps()) {
         Logger::Log("[Game] Failed to initialize route maps.\n");

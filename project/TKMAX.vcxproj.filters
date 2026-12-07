@@ -196,7 +196,7 @@
     <ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
     <ClCompile Include="engine\io\SpriteSave.cpp" />
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
-	<ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\controller\GameUi.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h">
@@ -505,9 +505,6 @@
     </Filter>
     <Filter Include="application\player\reticle">
       <UniqueIdentifier>{377c4e20-132f-4863-9c81-4fa6244f77f3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="application\actor\enemy\manager">
-      <UniqueIdentifier>{b5a17694-ede9-4458-b6f3-b5d3eef79bf8}</UniqueIdentifier>
     </Filter>
     <Filter Include="application\boss\manager">
       <UniqueIdentifier>{5c96e16e-212c-4d58-93a6-18ad670f74bf}</UniqueIdentifier>
