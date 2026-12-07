@@ -1,6 +1,11 @@
 #include "Stage.h"
 
 #include "Object3dCommon.h"
+#include "Camera.h"
+#include "Model.h"
+
+#include <algorithm>
+#include <cmath>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -66,6 +71,34 @@ void Stage::SetCamera(TKM::Camera* camera) {
 	for (auto& road : roadObjects_) {
 		road->SetCamera(camera);
 	}
+}
+
+float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
+	constexpr float kMinimumFarClip = 200.0f;
+	constexpr float kDepthMargin = 16.0f;
+	float farClip = kMinimumFarClip;
+
+	for (const auto& road : roadObjects_) {
+		const auto* model = road->GetModel();
+		if (!model || !model->HasLocalBounds()) {
+			continue;
+		}
+
+		// ImGuiで編集した位置・回転・スケールから、ビュー空間の奥端を求める。
+		const Matrix4x4 world = MyMath::MakeAffineMatrix(
+			road->GetScale(), road->GetRotate(), road->GetTranslate());
+		const Matrix4x4 worldView = MyMath::Multiply(world, camera.GetViewMatrix());
+		const Vector3 center = MyMath::Transform(model->GetLocalBoundsCenter(), worldView);
+		const Vector3 size = model->GetLocalBoundsSize();
+		const float halfDepth = 0.5f * (
+			size.x * std::abs(worldView.m[0][2]) +
+			size.y * std::abs(worldView.m[1][2]) +
+			size.z * std::abs(worldView.m[2][2]));
+
+		farClip = (std::max)(farClip, center.z + halfDepth + kDepthMargin);
+	}
+
+	return farClip;
 }
 
 #ifdef USE_IMGUI

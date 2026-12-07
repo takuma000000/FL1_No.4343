@@ -31,6 +31,10 @@ public:
 	/// </summary>
 	/// <param name="camera"></param>
 	void SetCamera(TKM::Camera* camera);
+	/// <summary>
+	/// 道路全体が奥のクリップ面に収まる描画距離を取得する。
+	/// </summary>
+	float GetRequiredFarClip(const TKM::Camera& camera) const;
 
 #ifdef USE_IMGUI
 	void ImGuiDebug();

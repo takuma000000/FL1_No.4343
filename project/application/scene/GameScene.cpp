@@ -254,6 +254,11 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
 	auto activeCamera = TKM::CameraManager::GetInstance()->Update();
 
 	if (activeCamera) {
+		if (stage_) {
+			// 描画用の行列を作る前に、道路の奥まで見える描画距離を反映する。
+			activeCamera->SetFarClip(stage_->GetRequiredFarClip(*activeCamera));
+			activeCamera->Camera::Update();
+		}
 		skybox_.SetCamera(activeCamera);
 		TKM::ParticleManager::GetInstance()->SetCamera(activeCamera);
 
