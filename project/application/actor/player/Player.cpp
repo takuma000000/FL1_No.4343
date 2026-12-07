@@ -144,7 +144,7 @@ void Player::Damage(int amount) {
 	invincibleTimer_ = kMaxInvincibleTime;
 }
 
-void Player::Update(const Stage* stage) {
+void Player::Update(const Stage* stage, bool allowShooting) {
 	const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
 	const Vector3 prevPos = pos_;
 
@@ -208,7 +208,7 @@ void Player::Update(const Stage* stage) {
 			if (shotCooldown_ > 0) {
 				shotCooldown_--;
 			}
-			if (input->PushKey(DIK_SPACE) && shotCooldown_ <= 0) {
+			if (allowShooting && input->PushKey(DIK_SPACE) && shotCooldown_ <= 0) {
 				Attack();
 				shotCooldown_ = 10; // 10フレーム間隔で連射（単発にしたい場合はTriggerKeyに変更）
 			}

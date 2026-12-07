@@ -71,6 +71,7 @@ namespace TKM {
 		/// </summary>
 		/// <returns>終了要求中ならtrue</returns>
 		bool IsQuitRequested() const { return quitRequested_; }
+		bool IsTransitioning() const { return sceneTransition_.IsActive(); }
 
 		/// <summary>
 		/// シーン名を指定して次のシーンへ切り替えます。

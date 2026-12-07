@@ -26,7 +26,7 @@ public:
 	/// <summary>
 	/// 操作入力、プレイヤーと弾の状態、追従カメラを更新します。
 	/// </summary>
-	void Update(const Stage* stage = nullptr);
+	void Update(const Stage* stage = nullptr, bool allowShooting = true);
 	/// <summary>
 	/// プレイヤーと弾を描画します。
 	/// </summary>

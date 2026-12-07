@@ -11,6 +11,8 @@
 #include "CsvReader.h"
 #include "Enemy.h"
 #include "AudioManager.h"
+#include "SpriteCommon.h"
+#include "WindowsAPI.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,13 +55,28 @@ void GameScene::Initialize() {
 	/// ──────────────── パーティクル初期化 ───────────────
 	auto particleManager = TKM::ParticleManager::GetInstance();
 	particleManager->Initialize(dxCommon_, srvManager_, TKM::CameraManager::GetInstance()->GetMainCamera());
-	// 一度だけ再生を開始する。連続発生の間隔・見た目は保存したJSONに従う。
-	auto* effects = TKM::ParticleEffects::GetInstance();
-	effects->Play("player_aura", player_->GetPos());
-
-	// GAMEに入ったときにBGMを開始し、シーン終了時のAudioManager::Finalizeで停止する。
+	// ミッション表示中は演出やBGMの再生も開始しない。
 	auto* audio = AudioManager::GetInstance();
-	audio->PlaySound(kGameBgm, 1.0f, true);
+	audio->LoadSound(kGameBgm);
+
+	showingMission_ = true;
+	waitForStartKeyRelease_ = false;
+	missionPanel_.SetEditorEnabled(false);
+	missionPanel_.Initialize(SpriteCommon::GetInstance(), dxCommon_,
+		"resources/texture/instructions/mission.png");
+	missionPanel_.SetAnchorPoint({ 0.5f, 0.5f });
+	const Vector2 screenSize{
+		static_cast<float>(WindowsAPI::GetClientWidth()),
+		static_cast<float>(WindowsAPI::GetClientHeight())
+	};
+	missionPanel_.SetAutoAdjustTextureSize(false);
+	missionPanel_.SetTextureSize({ 1280.0f, 720.0f });
+	missionPanel_.SetSize(screenSize);
+	missionPanel_.SetPosition({ screenSize.x * 0.5f, screenSize.y * 0.5f });
+	missionPanel_.Update();
+	missionAnimation_.Initialize(dxCommon_);
+	missionAnimation_.SetPose({ screenSize.x * 0.5f, screenSize.y * 0.5f },
+		(std::min)(screenSize.x / 1280.0f, screenSize.y / 720.0f) * 0.76f, 0.0f);
 #ifdef USE_IMGUI
 	for (const char* sound : kPreviewSounds) {
 		audio->LoadSound(sound);
@@ -99,6 +116,25 @@ void GameScene::Finalize() {
 
 void GameScene::Update() {
 	const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
+	auto* input = Input::GetInstance();
+	if (showingMission_) {
+		if (!input || (sceneManager_ && sceneManager_->IsTransitioning()) || !input->TriggerKey(DIK_SPACE)) {
+			missionAnimation_.Advance(deltaTime);
+			const auto& size = missionPanel_.GetSize();
+			missionAnimation_.SetPose(missionPanel_.GetPosition(),
+				(std::min)(size.x / 1280.0f, size.y / 720.0f) * 0.76f, 0.0f);
+			return;
+		}
+
+		showingMission_ = false;
+		waitForStartKeyRelease_ = true;
+		ParticleEffects::GetInstance()->Play("player_aura", player_->GetPos());
+		AudioManager::GetInstance()->PlaySound(kGameBgm, 1.0f, true);
+	}
+	// 閉じる操作の押しっぱなしを射撃に引き継がない。
+	if (waitForStartKeyRelease_ && input && !input->PushKey(DIK_SPACE)) {
+		waitForStartKeyRelease_ = false;
+	}
 
 #ifdef USE_IMGUI
 	// 描画用行列を作る前に、追従設定とデバッグカメラ切り替えを反映する
@@ -115,7 +151,7 @@ void GameScene::Update() {
 	/// ──────────────── 3Dオブジェクト更新 ───────────────
 	// Player内で移動→追従カメラ行列→オブジェクト行列の順に更新する
 	if (player_) {
-		player_->Update(stage_.get());
+		player_->Update(stage_.get(), !waitForStartKeyRelease_);
 		// 移動後の位置を渡し、次に生まれる粒子をPlayerの位置から発生させる。
 		TKM::ParticleEffects::GetInstance()->SetPosition("player_aura", player_->GetPos());
 	}
@@ -220,6 +256,8 @@ void GameScene::Draw() {
 }
 
 void GameScene::Draw3D() {
+	if (showingMission_) { return; }
+
 	/// ──────────────── 3Dオブジェクト描画 ───────────────
 	Object3dCommon::GetInstance()->DrawSetCommon();
 
@@ -256,10 +294,18 @@ void GameScene::Draw3D() {
 }
 
 void GameScene::DrawSprite() {
+	if (showingMission_) {
+		SpriteCommon::GetInstance()->DrawSetCommon();
+		missionPanel_.Draw();
+		missionAnimation_.Draw();
+		return;
+	}
 	gameUi_.DrawFront();
 }
 
 void GameScene::DrawBack() {
+	if (showingMission_) { return; }
+
 	// 背景スプライトのさらに奥に描画する。
 	skybox_.Draw();
 	gameUi_.DrawBack();

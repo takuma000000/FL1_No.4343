@@ -271,6 +271,13 @@ namespace TKM {
 		/// </summary>
 		void SetUseObjectColor(bool use) { useObjectColor_ = use; }
 
+		/// <summary>Object3d側のマテリアルでライティングを使うか設定します。</summary>
+		void SetObjectLightingEnabled(bool enabled) {
+			if (materialData_) {
+				materialData_->enableLighting_ = enabled;
+			}
+		}
+
 	private:
 		//=============================================================
 		// 共通参照

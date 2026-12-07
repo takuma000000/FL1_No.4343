@@ -84,6 +84,9 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 		auto road = std::make_unique<TKM::Object3d>();
 		road->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
 		road->SetModel(setting.modelPath);
+		// 組織の陰影はテクスチャで表現し、強い照明による黒つぶれを避ける。
+		road->SetUseObjectColor(true);
+		road->SetObjectLightingEnabled(false);
 		roadObjects_.push_back(std::move(road));
 	}
 

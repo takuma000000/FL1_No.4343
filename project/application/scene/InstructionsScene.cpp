@@ -56,33 +56,42 @@ namespace {
 
 InstructionsScene::InstructionsScene(TKM::DirectXCommon* dxCommon) : dxCommon_(dxCommon) {}
 
-void InstructionsScene::Initialize() {
-	auto* spriteCommon = TKM::SpriteCommon::GetInstance();
-	const auto initialize = [this, spriteCommon](TKM::Sprite& sprite, const char* texture) {
+void InstructionAnimation::Initialize(TKM::DirectXCommon* dxCommon) {
+	const auto initialize = [dxCommon](TKM::Sprite& sprite, const char* texture) {
 		sprite.SetEditorEnabled(false);
-		sprite.Initialize(spriteCommon, dxCommon_, texture);
+		sprite.Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, texture);
 		sprite.SetAnchorPoint({ 0.5f, 0.5f });
 		sprite.SetAutoAdjustTextureSize(false);
-		// 表示サイズはアニメーションで変えるが、切り出しは毎回画像全体を使う。
 		const auto& metadata = TKM::TextureManager::GetInstance()->GetMetadata(texture);
 		sprite.SetTextureSize({ static_cast<float>(metadata.width), static_cast<float>(metadata.height) });
 	};
 
-	initialize(panel_, "./resources/texture/instructions/panel.png");
-	panel_.SetTextureLeftTop(kFrameOrigin);
-	panel_.SetTextureSize(kFrameSize);
 	initialize(player_, "./resources/texture/instructions/player.png");
 	initialize(virus_, "./resources/texture/instructions/virus.png");
 	initialize(shot_, "./resources/texture/instructions/shot.png");
 	initialize(impact_, "./resources/texture/instructions/impact.png");
+	time_ = 0.0f;
+}
+
+void InstructionAnimation::Advance(float deltaTime) {
+	if (std::isfinite(deltaTime) && deltaTime > 0.0f) {
+		time_ = std::fmod(time_ + deltaTime, kLoopSeconds);
+	}
+}
+
+void InstructionsScene::Initialize() {
+	panel_.SetEditorEnabled(false);
+	panel_.Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_, "./resources/texture/instructions/panel.png");
+	panel_.SetAnchorPoint({ 0.5f, 0.5f });
+	panel_.SetAutoAdjustTextureSize(false);
+	panel_.SetTextureLeftTop(kFrameOrigin);
+	panel_.SetTextureSize(kFrameSize);
+	animation_.Initialize(dxCommon_);
 	UpdateSprites(false);
 }
 
 void InstructionsScene::Update() {
-	const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
-	if (std::isfinite(deltaTime) && deltaTime > 0.0f) {
-		time_ = std::fmod(time_ + deltaTime, kLoopSeconds);
-	}
+	animation_.Advance(TKM::DeltaTimeManager::GetInstance()->GetDeltaTime());
 	ImGuiLayout();
 	UpdateSprites(true);
 }
@@ -164,9 +173,10 @@ void InstructionsScene::UpdateSprites(bool allowMouseEditing) {
 	panel_.Update();
 	if (allowMouseEditing && panelSelected_) { panelGizmo_.Draw(panel_); }
 
-	const auto center = panel_.GetPosition();
-	const float scale = fit * panelScale_;
-	const float rotation = panelRotation_;
+	animation_.SetPose(panel_.GetPosition(), fit * panelScale_, panelRotation_);
+}
+
+void InstructionAnimation::SetPose(Vector2 center, float scale, float rotation) {
 	// 枠を基準に、アニメーションの位置・大きさ・角度をまとめて変換する。
 	const auto setPose = [center, scale, rotation](TKM::Sprite& sprite, Vector2 position, Vector2 size,
 		float opacity = 1.0f, float localRotation = 0.0f) {
@@ -209,6 +219,10 @@ void InstructionsScene::UpdateSprites(bool allowMouseEditing) {
 void InstructionsScene::DrawSprite() {
 	TKM::SpriteCommon::GetInstance()->DrawSetCommon();
 	panel_.Draw();
+	animation_.Draw();
+}
+
+void InstructionAnimation::Draw() {
 	player_.Draw();
 	if (time_ < kImpactTime || time_ >= kRespawnTime) { virus_.Draw(); }
 	if (time_ >= kShotTime && time_ < kImpactTime) { shot_.Draw(); }

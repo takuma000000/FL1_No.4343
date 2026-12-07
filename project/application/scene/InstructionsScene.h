@@ -3,6 +3,22 @@
 #include "Sprite.h"
 #include "SpriteGizmo.h"
 
+// プレイヤーがウイルスを倒すループ。説明シーンとミッション表示で共用する。
+class InstructionAnimation {
+public:
+	void Initialize(TKM::DirectXCommon* dxCommon);
+	void Advance(float deltaTime);
+	void SetPose(Vector2 center, float scale, float rotation);
+	void Draw();
+
+private:
+	TKM::Sprite player_;
+	TKM::Sprite virus_;
+	TKM::Sprite shot_;
+	TKM::Sprite impact_;
+	float time_ = 0.0f;
+};
+
 //=============================================================
 // InstructionsSceneクラス
 // ゲームの操作説明を表示するためのシーン。
@@ -29,14 +45,10 @@ private:
 
 	TKM::DirectXCommon* dxCommon_;
 	TKM::Sprite panel_;
-	TKM::Sprite player_;
-	TKM::Sprite virus_;
-	TKM::Sprite shot_;
-	TKM::Sprite impact_;
+	InstructionAnimation animation_;
 	Vector2 panelOffset_{};
 	float panelScale_ = 1.0f;
 	float panelRotation_ = 0.0f;
 	TKM::SpriteGizmo panelGizmo_;
 	bool panelSelected_ = false;
-	float time_ = 0.0f;
 };
