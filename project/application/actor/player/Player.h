@@ -85,6 +85,14 @@ public:
 	// ダメージを受ける処理（無敵時間中は無効）
 	void Damage(int amount = 1);
 
+	// ──────────────── 移動ゲージ関連 ────────────────
+	// 移動ゲージの割合を取得（0.0f ～ 1.0f：UI表示用）
+	float GetMoveGaugeRatio() const {
+		return (kMaxMoveGauge > 0.0f) ? (moveGauge_ / kMaxMoveGauge) : 0.0f;
+	}
+	float GetMoveGauge() const { return moveGauge_; }
+	float GetMaxMoveGauge() const { return kMaxMoveGauge; }
+
 private:
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
@@ -116,10 +124,10 @@ private:
 	int invincibleTimer_ = 0;    // ダメージ後の無敵フレーム残り時間
 	static constexpr int kMaxInvincibleTime = 60; // 被弾後の無敵時間（60フレーム = 約1秒）
 
-	// 10秒経過後の継続ダメージ用タイマー
-	float totalElapsedTime_ = 0.0f;                 // ゲーム開始からの累計経過時間（秒）
-	float damageIntervalTimer_ = 0.0f;              // ダメージ間隔カウント用タイマー（秒）
-	static constexpr float kSafeDuration = 10.0f;   // 安全時間（10秒）
-	static constexpr float kDamageInterval = 3.0f;  // 10秒経過後のダメージ間隔（3秒）
+	// 移動ゲージ（満タンで即死）
+	float moveGauge_ = 0.0f;                         // 現在のゲージ量
+	static constexpr float kMaxMoveGauge = 10.0f;    // ゲージ最大値（10.0で満タン）
+	static constexpr float kGaugeChargeRate = 1.0f;  // 移動中の増加スピード（1秒あたり +1.0）
+	static constexpr float kGaugeDecayRate = 0.5f;   // 停止中の減少スピード（1秒あたり -0.5）
 
 };

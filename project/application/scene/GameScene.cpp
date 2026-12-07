@@ -411,7 +411,6 @@ void GameScene::ImGuiDebug() {
     if (player_) {
         player_->ImGuiFollowCamera();
 
-        // ──────────────── プレイヤー編集・HP確認 ───────────────
         ImGui::Begin("Player");
         player_->ImGuiDebug();
         ImGui::End();
