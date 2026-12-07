@@ -1,2 +1,5 @@
 MAP,BranchA.csv,BranchB.csv,-25,0,25,25,0,25
 plane.obj,0,0,0,6,1,6
+3rdEnemy/3rdEnemy.obj,-8,0,8,1,1,1
+2ndEnemy/2ndEnemy.obj,0,0,14,1,1,1
+1stEnemy/1stEnemy.obj,8,0,8,1,1,1
