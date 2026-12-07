@@ -18,6 +18,9 @@ public:
 	void DrawSprite() override;
 
 private:
+	/// <summary>説明パネル全体の位置と拡大率を調整します。</summary>
+	void ImGuiLayout();
+
 	void UpdateSprites();
 
 	TKM::DirectXCommon* dxCommon_;
@@ -26,5 +29,7 @@ private:
 	TKM::Sprite virus_;
 	TKM::Sprite shot_;
 	TKM::Sprite impact_;
+	Vector2 panelOffset_{};
+	float panelScale_ = 1.0f;
 	float time_ = 0.0f;
 };
