@@ -3,6 +3,7 @@
 
 #include "DeltaTimeManager.h"
 #include "SpriteCommon.h"
+#include "TextureManager.h"
 #include "WindowsAPI.h"
 #include <algorithm>
 #include <cmath>
@@ -14,6 +15,12 @@ namespace {
 	constexpr float kBurstSeconds = 0.54f;
 	constexpr float kRespawnTime = 2.43f;
 	constexpr float kRespawnSeconds = 0.32f;
+	constexpr float kTau = 6.2831853f;
+
+	Vector2 VirusPosition(float time) {
+		const float phase = time / kLoopSeconds * kTau;
+		return { 900.0f + 34.0f * std::sin(phase), 372.0f + 25.0f * std::sin(phase * 2.0f) };
+	}
 
 	// 1280×720のパネル座標を画面に収め、画像の縦横比を保つ。
 	void SetPose(TKM::Sprite& sprite, Vector2 position, Vector2 size, float opacity = 1.0f) {
@@ -39,6 +46,9 @@ void InstructionsScene::Initialize() {
 		sprite.Initialize(spriteCommon, dxCommon_, texture);
 		sprite.SetAnchorPoint({ 0.5f, 0.5f });
 		sprite.SetAutoAdjustTextureSize(false);
+		// 表示サイズはアニメーションで変えるが、切り出しは毎回画像全体を使う。
+		const auto& metadata = TKM::TextureManager::GetInstance()->GetMetadata(texture);
+		sprite.SetTextureSize({ static_cast<float>(metadata.width), static_cast<float>(metadata.height) });
 	};
 
 	initialize(panel_, "./resources/texture/instructions/panel.png");
@@ -64,23 +74,27 @@ void InstructionsScene::UpdateSprites() {
 	const float sinceShot = time_ - kShotTime;
 	const float recoil = sinceShot >= 0.0f && sinceShot < 0.26f
 		? std::sin(sinceShot / 0.26f * 3.14159265f) * 17.0f : 0.0f;
-	const float bob = std::sin(time_ / kLoopSeconds * 6.2831853f) * 6.0f;
+	const float phase = time_ / kLoopSeconds * kTau;
+	const float bob = std::sin(phase) * 6.0f;
 	SetPose(player_, { 373.0f - recoil, 376.0f + bob }, { 177.0f, 177.0f });
 
+	const Vector2 hit = VirusPosition(kImpactTime);
 	if (time_ < kImpactTime || time_ >= kRespawnTime) {
 		const float respawn = time_ < kImpactTime ? 1.0f
 			: std::clamp((time_ - kRespawnTime) / kRespawnSeconds, 0.0f, 1.0f);
 		const float size = std::lerp(142.0f, 182.0f, respawn);
-		SetPose(virus_, { 900.0f, 376.0f - bob }, { size, size }, respawn);
+		virus_.SetRotation(std::sin(phase * 2.0f) * 0.18f);
+		SetPose(virus_, VirusPosition(time_), { size, size }, respawn);
 	}
 	if (time_ >= kShotTime && time_ < kImpactTime) {
 		const float progress = (time_ - kShotTime) / (kImpactTime - kShotTime);
-		SetPose(shot_, { std::lerp(475.0f, 900.0f, progress), 375.0f }, { 122.0f, 39.0f });
+		shot_.SetRotation(std::atan2(hit.y - 375.0f, hit.x - 475.0f));
+		SetPose(shot_, { std::lerp(475.0f, hit.x, progress), std::lerp(375.0f, hit.y, progress) }, { 122.0f, 39.0f });
 	}
 	if (time_ >= kImpactTime && time_ < kImpactTime + kBurstSeconds) {
 		const float progress = (time_ - kImpactTime) / kBurstSeconds;
 		const float size = std::lerp(105.0f, 236.0f, progress);
-		SetPose(impact_, { 900.0f, 376.0f }, { size, size }, 1.0f - progress);
+		SetPose(impact_, hit, { size, size }, 1.0f - progress);
 	}
 }
 
