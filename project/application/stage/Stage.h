@@ -41,6 +41,14 @@ public:
 	/// 道路全体が奥のクリップ面に収まる描画距離を取得する。
 	/// </summary>
 	float GetRequiredFarClip(const TKM::Camera& camera) const;
+	/// <summary>
+	/// 山の壁に当たる移動を制限し、接線方向の移動は残す。
+	/// </summary>
+	Vector3 ResolvePlayerMovement(const Vector3& start, const Vector3& target, const Vector3& playerSize) const;
+
+#ifdef _DEBUG
+	void AddCollisionDebugLines() const;
+#endif
 
 #ifdef USE_IMGUI
 	void ImGuiDebug();

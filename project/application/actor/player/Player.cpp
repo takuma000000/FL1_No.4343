@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "../../stage/Stage.h"
 #include "Input.h"
 #include "DeltaTimeManager.h"
 
@@ -97,7 +98,7 @@ void Player::Damage(int amount) {
 	invincibleTimer_ = kMaxInvincibleTime;
 }
 
-void Player::Update() {
+void Player::Update(const Stage* stage) {
 
 	if (hp_ > 0) {
 
@@ -128,6 +129,10 @@ void Player::Update() {
 			// 上下矢印キーで Z軸（前後）移動
 			if (input->PushKey(DIK_UP)) { pos_.z += moveSpeed_; }
 			if (input->PushKey(DIK_DOWN)) { pos_.z -= moveSpeed_; }
+
+			if (stage && object_ && (pos_.x != prevPos.x || pos_.z != prevPos.z)) {
+				pos_ = stage->ResolvePlayerMovement(prevPos, pos_, object_->GetWorldBoundsSize());
+			}
 
 			// スペースキーで弾発射
 			if (shotCooldown_ > 0) {

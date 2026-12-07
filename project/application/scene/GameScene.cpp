@@ -122,7 +122,7 @@ void GameScene::Update() {
 	/// ──────────────── 3Dオブジェクト更新 ───────────────
 	// Player内で移動→追従カメラ行列→オブジェクト行列の順に更新する
 	if (player_) {
-		player_->Update();
+		player_->Update(stage_.get());
 		// 移動後の位置を渡し、次に生まれる粒子をPlayerの位置から発生させる。
 		TKM::ParticleEffects::GetInstance()->SetPosition("player_aura", player_->GetPos());
 	}
@@ -212,6 +212,9 @@ void GameScene::Draw3D() {
 
 	if (stage_) {
 		stage_->Draw(dxCommon_);
+#ifdef _DEBUG
+		stage_->AddCollisionDebugLines();
+#endif
 	}
 
 	// 現在マップと左右の次マップを描画
