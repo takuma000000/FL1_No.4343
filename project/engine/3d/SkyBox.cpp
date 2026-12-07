@@ -1,5 +1,6 @@
 #include "SkyBox.h"
 #include <cmath>
+#include <algorithm>
 #include <d3dx12.h>
 #include <dxcapi.h> // DXC関連
 
@@ -193,14 +194,24 @@ namespace TKM {
 		cmdList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 		cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		// カメラの回転だけを反映し、移動しても遠景がずれないようにする。
+		// 回転はビュー行列から反映し、移動は下で視差として適用する。
 		Matrix4x4 view = camera_->GetViewMatrix();
 		view.m[3][0] = 0.0f;
 		view.m[3][1] = 0.0f;
 		view.m[3][2] = 0.0f;
 
 		Matrix4x4 proj = camera_->GetProjectionMatrix(); // プロジェクション行列
-		Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, { 0.0f, 0.0f, 0.0f }); // ワールド行列
+		Vector3 offset{};
+		if (cameraParallax_) {
+			const auto& cameraWorld = camera_->GetWorldMatrix();
+			const Vector3 position{ cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+			// 視差を滑らかに抑え、どの位置からも箱の内側を描画できるようにする。
+			const float limit = 0.8f * (std::min)({ scale_.x, scale_.y, scale_.z });
+			if (limit > 0.0f) {
+				offset = position * (-limit / std::sqrt(limit * limit + position.lengthSquared()));
+			}
+		}
+		const Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, offset);
 
 		mappedData_->viewProjection_ = MyMath::Multiply(view, proj); // VP行列計算
 		mappedData_->world_ = world; // ワールド行列セット
@@ -227,7 +238,7 @@ namespace TKM {
 #ifdef USE_IMGUI
 		if (ImGui::Begin("スカイボックス")) {
 			ImGui::DragFloat3("大きさ (X / Y / Z)", &scale_.x, 1.0f, 10.0f, 1000.0f, "%.0f", ImGuiSliderFlags_AlwaysClamp);
-			ImGui::SetItemTooltip("軸ごとの比率を変えると遠景が伸び縮みします。");
+			ImGui::SetItemTooltip("軸ごとの箱の大きさを調整します。GAMEでは大きくすると視差が小さくなります。");
 			const float speedLimit = animateFlow_ ? 60.0f : 5.0f;
 			ImGui::SliderFloat("流れる速さ", &flowSpeed_, -speedLimit, speedLimit, "%.1f 度/秒");
 			if (ImGui::Button("初期値に戻す")) {

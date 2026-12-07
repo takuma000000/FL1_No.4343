@@ -56,6 +56,9 @@ namespace TKM {
 		/// </summary>
 		void SetCamera(TKM::Camera* camera) { camera_ = camera; }
 
+		/// <summary>カメラの移動に応じた遠景の視差を有効にします。</summary>
+		void SetCameraParallax(bool enabled) { cameraParallax_ = enabled; }
+
 		/// <summary>
 		/// 回転を設定します。
 		/// </summary>
@@ -158,6 +161,7 @@ namespace TKM {
 		// パラメータ
 		//=============================================================
 
+		bool cameraParallax_ = false; // カメラの移動による視差
 		bool animateFlow_ = false; // キューブマップのアルファを血流マスクに使う
 		float flowSpeed_ = kDefaultFlowSpeed; // 流れの角速度（度/秒）
 
