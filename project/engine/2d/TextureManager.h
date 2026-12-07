@@ -43,6 +43,11 @@ namespace TKM {
 		void LoadTexture(const std::string& filePath);
 		bool TryLoadTexture(const std::string& filePath);
 
+		/// <summary>
+		/// 読み込み済みのテクスチャを返します。未読み込みの場合はnullptrを返します。
+		/// </summary>
+		ID3D12Resource* FindTextureResource(const std::string& filePath) const;
+
 		//テクスチャ1枚分のデータ
 		struct TextureData {
 			DirectX::TexMetadata metadata_; // テクスチャのメタデータ

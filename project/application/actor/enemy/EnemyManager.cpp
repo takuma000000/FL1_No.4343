@@ -189,11 +189,6 @@ void EnemyManager::Clear() {
 
 #ifdef USE_IMGUI
 void EnemyManager::ImGuiDebug() {
-    if (!ImGui::Begin("Enemy管理")) {
-        ImGui::End();
-        return;
-    }
-
     ImGui::Text("管理中の敵: %zu", enemies_.size());
     ImGui::Checkbox("敵の更新を一時停止", &debugPauseUpdate_);
     ImGui::Checkbox(
@@ -312,7 +307,6 @@ void EnemyManager::ImGuiDebug() {
         ImGui::PopID();
     }
 
-    ImGui::End();
 }
 
 void EnemyManager::AddCollisionDebugLines() const {

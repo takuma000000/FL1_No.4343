@@ -126,6 +126,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="engine\effect\particle\ParticleEffects.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEditor.cpp" />
     <ClCompile Include="application\scene\ParticleEditorScene.cpp" />
+    <ClCompile Include="application\scene\PostEffectEditorScene.cpp" />
     <ClCompile Include="application\scene\UiEditorScene.cpp" />
     <ClCompile Include="engine\3d\collision\CollisionManager.cpp" />
     <ClCompile Include="engine\3d\collision\AABBCollider.cpp" />
@@ -181,6 +182,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="application\scene\GameScene.cpp" />
     <ClCompile Include="application\scene\GameClearScene.cpp" />
     <ClCompile Include="application\scene\GameOverScene.cpp" />
+    <ClCompile Include="application\scene\InstructionsScene.cpp" />
     <ClCompile Include="engine\effect\line\LineRenderer.cpp" />
     <ClCompile Include="engine\effect\post\FogEffect.cpp" />
     <ClCompile Include="engine\effect\post\LaserBeam3D.cpp" />
@@ -235,6 +237,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\effect\particle\ParticleEffects.h" />
     <ClInclude Include="engine\effect\particle\ParticleEditor.h" />
     <ClInclude Include="application\scene\ParticleEditorScene.h" />
+    <ClInclude Include="application\scene\PostEffectEditorScene.h" />
     <ClInclude Include="application\scene\UiEditorScene.h" />
     <ClInclude Include="engine\3d\collision\CollisionManager.h" />
     <ClInclude Include="engine\3d\collision\AABBCollider.h" />
@@ -304,6 +307,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\3d\SkyBox.h" />
     <ClInclude Include="engine\base\SystemIncludes.h" />
     <ClInclude Include="application\scene\GameOverScene.h" />
+    <ClInclude Include="application\scene\InstructionsScene.h" />
     <ClInclude Include="engine\func\math\Vector2.h" />
     <ClInclude Include="engine\effect\line\LineRenderer.h" />
     <ClInclude Include="engine\effect\post\FogEffect.h" />

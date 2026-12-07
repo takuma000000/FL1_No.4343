@@ -161,12 +161,7 @@ namespace TKM {
 		if (v < 0.0f) { v = 0.0f; }
 		if (v > 1.0f) { v = 1.0f; }
 
-		// 個別音量にゲーム全体音量を掛ける
-		float finalVolume = v * gameVolume_;
-
-		// 最終音量も0.0f～1.0fに収める
-		if (finalVolume < 0.0f) { finalVolume = 0.0f; }
-		if (finalVolume > 1.0f) { finalVolume = 1.0f; }
+		const float finalVolume = v * GetSoundVolume(key) * gameVolume_;
 
 		// XAudio2のSourceVoiceへ音量を反映する
 		hr = sourceVoice->SetVolume(finalVolume);
@@ -240,14 +235,7 @@ namespace TKM {
 		// 再生中のすべての音声へ新しい全体音量を反映する
 		for (auto& pv : playingVoices_) {
 			if (pv.voice_) {
-				// 個別音量を保ったまま、ゲーム全体音量だけを掛け直す
-				float finalVolume = pv.baseVolume_ * gameVolume_;
-
-				// 最終音量を0.0f～1.0fに収める
-				if (finalVolume < 0.0f) { finalVolume = 0.0f; }
-				if (finalVolume > 1.0f) { finalVolume = 1.0f; }
-
-				pv.voice_->SetVolume(finalVolume);
+				pv.voice_->SetVolume(pv.baseVolume_ * GetSoundVolume(pv.key_) * gameVolume_);
 			}
 		}
 	}
@@ -255,6 +243,21 @@ namespace TKM {
 	float AudioManager::GetGameVolume() const {
 		// 現在のゲーム全体音量を返す
 		return gameVolume_;
+	}
+
+	void AudioManager::SetSoundVolume(const std::string& key, float volume) {
+		const float gain = std::clamp(volume, 0.0f, 1.0f);
+		soundVolumes_.insert_or_assign(key, gain);
+		for (const auto& playing : playingVoices_) {
+			if (playing.voice_ && playing.key_ == key) {
+				playing.voice_->SetVolume(playing.baseVolume_ * gain * gameVolume_);
+			}
+		}
+	}
+
+	float AudioManager::GetSoundVolume(const std::string& key) const {
+		const auto volume = soundVolumes_.find(key);
+		return volume == soundVolumes_.end() ? 1.0f : volume->second;
 	}
 
 	//============================
