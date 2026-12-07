@@ -53,10 +53,6 @@ void GameScene::Initialize() {
 	auto* effects = TKM::ParticleEffects::GetInstance();
 	effects->Play("player_aura", player_->GetPos());
 
-	/// ──────────────── ライトの初期化 ───────────────
-	directionalLight_ = std::make_unique<DirectionalLight>();
-	directionalLight_->Initialize({ 1.0f, 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f }, 1.0f);
-
 	// GAMEに入ったときにBGMを開始し、シーン終了時のAudioManager::Finalizeで停止する。
 	auto* audio = AudioManager::GetInstance();
 	audio->PlaySound(kGameBgm, 1.0f, true);
@@ -136,11 +132,6 @@ void GameScene::Update() {
 		if (hadEnemy && enemyManager_->GetEnemies().empty()) {
 			collisionSettings_.UnregisterEnemy();
 		}
-	}
-
-	/// ──────────────── ライト更新 ───────────────
-	if (directionalLight_) {
-		directionalLight_->Update();
 	}
 
 	/// ──────────────── パーティクル更新 ───────────────
