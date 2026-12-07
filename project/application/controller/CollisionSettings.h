@@ -1,6 +1,5 @@
 #pragma once
 #include "CollisionCategory.h"
-#include "Object3d.h"
 #include "Player.h"
 
 class Enemy;
@@ -15,10 +14,8 @@ public:
 	/// <summary>
 	/// ゲーム内オブジェクトのコライダーを登録します。
 	/// </summary>
-	/// <param name="plane">テスト用Plane</param>
 	/// <param name="player">Player</param>
 	void Initialize(
-		TKM::Object3d* plane,
 		Player* player,
 		const Enemy* enemy
 	);
@@ -35,7 +32,6 @@ private:
 	/// ゲーム内で使用するコライダーをまとめて登録します。
 	/// </summary>
 	void RegisterColliders(
-		TKM::Object3d* plane,
 		Player* player,
 		const Enemy* enemy
 	);

@@ -16,7 +16,8 @@ namespace TKM {
 
 	bool ObjectEditor::RegisterObject(
 		const std::string& name,
-		ImGuiCallback callback
+		ImGuiCallback callback,
+		bool canSave
 	) {
 		if (name.empty() || !callback) {
 			return false;
@@ -38,7 +39,8 @@ namespace TKM {
 		entries_.push_back(
 			Entry{
 				name,
-				std::move(callback)
+				std::move(callback),
+				canSave
 			}
 		);
 
@@ -123,7 +125,8 @@ namespace TKM {
 		// ──────────────── 選択対象だけを保存・復元 ───────────────
 		if (objectSave_
 			&& selectedIndex_ > 0
-			&& selectedIndex_ <= static_cast<int>(entries_.size())) {
+			&& selectedIndex_ <= static_cast<int>(entries_.size())
+			&& entries_[selectedIndex_ - 1].canSave_) {
 			const std::string& selectedName =
 				entries_[selectedIndex_ - 1].name_;
 

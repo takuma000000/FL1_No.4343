@@ -25,7 +25,7 @@ namespace TKM {
 		/// <summary>
 		/// スカイボックスを初期化します。
 		/// </summary>
-		void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath);
+		void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow = false);
 
 		/// <summary>
 		/// スカイボックスを描画します。
@@ -33,9 +33,9 @@ namespace TKM {
 		void Draw();
 
 		/// <summary>
-		/// 回転を更新します。
+		/// 経過秒数に応じて背景の流れを更新します。
 		/// </summary>
-		void UpdateRotation();
+		void UpdateRotation(float deltaTime);
 
 		/// <summary>
 		/// ImGui調整項目を更新します。
@@ -55,6 +55,9 @@ namespace TKM {
 		/// カメラを設定します。
 		/// </summary>
 		void SetCamera(TKM::Camera* camera) { camera_ = camera; }
+
+		/// <summary>カメラの移動に応じた遠景の視差を有効にします。</summary>
+		void SetCameraParallax(bool enabled) { cameraParallax_ = enabled; }
 
 		/// <summary>
 		/// 回転を設定します。
@@ -88,9 +91,9 @@ namespace TKM {
 		// マテリアル
 		struct Material {
 			Vector4 color_;
-			uint32_t enableLighting_;
-			Matrix4x4 uvTransform_;
-			float shininess_;
+			float flowPhase_;
+			float flowEnabled_;
+			float padding_[2];
 		};
 
 		// カメラ情報
@@ -138,9 +141,11 @@ namespace TKM {
 		// Transform
 		//=============================================================
 
-		Vector3 scale_ = { 1000.0f, 1000.0f, 1000.0f };      // スケール
+		static constexpr Vector3 kDefaultScale = { 1000.0f, 1000.0f, 1000.0f };
+		static constexpr float kDefaultBloodFlowSpeed = 15.0f;
+		static constexpr float kDefaultFlowSpeed = 1.0f; // 度/秒
+		Vector3 scale_ = kDefaultScale;
 		Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };            // 回転
-		Vector3 translation_ = { 0.0f, 0.0f, 0.0f };         // 位置
 
 		//=============================================================
 		// カメラ・テクスチャ
@@ -156,7 +161,9 @@ namespace TKM {
 		// パラメータ
 		//=============================================================
 
-		float rotationSpeedX_ = 0.002f; // X回転速度
+		bool cameraParallax_ = false; // カメラの移動による視差
+		bool animateFlow_ = false; // キューブマップのアルファを血流マスクに使う
+		float flowSpeed_ = kDefaultFlowSpeed; // 流れの角速度（度/秒）
 
 		//=============================================================
 		// 内部生成処理

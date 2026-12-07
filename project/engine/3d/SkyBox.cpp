@@ -1,4 +1,6 @@
-#include "Skybox.h"
+#include "SkyBox.h"
+#include <cmath>
+#include <algorithm>
 #include <d3dx12.h>
 #include <dxcapi.h> // DXC関連
 
@@ -7,8 +9,10 @@
 #endif
 
 namespace TKM {
-	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath) {
+	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow) {
 		dxCommon_ = dxCommon;
+		animateFlow_ = animateFlow;
+		flowSpeed_ = animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed;
 
 		TextureManager::GetInstance()->LoadTexture(texturePath); // テクスチャ読み込み
 		srvHandleGPU_ = TextureManager::GetInstance()->GetSrvHandleGPU(texturePath); // SRVハンドル取得
@@ -20,12 +24,7 @@ namespace TKM {
 		materialBuffer_ = dxCommon_->CreateBufferResource(sizeof(Material));
 		materialBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedMaterial_));
 
-		*mappedMaterial_ = { // マテリアル初期値設定
-			{1.0f, 1.0f, 1.0f, 1.0f}, // color
-			1, // enableLighting
-			MyMath::MakeIdentity4x4(), // uvTransform
-			1.0f // shininess
-		};
+		*mappedMaterial_ = { { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, animateFlow_ ? 1.0f : 0.0f, {} };
 
 		CreateVertexBuffer(); // 頂点バッファ生成
 		CreateRootSignature(); // RootSignature生成
@@ -115,6 +114,9 @@ namespace TKM {
 		samplerDesc.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDesc.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDesc.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDesc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+		samplerDesc.MaxAnisotropy = 1;
+		samplerDesc.MaxLOD = D3D12_FLOAT32_MAX;
 		samplerDesc.ShaderRegister = 0;
 		samplerDesc.RegisterSpace = 0;
 		samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -185,8 +187,6 @@ namespace TKM {
 	void Skybox::Draw() {
 		if (!camera_) return;
 
-		translation_ = camera_->GetTranslate(); // カメラ位置＝スカイボックスの位置
-
 		// コマンドリスト取得
 		ID3D12GraphicsCommandList* cmdList = dxCommon_->GetCommandList();
 		cmdList->SetPipelineState(pipelineState_.Get());
@@ -194,14 +194,24 @@ namespace TKM {
 		cmdList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 		cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		// ViewMatrixの位置成分を無効化（スカイボックスが固定されるように）
+		// 回転はビュー行列から反映し、移動は下で視差として適用する。
 		Matrix4x4 view = camera_->GetViewMatrix();
 		view.m[3][0] = 0.0f;
 		view.m[3][1] = 0.0f;
 		view.m[3][2] = 0.0f;
 
 		Matrix4x4 proj = camera_->GetProjectionMatrix(); // プロジェクション行列
-		Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, translation_); // ワールド行列
+		Vector3 offset{};
+		if (cameraParallax_) {
+			const auto& cameraWorld = camera_->GetWorldMatrix();
+			const Vector3 position{ cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+			// 視差を滑らかに抑え、どの位置からも箱の内側を描画できるようにする。
+			const float limit = 0.8f * (std::min)({ scale_.x, scale_.y, scale_.z });
+			if (limit > 0.0f) {
+				offset = position * (-limit / std::sqrt(limit * limit + position.lengthSquared()));
+			}
+		}
+		const Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, offset);
 
 		mappedData_->viewProjection_ = MyMath::Multiply(view, proj); // VP行列計算
 		mappedData_->world_ = world; // ワールド行列セット
@@ -217,22 +227,27 @@ namespace TKM {
 		cmdList->DrawInstanced(vertexCount_, 1, 0, 0); // 描画
 	}
 
-	void Skybox::UpdateRotation() {
-		constexpr float kTwoPi = 6.2831853f;
-
-		rotation_.x -= rotationSpeedX_;
-		if (rotation_.x > kTwoPi) rotation_.x -= kTwoPi;
-		if (rotation_.x < 0.0f)   rotation_.x += kTwoPi;
+	void Skybox::UpdateRotation(float deltaTime) {
+		constexpr float kPi = 3.14159265f;
+		// 血流付きの場合は血管を固定し、光の位相だけを時間で進める。
+		float& angle = animateFlow_ ? mappedMaterial_->flowPhase_ : rotation_.y;
+		angle = std::fmod(angle + flowSpeed_ * (kPi / 180.0f) * deltaTime, 2.0f * kPi);
 	}
 
 	void Skybox::ImGuiUpdate() {
 #ifdef USE_IMGUI
-		ImGui::Begin("スカイボックス");
-		ImGui::DragFloat3("スケール", &scale_.x, 0.1f, 0.0f, 100.0f);
-		ImGui::Separator();
-		ImGui::DragFloat("回転速度 X軸", &rotationSpeedX_, 0.0001f, -0.02f, 0.02f);
-		ImGui::Separator();
-		ImGui::Text("上下の傾き: %.3f rad", rotation_.x);
+		if (ImGui::Begin("スカイボックス")) {
+			ImGui::DragFloat3("大きさ (X / Y / Z)", &scale_.x, 1.0f, 10.0f, 1000.0f, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SetItemTooltip("軸ごとの箱の大きさを調整します。GAMEでは大きくすると視差が小さくなります。");
+			const float speedLimit = animateFlow_ ? 60.0f : 5.0f;
+			ImGui::SliderFloat("流れる速さ", &flowSpeed_, -speedLimit, speedLimit, "%.1f 度/秒");
+			if (ImGui::Button("初期値に戻す")) {
+				scale_ = kDefaultScale;
+				rotation_ = {};
+				mappedMaterial_->flowPhase_ = 0.0f;
+				flowSpeed_ = animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed;
+			}
+		}
 		ImGui::End();
 #endif
 	}

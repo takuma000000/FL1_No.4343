@@ -89,7 +89,7 @@ public:
 
 #ifdef USE_IMGUI
     /// <summary>
-    /// 実行中の敵を確認・操作するデバッグ画面を表示する。
+    /// 呼び出し元のImGuiウィンドウ内に実行中の敵を確認・操作する項目を表示する。
     /// </summary>
     void ImGuiDebug();
 

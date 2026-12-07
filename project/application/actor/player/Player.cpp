@@ -20,12 +20,11 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	size_ = { 1.0f, 1.0f, 1.0f };
 	isVisible_ = true;
 
-	// HP・無敵時間の初期化
+	// HP・無敵時間・移動ゲージの初期化
 	maxHp_ = 5;
 	hp_ = maxHp_;
 	invincibleTimer_ = 0;
-	totalElapsedTime_ = 0.0f;
-	damageIntervalTimer_ = 0.0f;
+	moveGauge_ = 0.0f;
 
 	object_ = std::make_unique<TKM::Object3d>();
 	object_->Initialize(
@@ -123,8 +122,8 @@ void Player::Update() {
 			if (input->PushKey(DIK_D) || input->PushKey(DIK_RIGHT)) { pos_.x += moveSpeed_; }
 
 			// W / S キーで Y軸移動
-			if (input->PushKey(DIK_W)) { pos_.y += moveSpeed_; }
-			if (input->PushKey(DIK_S)) { pos_.y -= moveSpeed_; }
+			if (input->PushKey(DIK_W)) { pos_.z += moveSpeed_; }
+			if (input->PushKey(DIK_S)) { pos_.z -= moveSpeed_; }
 
 			// 上下矢印キーで Z軸（前後）移動
 			if (input->PushKey(DIK_UP)) { pos_.z += moveSpeed_; }
@@ -146,16 +145,24 @@ void Player::Update() {
 			(pos_.y != prevPos.y) ||
 			(pos_.z != prevPos.z);
 
-		// 移動している間だけタイマーを進める
+		// 移動している間はゲージを増やし、移動していない間は半分のスピードで減らす
 		if (isMoving) {
-			totalElapsedTime_ += deltaTime;
+			moveGauge_ += deltaTime * kGaugeChargeRate;
 
-			// 10秒以上移動したら即死
-			if (totalElapsedTime_ >= kSafeDuration) {
+			// ゲージが満タンになったら即死
+			if (moveGauge_ >= kMaxMoveGauge) {
+				moveGauge_ = kMaxMoveGauge;
 				invincibleTimer_ = 0; // 無敵時間中でも確実に即死させる
 				Damage(hp_);
 			}
 
+		}
+		else {
+			// 移動していない間はゲージを減らす（0未満にはしない）
+			moveGauge_ -= deltaTime * kGaugeDecayRate;
+			if (moveGauge_ < 0.0f) {
+				moveGauge_ = 0.0f;
+			}
 		}
 	}
 
@@ -218,17 +225,21 @@ void Player::ImGuiDebug() {
 
 	ImGui::Separator();
 
-	// 3. 移動時間制限（即死タイマー）確認
-	ImGui::Text("Move Time: %.2f / %.2f sec", totalElapsedTime_, kSafeDuration);
-	if (totalElapsedTime_ < kSafeDuration) {
-		ImGui::Text("Time Until Instant Death: %.2f sec", kSafeDuration - totalElapsedTime_);
+	// 3. 移動ゲージ（満タンで即死）確認
+	const float gaugeRatio = GetMoveGaugeRatio();
+	ImGui::Text("Move Gauge: %.1f%% (%.2f / %.2f)", gaugeRatio * 100.0f, moveGauge_, kMaxMoveGauge);
+
+	if (gaugeRatio >= 0.8f) {
+		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
 	}
 	else {
-		ImGui::TextColored(ImVec4(1.0f, 0.2f, 0.2f, 1.0f), "DEAD (Time Over)");
+		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.0f, 0.7f, 0.1f, 1.0f));
 	}
+	ImGui::ProgressBar(gaugeRatio, ImVec2(-1.0f, 0.0f));
+	ImGui::PopStyleColor();
 
-	if (ImGui::Button("Reset Move Timer")) {
-		totalElapsedTime_ = 0.0f;
+	if (ImGui::Button("Reset Move Gauge")) {
+		moveGauge_ = 0.0f;
 	}
 
 	ImGui::Separator();
@@ -267,8 +278,7 @@ void Player::ImGuiDebug() {
 		size_ = { 0.5f, 0.5f, 0.5f };
 		hp_ = maxHp_;
 		invincibleTimer_ = 0;
-		totalElapsedTime_ = 0.0f;
-		damageIntervalTimer_ = 0.0f;
+		moveGauge_ = 0.0f;
 		isVisible_ = true;
 	}
 }

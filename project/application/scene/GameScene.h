@@ -6,6 +6,7 @@
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
 #include "GameUi.h"
+#include "SkyBox.h"
 
 #include <memory>
 #include <string>
@@ -63,14 +64,17 @@ public:
     /// </summary>
     void ImGuiDebug();
 
-    /// <summary>
-    /// オブジェクトを初期化します。
-    /// </summary>
-    void InitializeObjects();
-    /// <summary>
-    /// カメラを初期化します。
-    /// </summary>
-    void InitializeCamera();
+/// <summary>音量ウィンドウにGAMEのSE試聴ボタンを表示します。</summary>
+void ImGuiAudioControlsExtra() override;
+
+/// <summary>
+/// オブジェクトを初期化します。
+/// </summary>
+void InitializeObjects();
+/// <summary>
+/// カメラを初期化します。
+/// </summary>
+void InitializeCamera();
 
     /// <summary>
     /// アクティブなカメラを更新します。
@@ -113,43 +117,41 @@ private:
         std::vector<std::unique_ptr<TKM::Object3d>>& objects
     );
 
-    //======================================================================
-    // 基本システム
-    //======================================================================
-    TKM::DirectXCommon* dxCommon_ = nullptr; // DirectX共通（デバイス/コマンド等）
-    TKM::SrvManager* srvManager_ = nullptr; // SRV管理
-    //======================================================================
-    // カメラ / ライト / スカイボックス
-    //======================================================================
-    std::unique_ptr<TKM::DirectionalLight> directionalLight_ = nullptr; // ディレクショナルライト
-    //======================================================================
-    // テスト用3Dオブジェクト
-    //======================================================================
-    std::unique_ptr<TKM::Object3d> sphere_ = nullptr; // 球体
+//======================================================================
+// 基本システム
+//======================================================================
+TKM::DirectXCommon* dxCommon_ = nullptr; // DirectX共通（デバイス/コマンド等）
+TKM::SrvManager* srvManager_ = nullptr; // SRV管理
+//======================================================================
+// スカイボックス
+//======================================================================
+TKM::Skybox skybox_; // GAMEの体内遠景
+//======================================================================
+// プレイヤー
+//======================================================================
+std::unique_ptr<Player> player_ = nullptr;
 
-    std::unique_ptr<Player> player_ = nullptr;
-
-    //======================================================================
+//======================================================================
 // ルートマップ
-    //======================================================================
-    std::vector<std::unique_ptr<TKM::Object3d>> routeMapObjects_;
-    std::string currentRouteMapCsv_;
-    std::string leftRouteMapCsv_;
-    std::string rightRouteMapCsv_;
-    Vector3 currentMapWorldOffset_{ 0.0f, 0.0f, 0.0f };
-    Vector3 leftRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
-    Vector3 rightRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
-    bool routeAdvanced_ = false;
+//======================================================================
+std::vector<std::unique_ptr<TKM::Object3d>> routeMapObjects_;
+std::string currentRouteMapCsv_;
+std::string leftRouteMapCsv_;
+std::string rightRouteMapCsv_;
+Vector3 currentMapWorldOffset_{ 0.0f, 0.0f, 0.0f };
+Vector3 leftRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
+Vector3 rightRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
+bool routeAdvanced_ = false;
 
-    //======================================================================
-    // オブジェクト設定
-    //======================================================================
-    ObjectSettings objectSettings_; // オブジェクトの保存・編集設定
-    CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
-    GameUi gameUi_;
+//======================================================================
+// オブジェクト設定
+//======================================================================
+ObjectSettings objectSettings_; // オブジェクトの保存・編集設定
+CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
+GameUi gameUi_;
 
-    //======================================================================
-    // 敵データ・敵管理
-    //======================================================================
-    std::unique_ptr<EnemyManager> enemyManager_ = nullptr;
+//======================================================================
+// 敵データ・敵管理
+//======================================================================
+std::unique_ptr<EnemyManager> enemyManager_ = nullptr;
 };

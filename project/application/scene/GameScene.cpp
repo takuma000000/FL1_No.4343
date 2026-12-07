@@ -8,29 +8,45 @@
 #include "Logger.h"
 #include "CollisionManager.h"
 #include "CsvReader.h"
+#include "Enemy.h"
+#include "AudioManager.h"
 
+#include <cmath>
 #include <cstdlib>
 
 using namespace TKM;
+
+namespace {
+    constexpr char kGameBgm[] = "playBGM.wav";
+#ifdef USE_IMGUI
+    constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
+#endif
+}
 
 void GameScene::Initialize() {
     /// ──────────────── NULLチェック ────────────────
     assert(this != nullptr && "this is nullptr in GameScene::Initialize");
     assert(dxCommon_ != nullptr && "dxCommon is nullptr in GameScene::Initialize");
 
-    /// ──────────────── 各種初期化処理 ───────────────
-    InitializeObjects();
-    objectSettings_.Initialize(sphere_.get(), player_.get());
-    gameUi_.Initialize(dxCommon_);
-    InitializeCamera();
-    if (!InitializeRouteMaps()) {
-        Logger::Log("[Game] Failed to initialize route maps.\n");
-    }
-    InitializeEnemies(); // カメラ初期化後に敵を生成する
-    const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
-        ? enemyManager_->GetEnemies().front().get()
-        : nullptr;
-    collisionSettings_.Initialize(sphere_.get(), player_.get(), enemy);
+/// ──────────────── 各種初期化処理 ───────────────
+InitializeObjects();
+objectSettings_.Initialize(player_.get());
+gameUi_.Initialize(dxCommon_);
+InitializeCamera();
+
+// 体内の遠景を読み込み、シーンのカメラに合わせて描画する。
+skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds", true);
+skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
+skybox_.SetCameraParallax(true);
+if (!InitializeRouteMaps()) {
+    Logger::Log("[Game] Failed to initialize route maps.\n");
+}
+InitializeEnemies(); // カメラ初期化後に敵を生成する
+objectSettings_.RegisterEnemy(enemyManager_.get());
+const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
+    ? enemyManager_->GetEnemies().front().get()
+    : nullptr;
+collisionSettings_.Initialize(player_.get(), enemy);
 
     /// ──────────────── パーティクル初期化 ───────────────
     auto particleManager = TKM::ParticleManager::GetInstance();
@@ -39,9 +55,14 @@ void GameScene::Initialize() {
     auto* effects = TKM::ParticleEffects::GetInstance();
     effects->Play("player_aura", player_->GetPos());
 
-    /// ──────────────── ライトの初期化 ───────────────
-    directionalLight_ = std::make_unique<DirectionalLight>();
-    directionalLight_->Initialize({ 1.0f, 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f }, 1.0f);
+    // GAMEに入ったときにBGMを開始し、シーン終了時のAudioManager::Finalizeで停止する。
+    auto* audio = AudioManager::GetInstance();
+    audio->PlaySound(kGameBgm, 1.0f, true);
+#ifdef USE_IMGUI
+    for (const char* sound : kPreviewSounds) {
+        audio->LoadSound(sound);
+    }
+#endif
 }
 
 void GameScene::Finalize() {
@@ -52,17 +73,17 @@ void GameScene::Finalize() {
     /// ──────────────── 当たり判定設定終了 ───────────────
     collisionSettings_.Finalize();
 
-    /// ──────── 敵の終了処理 ────────
-    if (enemyManager_) {
-        enemyManager_->Clear();
-        enemyManager_.reset();
-    }
+/// ──────────────── オブジェクト設定終了 ───────────────
+objectSettings_.Finalize();
 
-    /// ──────────────── スプライト設定終了 ───────────────
-    gameUi_.Finalize();
+/// ──────── 敵の終了処理 ────────
+if (enemyManager_) {
+    enemyManager_->Clear();
+    enemyManager_.reset();
+}
 
-    /// ──────────────── オブジェクト設定終了 ───────────────
-    objectSettings_.Finalize();
+/// ──────────────── スプライト設定終了 ───────────────
+gameUi_.Finalize();
 
     /// ──────────────── 各種終了処理 ───────────────
     TextureManager::GetInstance()->Finalize();
@@ -81,8 +102,9 @@ void GameScene::Update() {
     ImGuiDebug();
 #endif
 
-    /// ──────────────── カメラ更新 ───────────────
-    UpdateActiveCamera();
+/// ──────────────── カメラ更新 ───────────────
+UpdateActiveCamera();
+skybox_.UpdateRotation(deltaTime);
 
     /// ──────────────── 移動によるルート選択更新 ───────────────
     UpdateRouteSelection();
@@ -95,37 +117,27 @@ void GameScene::Update() {
         TKM::ParticleEffects::GetInstance()->SetPosition("player_aura", player_->GetPos());
     }
 
-    // テスト用Sphere更新
-    if (sphere_) {
-        sphere_->Update();
+/// ──────────────── ルートマップ更新 ───────────────
+for (auto& routeMap : routeMapObjects_) {
+    if (routeMap) {
+        routeMap->Update();
     }
+}
 
-    /// ──────────────── ルートマップ更新 ───────────────
-    for (auto& routeMap : routeMapObjects_) {
-        if (routeMap) {
-            routeMap->Update();
-        }
+/// ──────────────── スプライト更新 ───────────────
+gameUi_.Update();
+
+/// ──────── 敵更新 ────────
+if (enemyManager_ && player_) {
+    const bool hadEnemy = !enemyManager_->GetEnemies().empty();
+    enemyManager_->Update(deltaTime, player_->GetPos());
+    if (hadEnemy && enemyManager_->GetEnemies().empty()) {
+        collisionSettings_.UnregisterEnemy();
     }
+}
 
-    /// ──────────────── スプライト更新 ───────────────
-    gameUi_.Update();
-
-    /// ──────── 敵更新 ────────
-    if (enemyManager_ && sphere_) {
-        const bool hadEnemy = !enemyManager_->GetEnemies().empty();
-        enemyManager_->Update(deltaTime, sphere_->GetTranslate());
-        if (hadEnemy && enemyManager_->GetEnemies().empty()) {
-            collisionSettings_.UnregisterEnemy();
-        }
-    }
-
-    /// ──────────────── ライト更新 ───────────────
-    if (directionalLight_) {
-        directionalLight_->Update();
-    }
-
-    /// ──────────────── パーティクル更新 ───────────────
-    TKM::ParticleManager::GetInstance()->Update();
+/// ──────────────── パーティクル更新 ───────────────
+TKM::ParticleManager::GetInstance()->Update();
 
     /// ──────── 当たり判定更新 & ダメージ処理 ────────
     auto* collisionManager = TKM::CollisionManager::GetInstance();
@@ -137,8 +149,41 @@ void GameScene::Update() {
         if (playerCollider && enemyCollider && playerCollider->IsColliding(*enemyCollider)) {
             player_->Damage(1);
         }
-    }
 
+        // 2. プレイヤーの弾 vs 敵の当たり判定
+        const auto& bullets = player_->GetBullets();
+        const auto& enemies = enemyManager_->GetEnemies();
+
+        for (const auto& bullet : bullets) {
+            if (!bullet || !bullet->IsAlive()) {
+                continue;
+            }
+
+            const Vector3& bPos = bullet->GetPos();
+            const float bRad = bullet->GetRadius();
+
+            for (const auto& enemy : enemies) {
+                if (!enemy || !enemy->IsAlive()) {
+                    continue;
+                }
+
+                const Vector3& ePos = enemy->GetPosition();
+                const float eRad = enemy->GetCollisionRadius();
+
+                // 各軸の距離が（弾の半径 + 敵の半径）以内なら命中
+                const bool isHit =
+                    (std::abs(bPos.x - ePos.x) <= (bRad + eRad)) &&
+                    (std::abs(bPos.y - ePos.y) <= (bRad + eRad)) &&
+                    (std::abs(bPos.z - ePos.z) <= (bRad + eRad));
+
+                if (isHit) {
+                    enemy->TakeDamage(1);
+                    bullet->OnHit();
+                    break; // 1発の弾が複数の敵に同時ヒットしないように抜ける
+                }
+            }
+        }
+    }
 }
 
 void GameScene::Draw() {
@@ -156,11 +201,6 @@ void GameScene::Draw3D() {
         if (routeMap) {
             routeMap->Draw(dxCommon_);
         }
-    }
-
-    // テスト用Sphere描画
-    if (sphere_) {
-        sphere_->Draw(dxCommon_);
     }
 
     if (player_) {
@@ -186,21 +226,23 @@ void GameScene::DrawSprite() {
 }
 
 void GameScene::DrawBack() {
+    // 背景スプライトのさらに奥に描画する。
+    skybox_.Draw();
     gameUi_.DrawBack();
 }
 
 TKM::Camera* GameScene::UpdateActiveCamera() {
     auto activeCamera = TKM::CameraManager::GetInstance()->Update();
 
-    if (activeCamera) {
-        TKM::ParticleManager::GetInstance()->SetCamera(activeCamera);
+if (activeCamera) {
+    skybox_.SetCamera(activeCamera);
+    TKM::ParticleManager::GetInstance()->SetCamera(activeCamera);
 
-        sphere_->SetCamera(activeCamera); // テスト用Sphereにカメラを設定
-        player_->SetCamera(activeCamera); // プレイヤーにカメラを設定
-        if (enemyManager_) {
-            enemyManager_->SetCamera(activeCamera);
-        }
+    player_->SetCamera(activeCamera); // プレイヤーにカメラを設定
+    if (enemyManager_) {
+        enemyManager_->SetCamera(activeCamera);
     }
+}
 
     return activeCamera;
 }
@@ -307,19 +349,19 @@ bool GameScene::LoadRouteMapObjects(
             continue;
         }
 
-        auto object = std::make_unique<TKM::Object3d>();
-        object->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon_);
-        object->SetModel(row[0]);
-        object->SetTranslate({
-            basePosition.x + std::strtof(row[1].c_str(), nullptr),
-            basePosition.y + std::strtof(row[2].c_str(), nullptr),
-            basePosition.z + std::strtof(row[3].c_str(), nullptr)
-            });
-        object->SetScale({
-            std::strtof(row[4].c_str(), nullptr),
-            std::strtof(row[5].c_str(), nullptr),
-            std::strtof(row[6].c_str(), nullptr)
-            });
+auto object = std::make_unique<TKM::Object3d>();
+object->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon_);
+object->SetModel(row[0]);
+object->SetTranslate({
+    basePosition.x + std::strtof(row[1].c_str(), nullptr),
+    basePosition.y + std::strtof(row[2].c_str(), nullptr),
+    basePosition.z + std::strtof(row[3].c_str(), nullptr)
+    });
+object->SetScale({
+    std::strtof(row[4].c_str(), nullptr),
+    std::strtof(row[5].c_str(), nullptr),
+    std::strtof(row[6].c_str(), nullptr)
+    });
 
         if (auto* mainCamera = TKM::CameraManager::GetInstance()->GetMainCamera()) {
             object->SetCamera(mainCamera);
@@ -354,23 +396,10 @@ void GameScene::AdvanceRouteMap(bool leftRoute) {
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
 void GameScene::InitializeObjects() {
 
-    // テスト用Sphere生成
-    sphere_ = std::make_unique<TKM::Object3d>();
-    sphere_->Initialize(
-        TKM::Object3dCommon::GetInstance(),
-        dxCommon_
-    );
-    // モデル設定
-    sphere_->SetModel("plane.obj");
-    // 座標・スケール設定
-    constexpr Vector3 kSpherePosition = { 0.0f, 5.0f, 0.0f };
-    constexpr Vector3 kSphereScale = { 3.0f, 3.0f, 3.0f };
-    sphere_->SetTranslate(kSpherePosition);
-    sphere_->SetScale(kSphereScale);
+// プレイヤー生成・初期化
+player_ = std::make_unique<Player>();
+player_->Initialize(dxCommon_);
 
-    // プレイヤー生成・初期化
-    player_ = std::make_unique<Player>();
-    player_->Initialize(dxCommon_);
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
@@ -393,17 +422,13 @@ void GameScene::InitializeCamera() {
         mainCamera->Update();
     }
 
-    /// ───────────────── Objectカメラ設定 ───────────────
-    if (sphere_) {
-        sphere_->SetCamera(mainCamera);
+/// ───────────────── Objectカメラ設定 ───────────────
+if (player_) {
+    player_->SetCamera(mainCamera);
+    if (mainCamera) {
+        player_->SetFollowCamera(mainCamera, mainCamera->GetTranslate());
     }
-
-    if (player_) {
-        player_->SetCamera(mainCamera);
-        if (mainCamera) {
-            player_->SetFollowCamera(mainCamera, mainCamera->GetTranslate());
-        }
-    }
+}
 }
 
 void GameScene::ImGuiDebug() {
@@ -423,6 +448,7 @@ void GameScene::ImGuiDebug() {
     }
     // ──────────────── オブジェクト編集 ───────────────
     objectSettings_.ImGuiDebug();
+    skybox_.ImGuiUpdate();
 
     // ──────────────── 敵管理 ───────────────
     if (enemyManager_) {
@@ -432,33 +458,59 @@ void GameScene::ImGuiDebug() {
 #endif
 }
 
+void GameScene::ImGuiAudioControlsExtra() {
+#ifdef USE_IMGUI
+    auto* audio = AudioManager::GetInstance();
+    float bgmVolume = audio->GetSoundVolume(kGameBgm);
+    if (ImGui::SliderFloat("BGM音量", &bgmVolume, 0.0f, 1.0f, "%.2f")) {
+        audio->SetSoundVolume(kGameBgm, bgmVolume);
+    }
+
+    ImGui::SeparatorText("SE音量・試聴");
+    for (const char* sound : kPreviewSounds) {
+        ImGui::PushID(sound);
+        float volume = audio->GetSoundVolume(sound);
+        if (ImGui::SliderFloat(sound, &volume, 0.0f, 1.0f, "%.2f")) {
+            audio->SetSoundVolume(sound, volume);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("再生")) {
+            // 同じSEを連打したときは頭から再生する。
+            audio->StopSound(sound);
+            audio->PlaySound(sound);
+        }
+        ImGui::PopID();
+    }
+#endif
+}
+
 void GameScene::InitializeEnemies() {
-    // カメラ初期化後に、敵データの読み込みとEnemyManagerの準備を行う。
-    TKM::Camera* mainCamera = TKM::CameraManager::GetInstance()->GetMainCamera();
-    if (!mainCamera) {
-        Logger::Log("[Enemy] Main camera is null.\n");
-        return;
-    }
+// カメラ初期化後に、敵データの読み込みとEnemyManagerの準備を行う。
+TKM::Camera* mainCamera = TKM::CameraManager::GetInstance()->GetMainCamera();
+if (!mainCamera) {
+    Logger::Log("[Enemy] Main camera is null.\n");
+    return;
+}
 
-    enemyManager_ = std::make_unique<EnemyManager>();
-    std::string errorMessage;
-    if (!enemyManager_->Initialize(
-        dxCommon_,
-        mainCamera,
-        "resources/data/enemy",
-        errorMessage
-    )) {
-        Logger::Log("[Enemy] Failed to initialize enemy manager.\n" + errorMessage + "\n");
-        enemyManager_.reset();
-        return;
-    }
+enemyManager_ = std::make_unique<EnemyManager>();
+std::string errorMessage;
+if (!enemyManager_->Initialize(
+    dxCommon_,
+    mainCamera,
+    "resources/data/enemy",
+    errorMessage
+)) {
+    Logger::Log("[Enemy] Failed to initialize enemy manager.\n" + errorMessage + "\n");
+    enemyManager_.reset();
+    return;
+}
 
-    constexpr Vector3 kBasicVirusPosition = { -15.0f, 0.0f, 0.0f };
+constexpr Vector3 kBasicVirusPosition = { -15.0f, 0.0f, 0.0f };
 
-    if (!enemyManager_->Spawn("BasicVirus", kBasicVirusPosition, errorMessage)) {
-        Logger::Log("[Enemy] Failed to spawn BasicVirus.\n" + errorMessage + "\n");
-        return;
-    }
+if (!enemyManager_->Spawn("BasicVirus", kBasicVirusPosition, errorMessage)) {
+    Logger::Log("[Enemy] Failed to spawn BasicVirus.\n" + errorMessage + "\n");
+    return;
+}
 
-    Logger::Log("[Enemy] BasicVirus spawned successfully.\n");
+Logger::Log("[Enemy] BasicVirus spawned successfully.\n");
 }
