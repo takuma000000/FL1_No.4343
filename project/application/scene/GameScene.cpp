@@ -38,9 +38,10 @@ void GameScene::Initialize() {
 	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds", true);
 	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	skybox_.SetCameraParallax(true);
-	if (!InitializeRouteMaps()) {
-		Logger::Log("[Game] Failed to initialize route maps.\n");
-	}
+	// プレーンによるルート表示は一時停止。
+	// if (!InitializeRouteMaps()) {
+	// 	Logger::Log("[Game] Failed to initialize route maps.\n");
+	// }
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
 	objectSettings_.RegisterEnemy(enemyManager_.get());
 	collisionSettings_.Initialize(player_.get());
@@ -106,7 +107,7 @@ void GameScene::Update() {
 	skybox_.UpdateRotation(deltaTime);
 
 	/// ──────────────── 移動によるルート選択更新 ───────────────
-	UpdateRouteSelection();
+	// UpdateRouteSelection();
 
 	/// ──────────────── 3Dオブジェクト更新 ───────────────
 	// Player内で移動→追従カメラ行列→オブジェクト行列の順に更新する
@@ -525,11 +526,11 @@ void GameScene::InitializeEnemies() {
 	// 道路のローカル座標で配置し、保存したステージの変形を反映する。
 	const auto roadWorld = MyMath::MakeAffineMatrix(road->GetScale(), road->GetRotate(), road->GetTranslate());
 	constexpr Vector3 kVirusSpawns[] = {
-		{ -2.10f, 0.0f, -4.00f },
-		{ -0.90f, 0.0f, -3.85f },
-		{ -1.45f, 0.0f, -3.40f },
-		{ -0.35f, 0.0f, -3.25f },
-		{ -0.90f, 0.0f, -2.85f },
+		{ -1.65f, 0.0f, -2.10f },
+		{ 1.32f, 0.0f, -0.95f },
+		{ -0.72f, 0.0f, 0.35f },
+		{ 1.05f, 0.0f, 1.90f },
+		{ -1.35f, 0.0f, 3.50f },
 	};
 
 	for (const auto& spawn : kVirusSpawns) {
