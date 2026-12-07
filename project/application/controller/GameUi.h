@@ -1,6 +1,9 @@
 #pragma once
 
 #include "SpriteSettings.h"
+#include <memory>
+
+class Player;
 
 //=============================================================
 // GameUiクラス
@@ -29,6 +32,11 @@ public:
 	/// </summary>
 	void Finalize();
 
+	/// <summary>
+	/// HP・体温ゲージの参照元プレイヤーを設定します。
+	/// </summary>
+	void SetPlayer(const Player* player) { player_ = player; }
+
 private:
 	// layout_ が所有するスプライトと、入力キー・通常色の組。
 	struct KeyIndicator {
@@ -42,7 +50,31 @@ private:
 	/// </summary>
 	void UpdateKeyIndicators();
 
+	/// <summary>
+	/// プレイヤーのHPに合わせてHPバーの長さと色を更新します。
+	/// </summary>
+	void UpdateHpGauge();
+
+	/// <summary>
+	/// プレイヤーの体温に合わせてゲージバーの長さと色を更新します。
+	/// </summary>
+	void UpdateTempGauge();
+
 	// UIエディタで保存した配置と、描画するスプライト本体。
 	SpriteSettings layout_;
 	std::vector<KeyIndicator> keyIndicators_;
+
+	const Player* player_ = nullptr;
+
+	// HPバー用（上側）
+	std::unique_ptr<TKM::Sprite> hpGaugeBg_;     // HPゲージ背景
+	std::unique_ptr<TKM::Sprite> hpGaugeBar_;    // HPゲージ中身（伸び縮みするバー）
+	Vector2 hpGaugePos_ = { 40.0f, 40.0f };      // 上段に配置
+	Vector2 hpGaugeSize_ = { 240.0f, 22.0f };
+
+	// 体温ゲージ用（下側）
+	std::unique_ptr<TKM::Sprite> tempGaugeBg_;   // 体温ゲージ背景
+	std::unique_ptr<TKM::Sprite> tempGaugeBar_;  // 体温ゲージ中身（伸び縮みするバー）
+	Vector2 gaugePos_ = { 40.0f, 68.0f };        // HPバーのすぐ下（Y=68）に配置
+	Vector2 gaugeSize_ = { 240.0f, 18.0f };
 };

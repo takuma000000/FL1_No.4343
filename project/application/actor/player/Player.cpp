@@ -1,6 +1,12 @@
 #include "Player.h"
 #include "Input.h"
 #include "DeltaTimeManager.h"
+#include <cstdio>
+
+namespace {
+	// 最後に移動した横方向（1.0f: 右 / -1.0f: 左）
+	float sFacingDirX = 1.0f;
+}
 
 Player::Player()
 	: pos_(0.0f, 0.0f, 0.0f)
@@ -19,12 +25,16 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	rotation_ = { 0.0f, 0.0f, 0.0f };
 	size_ = { 1.0f, 1.0f, 1.0f };
 	isVisible_ = true;
+	sFacingDirX = 1.0f;
 
-	// HP・無敵時間・移動ゲージの初期化
+	// HP・無敵時間・移動ゲージ（体温）の初期化
 	maxHp_ = 5;
 	hp_ = maxHp_;
 	invincibleTimer_ = 0;
+	isTempChangeEnabled_ = true;
 	moveGauge_ = 0.0f;
+	coolDownDelayTimer_ = 0.0f;
+	overheatDamageTimer_ = 0.0f;
 
 	object_ = std::make_unique<TKM::Object3d>();
 	object_->Initialize(
@@ -65,7 +75,7 @@ void Player::Attack() {
 		return;
 	}
 
-	// プレイヤーの少し前方（+Z方向）から発射
+	// プレイヤーの少し前方（+Z方向）から発射し、奥方向へ飛ばす
 	Vector3 spawnPos = { pos_.x, pos_.y, pos_.z + 2.0f };
 	Vector3 velocity = { 0.0f, 0.0f, bulletSpeed_ };
 
@@ -117,11 +127,17 @@ void Player::Update() {
 
 		TKM::Input* input = TKM::Input::GetInstance();
 		if (input != nullptr) {
-			// A / D キー、または左右矢印キーで X 軸移動
-			if (input->PushKey(DIK_A) || input->PushKey(DIK_LEFT)) { pos_.x -= moveSpeed_; }
-			if (input->PushKey(DIK_D) || input->PushKey(DIK_RIGHT)) { pos_.x += moveSpeed_; }
+			// A / D キー、または左右矢印キーで X 軸移動（発射向きも更新）
+			if (input->PushKey(DIK_A) || input->PushKey(DIK_LEFT)) {
+				pos_.x -= moveSpeed_;
+				sFacingDirX = -1.0f;
+			}
+			if (input->PushKey(DIK_D) || input->PushKey(DIK_RIGHT)) {
+				pos_.x += moveSpeed_;
+				sFacingDirX = 1.0f;
+			}
 
-			// W / S キーで Y軸移動
+			// W / S キーで Z軸（前後）移動
 			if (input->PushKey(DIK_W)) { pos_.z += moveSpeed_; }
 			if (input->PushKey(DIK_S)) { pos_.z -= moveSpeed_; }
 
@@ -145,23 +161,38 @@ void Player::Update() {
 			(pos_.y != prevPos.y) ||
 			(pos_.z != prevPos.z);
 
-		// 移動している間はゲージを増やし、移動していない間は半分のスピードで減らす
-		if (isMoving) {
-			moveGauge_ += deltaTime * kGaugeChargeRate;
-
-			// ゲージが満タンになったら即死
-			if (moveGauge_ >= kMaxMoveGauge) {
-				moveGauge_ = kMaxMoveGauge;
-				invincibleTimer_ = 0; // 無敵時間中でも確実に即死させる
-				Damage(hp_);
+		// 体温変化がONのときのみ増減させる
+		if (isTempChangeEnabled_) {
+			if (overheatDamageTimer_ > 0.0f) {
+				overheatDamageTimer_ -= deltaTime;
 			}
 
-		}
-		else {
-			// 移動していない間はゲージを減らす（0未満にはしない）
-			moveGauge_ -= deltaTime * kGaugeDecayRate;
-			if (moveGauge_ < 0.0f) {
-				moveGauge_ = 0.0f;
+			if (isMoving) {
+				// 再び動いたら冷却待機タイマーをリセットして体温を上げる
+				coolDownDelayTimer_ = 0.0f;
+				moveGauge_ += deltaTime * kGaugeChargeRate;
+
+				// 42.0℃（満タン）になったらHPを1減らす
+				if (moveGauge_ >= kMaxMoveGauge) {
+					moveGauge_ = kMaxMoveGauge;
+					if (overheatDamageTimer_ <= 0.0f) {
+						Damage(1);
+						overheatDamageTimer_ = kOverheatDamageInterval;
+					}
+				}
+			}
+			else {
+				// 移動を止めてから coolDownDelay_ 秒経過した後に体温を下げ始める
+				if (coolDownDelayTimer_ < coolDownDelay_) {
+					coolDownDelayTimer_ += deltaTime;
+				}
+				else {
+					moveGauge_ -= deltaTime * kGaugeDecayRate;
+					if (moveGauge_ < 0.0f) {
+						moveGauge_ = 0.0f;
+					}
+					overheatDamageTimer_ = 0.0f;
+				}
 			}
 		}
 	}
@@ -225,21 +256,42 @@ void Player::ImGuiDebug() {
 
 	ImGui::Separator();
 
-	// 3. 移動ゲージ（満タンで即死）確認
-	const float gaugeRatio = GetMoveGaugeRatio();
-	ImGui::Text("Move Gauge: %.1f%% (%.2f / %.2f)", gaugeRatio * 100.0f, moveGauge_, kMaxMoveGauge);
+	// 3. 体温ゲージ（36.0℃ ～ 42.0℃、42.0℃でHP -1）確認
+	if (ImGui::Checkbox("Enable Body Temp Change", &isTempChangeEnabled_)) {
+		if (!isTempChangeEnabled_) {
+			coolDownDelayTimer_ = 0.0f;
+			overheatDamageTimer_ = 0.0f;
+		}
+	}
+	ImGui::DragFloat("Cool Down Delay (sec)", &coolDownDelay_, 0.1f, 0.0f, 10.0f, "%.1f");
 
-	if (gaugeRatio >= 0.8f) {
+	const float gaugeRatio = GetMoveGaugeRatio();
+	const float bodyTemp = GetBodyTemperature();
+	ImGui::Text("Body Temp: %.1f C (%.1f - %.1f C)", bodyTemp, kMinBodyTemp, kMaxBodyTemp);
+
+	if (isTempChangeEnabled_ && moveGauge_ > 0.0f && coolDownDelayTimer_ < coolDownDelay_) {
+		ImGui::Text("Cool Down Starts In: %.1f sec", coolDownDelay_ - coolDownDelayTimer_);
+	}
+
+	if (bodyTemp >= 40.8f) {
 		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.0f, 0.2f, 0.2f, 1.0f));
 	}
-	else {
-		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.0f, 0.7f, 0.1f, 1.0f));
+	else if (bodyTemp >= 38.5f) {
+		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.0f, 0.6f, 0.1f, 1.0f));
 	}
-	ImGui::ProgressBar(gaugeRatio, ImVec2(-1.0f, 0.0f));
+	else {
+		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.2f, 0.8f, 0.4f, 1.0f));
+	}
+
+	char tempOverlay[32];
+	snprintf(tempOverlay, sizeof(tempOverlay), "%.1f C", bodyTemp);
+	ImGui::ProgressBar(gaugeRatio, ImVec2(-1.0f, 0.0f), tempOverlay);
 	ImGui::PopStyleColor();
 
-	if (ImGui::Button("Reset Move Gauge")) {
+	if (ImGui::Button("Cool Down (36.0 C)")) {
 		moveGauge_ = 0.0f;
+		coolDownDelayTimer_ = 0.0f;
+		overheatDamageTimer_ = 0.0f;
 	}
 
 	ImGui::Separator();
@@ -279,6 +331,9 @@ void Player::ImGuiDebug() {
 		hp_ = maxHp_;
 		invincibleTimer_ = 0;
 		moveGauge_ = 0.0f;
+		coolDownDelayTimer_ = 0.0f;
+		overheatDamageTimer_ = 0.0f;
+		sFacingDirX = 1.0f;
 		isVisible_ = true;
 	}
 }
