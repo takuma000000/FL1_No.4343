@@ -54,6 +54,7 @@ namespace TKM {
 			"PARTICLE_EDITOR",
 #if defined(_DEBUG)
 			"UI_EDITOR",
+			"POST_EFFECT_EDITOR",
 #endif
 		};
 

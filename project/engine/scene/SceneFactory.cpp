@@ -6,11 +6,15 @@
 #include "ParticleEditorScene.h"
 #if defined(_DEBUG) && defined(USE_IMGUI)
 #include "UiEditorScene.h"
+#include "PostEffectEditorScene.h"
 #endif
 
 namespace TKM {
 	std::unique_ptr<TKM::BaseScene> SceneFactory::CreateScene(const std::string& sceneName) {
 #if defined(_DEBUG) && defined(USE_IMGUI)
+		if (sceneName == "POST_EFFECT_EDITOR") {
+			return std::make_unique<PostEffectEditorScene>(dxCommon_);
+		}
 		if (sceneName == "UI_EDITOR") {
 			return std::make_unique<UiEditorScene>(dxCommon_);
 		}

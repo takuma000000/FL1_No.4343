@@ -126,6 +126,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="engine\effect\particle\ParticleEffects.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEditor.cpp" />
     <ClCompile Include="application\scene\ParticleEditorScene.cpp" />
+    <ClCompile Include="application\scene\PostEffectEditorScene.cpp" />
     <ClCompile Include="application\scene\UiEditorScene.cpp" />
     <ClCompile Include="engine\3d\collision\CollisionManager.cpp" />
     <ClCompile Include="engine\3d\collision\AABBCollider.cpp" />
@@ -235,6 +236,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\effect\particle\ParticleEffects.h" />
     <ClInclude Include="engine\effect\particle\ParticleEditor.h" />
     <ClInclude Include="application\scene\ParticleEditorScene.h" />
+    <ClInclude Include="application\scene\PostEffectEditorScene.h" />
     <ClInclude Include="application\scene\UiEditorScene.h" />
     <ClInclude Include="engine\3d\collision\CollisionManager.h" />
     <ClInclude Include="engine\3d\collision\AABBCollider.h" />

@@ -19,6 +19,9 @@
     <ClCompile Include="application\scene\ParticleEditorScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\PostEffectEditorScene.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="application\scene\UiEditorScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
@@ -218,6 +221,9 @@
       <Filter>engine\effect\particle</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\ParticleEditorScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\PostEffectEditorScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\UiEditorScene.h">

@@ -238,8 +238,11 @@ namespace TKM {
 		ImGui::Begin("ポストエフェクト");
 		const char* names[] = { "ゲームの設定", "なし", "ラジアルブラー", "波紋", "ビネット", "オーラ（画面効果）", "霧", "ノイズ", "スピード線", "モーションブラー", "漫画調（輪郭線＋トゥーン）" };
 		static_assert(IM_ARRAYSIZE(names) == static_cast<int>(PostEffectPreview::Count));
-		if (ImGui::Combo("表示する効果", &selected_, names, IM_ARRAYSIZE(names))) { time_ = 0.0f; }
-		if (ImGui::Button("ゲームの設定に戻す")) { selected_ = 0; time_ = 0.0f; }
+		int previewIndex = selected_ - 1;
+		if (ImGui::Combo("表示する効果", &previewIndex, names + 1, IM_ARRAYSIZE(names) - 1)) {
+			Select(static_cast<PostEffectPreview>(previewIndex + 1));
+		}
+		ImGui::Checkbox("効果を適用", &previewEnabled_);
 		ImGui::Separator();
 		switch (static_cast<PostEffectPreview>(selected_)) {
 		case PostEffectPreview::Game: ImGui::TextWrapped("ゲーム側で有効にした効果を表示します。"); break;
@@ -299,7 +302,8 @@ namespace TKM {
 		if (std::isfinite(deltaTime) && deltaTime > 0) { time_ += deltaTime; }
 		if (showWindow) { ImGuiDebug(); }
 		const auto effect = static_cast<PostEffectPreview>(selected_);
-		dxCommon_->SetPostEffectPreview(effect);
+		dxCommon_->SetPostEffectPreview(previewEnabled_ ? effect : PostEffectPreview::None);
+		if (!previewEnabled_) { return; }
 		switch (effect) {
 		case PostEffectPreview::RadialBlur: dxCommon_->InitializeRadialBlurPipeline(); break;
 		case PostEffectPreview::Ripple: {

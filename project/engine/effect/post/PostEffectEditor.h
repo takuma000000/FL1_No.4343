@@ -31,6 +31,7 @@ namespace TKM {
 #endif
 		DirectXCommon* dxCommon_ = nullptr;
 		int selected_ = 0;
+		bool previewEnabled_ = true;
 		float time_ = 0.0f;
 		Vector2 center_{ 0.5f, 0.5f };
 		float rippleDuration_ = 1.0f, rippleAmplitude_ = 0.03f;

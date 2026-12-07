@@ -187,10 +187,10 @@ namespace TKM {
 			ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 0.25f, &left, &center);
 			ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.28f, &bottom, &center);
 			ImGui::DockBuilderDockWindow("ゲームビュー", center);
-			for (const char* name : { "オブジェクト編集", "UIエディタ", "デバッグカメラ", "カメラ", "追従カメラ", "シーン移動", "音量", "ゲームパッド", "エフェクトサイズ調整", "スカイボックス" }) {
+			for (const char* name : { "オブジェクト編集", "UIエディタ", "ポストエフェクト", "デバッグカメラ", "カメラ", "追従カメラ", "シーン移動", "音量", "ゲームパッド", "エフェクトサイズ調整", "スカイボックス" }) {
 				ImGui::DockBuilderDockWindow(name, left);
 			}
-			for (const char* name : { "情報", "ポストエフェクト", "パーティクルエディタ", "プレビュー表示", "モーションブラー", "霧(空間)", "霧 (Fog)", "煙ボリューム 3D", "ビネット（Vignetting）", "ノイズ（Noise）", "トレイル(リボン) 調整", "AuraEffect", "LaserBeam3D" }) {
+			for (const char* name : { "情報", "パーティクルエディタ", "プレビュー表示", "モーションブラー", "霧(空間)", "霧 (Fog)", "煙ボリューム 3D", "ビネット（Vignetting）", "ノイズ（Noise）", "トレイル(リボン) 調整", "AuraEffect", "LaserBeam3D" }) {
 				ImGui::DockBuilderDockWindow(name, bottom);
 			}
 			ImGui::DockBuilderFinish(dock);
