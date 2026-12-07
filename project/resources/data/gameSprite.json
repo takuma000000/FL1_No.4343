@@ -2,11 +2,6 @@
     "completeLayout": true,
     "placed": [
         {
-            "background": true,
-            "id": "UI#1",
-            "texture": "others/TKMAX_logo.png"
-        },
-        {
             "background": false,
             "id": "UI#4",
             "texture": "input/keys_s.png"
@@ -33,29 +28,6 @@
         }
     ],
     "sprites": {
-        "UI#1": {
-            "anchor": [
-                0.5,
-                0.5
-            ],
-            "color": [
-                1.0,
-                1.0,
-                1.0,
-                1.0
-            ],
-            "flipX": false,
-            "flipY": false,
-            "position": [
-                214.93258666992188,
-                81.32442474365234
-            ],
-            "rotation": 0.0,
-            "size": [
-                246.42576599121094,
-                154.0832061767578
-            ]
-        },
         "UI#2": {
             "anchor": [
                 0.5,
