@@ -145,7 +145,7 @@ private:
 	static constexpr int kMaxInvincibleTime = 60; // 被弾後の無敵時間（60フレーム = 約1秒）
 
 	// 移動ゲージ（体温：36.0℃ ～ 42.0℃、42.0℃で即死）
-	bool isTempChangeEnabled_ = true;                // 体温変化のON / OFFフラグ
+	bool isTempChangeEnabled_ = false;                // 体温変化のON / OFFフラグ
 	float moveGauge_ = 0.0f;                         // 現在のゲージ量（0.0 ～ 10.0）
 	float coolDownDelayTimer_ = 0.0f;                // 停止してから下降が始まるまでの経過時間（秒）
 	float coolDownDelay_ = 2.0f;                     // 停止後、体温が下がり始めるまでの待機時間（秒）

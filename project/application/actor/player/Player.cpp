@@ -32,7 +32,7 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	maxHp_ = 5;
 	hp_ = maxHp_;
 	invincibleTimer_ = 0;
-	isTempChangeEnabled_ = true;
+	isTempChangeEnabled_ = false;
 	moveGauge_ = 0.0f;
 	coolDownDelayTimer_ = 0.0f;
 	overheatDamageTimer_ = 0.0f;
