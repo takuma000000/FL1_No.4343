@@ -1,44 +1,46 @@
 {
-    "version": 1,
-    "texture": "resources/texture/effects/circle.png",
-    "shape": 0,
     "count": 24,
+    "endColor": [
+        0.7529412508010864,
+        1.0,
+        0.3999999761581421,
+        1.0
+    ],
+    "endSize": 0.05000000074505806,
+    "gravity": [
+        0.0,
+        -12.0,
+        0.0
+    ],
+    "interval": 0.15000000596046448,
+    "keepParticles": true,
+    "lifeMax": 0.5400000214576721,
+    "lifeMin": 0.3199999928474426,
     "loop": false,
-    "interval": 0.15,
+    "scale": 4.199999809265137,
+    "shape": 0,
     "spawnExtent": [
-        0.24,
-        0.2,
-        0.24
+        0.23999999463558197,
+        0.20000000298023224,
+        0.23999999463558197
+    ],
+    "startColor": [
+        0.006210803985595703,
+        0.0,
+        1.0,
+        1.0
+    ],
+    "startSize": 0.3799999952316284,
+    "texture": "resources/texture/effects/circle.png",
+    "velocityMax": [
+        9.0,
+        9.0,
+        9.0
     ],
     "velocityMin": [
-        -9,
-        1,
-        -9
+        -9.0,
+        1.0,
+        -9.0
     ],
-    "velocityMax": [
-        9,
-        9,
-        9
-    ],
-    "gravity": [
-        0,
-        -12,
-        0
-    ],
-    "lifeMin": 0.32,
-    "lifeMax": 0.54,
-    "startSize": 0.38,
-    "endSize": 0.05,
-    "startColor": [
-        1,
-        0.9,
-        0.51,
-        1
-    ],
-    "endColor": [
-        0.4,
-        1,
-        0.9,
-        0
-    ]
+    "version": 1
 }

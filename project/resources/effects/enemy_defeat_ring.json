@@ -1,44 +1,46 @@
 {
-    "version": 1,
-    "texture": "resources/texture/effects/impactRing.png",
-    "shape": 0,
-    "count": 1,
+    "count": 4,
+    "endColor": [
+        0.3371429443359375,
+        0.23000000417232513,
+        0.9200000166893005,
+        0.0
+    ],
+    "endSize": 3.1500000953674316,
+    "gravity": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "interval": 0.15000000596046448,
+    "keepParticles": true,
+    "lifeMax": 0.36000001430511475,
+    "lifeMin": 0.36000001430511475,
     "loop": false,
-    "interval": 0.15,
+    "scale": 1.7000000476837158,
+    "shape": 0,
     "spawnExtent": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
+    ],
+    "startColor": [
+        0.4720498323440552,
+        1.0,
+        0.0,
+        0.949999988079071
+    ],
+    "startSize": 0.75,
+    "texture": "resources/texture/effects/circle2.png",
+    "velocityMax": [
+        0.0,
+        0.0,
+        0.0
     ],
     "velocityMin": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
     ],
-    "velocityMax": [
-        0,
-        0,
-        0
-    ],
-    "gravity": [
-        0,
-        0,
-        0
-    ],
-    "lifeMin": 0.36,
-    "lifeMax": 0.36,
-    "startSize": 0.75,
-    "endSize": 3.15,
-    "startColor": [
-        0.76,
-        1,
-        0.94,
-        0.95
-    ],
-    "endColor": [
-        0.23,
-        0.92,
-        0.86,
-        0
-    ]
+    "version": 1
 }

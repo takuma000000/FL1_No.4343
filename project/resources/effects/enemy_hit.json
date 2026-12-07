@@ -1,44 +1,46 @@
 {
-    "version": 1,
-    "texture": "resources/texture/effects/circle.png",
-    "shape": 0,
     "count": 9,
+    "endColor": [
+        0.20000000298023224,
+        0.75,
+        1.0,
+        0.0
+    ],
+    "endSize": 1.3200000524520874,
+    "gravity": [
+        0.0,
+        -8.0,
+        0.0
+    ],
+    "interval": 0.15000000596046448,
+    "keepParticles": true,
+    "lifeMax": 0.30000001192092896,
+    "lifeMin": 0.1899999976158142,
     "loop": false,
-    "interval": 0.15,
+    "scale": 3.0999999046325684,
+    "shape": 1,
     "spawnExtent": [
-        0.12,
-        0.12,
-        0.12
+        0.11999999731779099,
+        0.11999999731779099,
+        0.11999999731779099
+    ],
+    "startColor": [
+        0.0,
+        0.031055927276611328,
+        1.0,
+        1.0
+    ],
+    "startSize": 0.3400000035762787,
+    "texture": "resources/texture/effects/gradationLine.png",
+    "velocityMax": [
+        6.0,
+        6.0,
+        6.0
     ],
     "velocityMin": [
-        -6,
-        0,
-        -6
+        -6.0,
+        0.0,
+        -6.0
     ],
-    "velocityMax": [
-        6,
-        6,
-        6
-    ],
-    "gravity": [
-        0,
-        -8,
-        0
-    ],
-    "lifeMin": 0.19,
-    "lifeMax": 0.3,
-    "startSize": 0.24,
-    "endSize": 0.04,
-    "startColor": [
-        0.65,
-        0.96,
-        1,
-        1
-    ],
-    "endColor": [
-        0.2,
-        0.75,
-        1,
-        0
-    ]
+    "version": 1
 }
