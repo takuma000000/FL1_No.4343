@@ -28,10 +28,12 @@ namespace TKM {
 		/// </summary>
 		/// <param name="name">選択欄へ表示する名前</param>
 		/// <param name="callback">ImGuiを表示する処理</param>
+		/// <param name="canSave">個別の保存・復元ボタンを表示するか</param>
 		/// <returns>登録できた場合はtrue</returns>
 		bool RegisterObject(
 			const std::string& name,
-			ImGuiCallback callback
+			ImGuiCallback callback,
+			bool canSave = true
 		);
 
 		/// <summary>
@@ -58,6 +60,7 @@ namespace TKM {
 		struct Entry {
 			std::string name_;
 			ImGuiCallback callback_;
+			bool canSave_;
 		};
 
 		std::vector<Entry> entries_;

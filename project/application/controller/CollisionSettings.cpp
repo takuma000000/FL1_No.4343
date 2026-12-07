@@ -6,13 +6,11 @@
 using namespace TKM;
 
 void CollisionSettings::Initialize(
-	TKM::Object3d* plane,
 	Player* player,
 	const Enemy* enemy
 ) {
 	// 1. ゲーム内で使用するコライダーを登録する
 	RegisterColliders(
-		plane,
 		player,
 		enemy
 	);
@@ -22,12 +20,11 @@ void CollisionSettings::Initialize(
 }
 
 void CollisionSettings::RegisterColliders(
-	TKM::Object3d* plane,
 	Player* player,
 	const Enemy* enemy
 ) {
 	// 登録に必要なオブジェクトが未生成の場合は処理しない
-	if (!plane || !player) {
+	if (!player) {
 		return;
 	}
 
@@ -43,17 +40,6 @@ void CollisionSettings::RegisterColliders(
 		"Player",
 		player->GetObject3d(),
 		CollisionCategory::Player
-	);
-
-	//======================================================================
-	// Plane
-	//======================================================================
-	// PlaneのObject3dと種類を登録する。
-	// モデルの中心とサイズは頂点情報から自動計算される。
-	collisionManager->RegisterAABB(
-		"Plane",
-		plane,
-		CollisionCategory::Plane
 	);
 
 	//======================================================================
@@ -77,7 +63,6 @@ void CollisionSettings::RegisterCollisionPairs() {
 	//======================================================================
 	// 当たり判定を行う組み合わせ
 	//======================================================================
-	RegisterPair(Player, Plane); // PlayerとPlane
 	RegisterPair(Player, Enemy); // PlayerとEnemy
 }
 
@@ -103,10 +88,5 @@ void CollisionSettings::Finalize() {
 	// Playerのコライダー登録を解除する
 	CollisionManager::GetInstance()->Unregister(
 		"Player"
-	);
-
-	// Planeのコライダー登録を解除する
-	CollisionManager::GetInstance()->Unregister(
-		"Plane"
 	);
 }

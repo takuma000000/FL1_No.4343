@@ -19,6 +19,9 @@
     <ClCompile Include="application\scene\ParticleEditorScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\PostEffectEditorScene.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="application\scene\UiEditorScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
@@ -134,6 +137,9 @@
     <ClCompile Include="application\scene\GameOverScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\InstructionsScene.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="engine\effect\line\LineRenderer.cpp">
       <Filter>engine\effect\line</Filter>
     </ClCompile>
@@ -219,6 +225,9 @@
       <Filter>engine\effect\particle</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\ParticleEditorScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\PostEffectEditorScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\UiEditorScene.h">
@@ -360,6 +369,9 @@
       <Filter>engine\func\math</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\GameOverScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\InstructionsScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="engine\func\math\Vector2.h">
