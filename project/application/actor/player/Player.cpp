@@ -2,12 +2,8 @@
 #include "../../stage/Stage.h"
 #include "Input.h"
 #include "DeltaTimeManager.h"
+#include <cmath>
 #include <cstdio>
-
-namespace {
-	// 最後に移動した横方向（1.0f: 右 / -1.0f: 左）
-	float sFacingDirX = 1.0f;
-}
 
 Player::Player()
 	: pos_(0.0f, 0.0f, 0.0f)
@@ -26,7 +22,6 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	rotation_ = { 0.0f, 0.0f, 0.0f };
 	size_ = { 1.0f, 1.0f, 1.0f };
 	isVisible_ = true;
-	sFacingDirX = 1.0f;
 
 	// HP・無敵時間・移動ゲージ（体温）の初期化
 	maxHp_ = 5;
@@ -76,9 +71,10 @@ void Player::Attack() {
 		return;
 	}
 
-	// プレイヤーの少し前方（+Z方向）から発射し、奥方向へ飛ばす
-	Vector3 spawnPos = { pos_.x, pos_.y, pos_.z + 2.0f };
-	Vector3 velocity = { 0.0f, 0.0f, bulletSpeed_ };
+	// モデルの正面（ローカル +Z）に合わせ、水平に発射する。
+	const Vector3 direction{ std::sin(rotation_.y), 0.0f, std::cos(rotation_.y) };
+	const Vector3 spawnPos = pos_ + direction * 2.0f;
+	const Vector3 velocity = direction * bulletSpeed_;
 
 	auto newBullet = std::make_unique<PlayerBullet>();
 	newBullet->Initialize(dxCommon_, spawnPos, velocity);
@@ -128,14 +124,12 @@ void Player::Update(const Stage* stage) {
 
 		TKM::Input* input = TKM::Input::GetInstance();
 		if (input != nullptr) {
-			// A / D キー、または左右矢印キーで X 軸移動（発射向きも更新）
+			// A / D キー、または左右矢印キーで X 軸移動
 			if (input->PushKey(DIK_A) || input->PushKey(DIK_LEFT)) {
 				pos_.x -= moveSpeed_;
-				sFacingDirX = -1.0f;
 			}
 			if (input->PushKey(DIK_D) || input->PushKey(DIK_RIGHT)) {
 				pos_.x += moveSpeed_;
-				sFacingDirX = 1.0f;
 			}
 
 			// W / S キーで Z軸（前後）移動
@@ -148,6 +142,12 @@ void Player::Update(const Stage* stage) {
 
 			if (stage && object_ && (pos_.x != prevPos.x || pos_.z != prevPos.z)) {
 				pos_ = stage->ResolvePlayerMovement(prevPos, pos_, object_->GetWorldBoundsSize());
+			}
+
+			// 壁判定後に実際に進んだ方向へ向ける。停止中は最後の向きを保つ。
+			const Vector3 movement = pos_ - prevPos;
+			if (movement.x != 0.0f || movement.z != 0.0f) {
+				rotation_.y = std::atan2(movement.x, movement.z);
 			}
 
 			// スペースキーで弾発射
@@ -338,7 +338,6 @@ void Player::ImGuiDebug() {
 		moveGauge_ = 0.0f;
 		coolDownDelayTimer_ = 0.0f;
 		overheatDamageTimer_ = 0.0f;
-		sFacingDirX = 1.0f;
 		isVisible_ = true;
 	}
 }
