@@ -155,6 +155,7 @@ void Player::Update() {
 				invincibleTimer_ = 0; // 無敵時間中でも確実に即死させる
 				Damage(hp_);
 			}
+
 		}
 		else {
 			// 移動していない間はゲージを減らす（0未満にはしない）

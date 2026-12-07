@@ -19,6 +19,7 @@ namespace TKM {
 
 		/// <summary>
 		/// 選択中スプライトのGizmoの操作を更新します。
+		/// 選択中スプライトのGizmoの操作を更新します。
 		/// </summary>
 		/// <param name="sprite">操作対象のスプライト</param>
 		/// <param name="snapTargets">吸着先のスプライト一覧</param>

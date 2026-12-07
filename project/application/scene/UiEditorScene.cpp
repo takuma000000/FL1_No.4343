@@ -212,6 +212,7 @@ void UiEditorScene::EditCanvas() {
 		&& !gizmo_.IsMouseOverHandle(selection_)) {
 		gizmo_.Clear();
 		selection_ = nullptr;
+		const auto sprites = Layout().GetSpritesInDrawOrder();
 		for (auto it = sprites.rbegin(); it != sprites.rend(); ++it) {
 			if (gizmo_.IsMouseOver(*it)) {
 				selection_ = *it;
