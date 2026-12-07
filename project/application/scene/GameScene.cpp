@@ -8,7 +8,9 @@
 #include "Logger.h"
 #include "CollisionManager.h"
 #include "CsvReader.h"
+#include "Enemy.h"
 
+#include <cmath>
 #include <cstdlib>
 
 using namespace TKM;
@@ -132,13 +134,47 @@ void GameScene::Update() {
     collisionManager->Update();
 
     if (player_ && enemyManager_ && !enemyManager_->GetEnemies().empty()) {
+        // 1. プレイヤー本体 vs 敵の当たり判定
         auto* playerCollider = collisionManager->GetAABBCollider("Player");
         auto* enemyCollider = collisionManager->GetAABBCollider("Enemy");
         if (playerCollider && enemyCollider && playerCollider->IsColliding(*enemyCollider)) {
             player_->Damage(1);
         }
-    }
 
+        // 2. プレイヤーの弾 vs 敵の当たり判定
+        const auto& bullets = player_->GetBullets();
+        const auto& enemies = enemyManager_->GetEnemies();
+
+        for (const auto& bullet : bullets) {
+            if (!bullet || !bullet->IsAlive()) {
+                continue;
+            }
+
+            const Vector3& bPos = bullet->GetPos();
+            const float bRad = bullet->GetRadius();
+
+            for (const auto& enemy : enemies) {
+                if (!enemy || !enemy->IsAlive()) {
+                    continue;
+                }
+
+                const Vector3& ePos = enemy->GetPosition();
+                const float eRad = enemy->GetCollisionRadius();
+
+                // 各軸の距離が（弾の半径 + 敵の半径）以内なら命中
+                const bool isHit =
+                    (std::abs(bPos.x - ePos.x) <= (bRad + eRad)) &&
+                    (std::abs(bPos.y - ePos.y) <= (bRad + eRad)) &&
+                    (std::abs(bPos.z - ePos.z) <= (bRad + eRad));
+
+                if (isHit) {
+                    enemy->TakeDamage(1);
+                    bullet->OnHit();
+                    break; // 1発の弾が複数の敵に同時ヒットしないように抜ける
+                }
+            }
+        }
+    }
 }
 
 void GameScene::Draw() {

@@ -25,6 +25,11 @@ public:
 	const Vector3& GetPos() const { return pos_; }
 	const TKM::Object3d* GetObject3d() const { return object_.get(); }
 
+	// 弾の当たり判定半径（サイズに合わせて調整）
+	float GetRadius() const { return 0.5f; }
+	// 命中して消滅させる処理
+	void OnHit() { isAlive_ = false; }
+
 private:
 	std::unique_ptr<TKM::Object3d> object_ = nullptr;
 	Vector3 pos_ = { 0.0f, 0.0f, 0.0f };
