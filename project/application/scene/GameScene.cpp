@@ -43,10 +43,8 @@ void GameScene::Initialize() {
 	}
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
 	objectSettings_.RegisterEnemy(enemyManager_.get());
-	const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
-		? enemyManager_->GetEnemies().front().get()
-		: nullptr;
-	collisionSettings_.Initialize(player_.get(), enemy);
+	collisionSettings_.Initialize(player_.get());
+	collisionSettings_.SyncEnemies(enemyManager_.get());
 
 	/// ──────────────── パーティクル初期化 ───────────────
 	auto particleManager = TKM::ParticleManager::GetInstance();
@@ -134,12 +132,9 @@ void GameScene::Update() {
 
 	/// ──────── 敵更新 ────────
 	if (enemyManager_ && player_) {
-		const bool hadEnemy = !enemyManager_->GetEnemies().empty();
 		enemyManager_->Update(deltaTime, player_->GetPos());
-		if (hadEnemy && enemyManager_->GetEnemies().empty()) {
-			collisionSettings_.UnregisterEnemy();
-		}
 	}
+	collisionSettings_.SyncEnemies(enemyManager_.get());
 
 	/// ──────────────── パーティクル更新 ───────────────
 	TKM::ParticleManager::GetInstance()->Update();
@@ -149,9 +144,7 @@ void GameScene::Update() {
 	collisionManager->Update();
 
 	if (player_ && enemyManager_ && !enemyManager_->GetEnemies().empty()) {
-		auto* playerCollider = collisionManager->GetAABBCollider("Player");
-		auto* enemyCollider = collisionManager->GetAABBCollider("Enemy");
-		if (playerCollider && enemyCollider && playerCollider->IsColliding(*enemyCollider)) {
+		if (collisionSettings_.HasPlayerEnemyContact()) {
 			player_->Damage(1);
 		}
 
@@ -524,12 +517,27 @@ void GameScene::InitializeEnemies() {
 		return;
 	}
 
-	constexpr Vector3 kBasicVirusPosition = { -15.0f, 0.0f, 0.0f };
-
-	if (!enemyManager_->Spawn("BasicVirus", kBasicVirusPosition, errorMessage)) {
-		Logger::Log("[Enemy] Failed to spawn BasicVirus.\n" + errorMessage + "\n");
+	const auto* road = stage_ ? stage_->GetRoadObject() : nullptr;
+	if (!road || !player_) {
 		return;
 	}
 
-	Logger::Log("[Enemy] BasicVirus spawned successfully.\n");
+	// 道路のローカル座標で配置し、保存したステージの変形を反映する。
+	const auto roadWorld = MyMath::MakeAffineMatrix(road->GetScale(), road->GetRotate(), road->GetTranslate());
+	constexpr Vector3 kVirusSpawns[] = {
+		{ -2.10f, 0.0f, -4.00f },
+		{ -0.90f, 0.0f, -3.85f },
+		{ -1.45f, 0.0f, -3.40f },
+		{ -0.35f, 0.0f, -3.25f },
+		{ -0.90f, 0.0f, -2.85f },
+	};
+
+	for (const auto& spawn : kVirusSpawns) {
+		Vector3 position = MyMath::Transform(spawn, roadWorld);
+		// 浮遊する敵はプレイヤーの射撃と同じ高さを基準にする。
+		position.y = player_->GetPos().y;
+		if (!enemyManager_->Spawn("BasicVirus", position, errorMessage)) {
+			Logger::Log("[Enemy] Failed to spawn BasicVirus.\n" + errorMessage + "\n");
+		}
+	}
 }

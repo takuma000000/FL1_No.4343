@@ -1,92 +1,87 @@
 #include "CollisionSettings.h"
-#include "CollisionCategory.h"
 #include "CollisionManager.h"
 #include "Enemy.h"
+#include "EnemyManager.h"
+
+#include <set>
 
 using namespace TKM;
 
-void CollisionSettings::Initialize(
-	Player* player,
-	const Enemy* enemy
-) {
-	// 1. ゲーム内で使用するコライダーを登録する
-	RegisterColliders(
-		player,
-		enemy
-	);
-
-	// 2. 当たり判定を行う組み合わせを登録する
-	RegisterCollisionPairs();
-}
-
-void CollisionSettings::RegisterColliders(
-	Player* player,
-	const Enemy* enemy
-) {
-	// 登録に必要なオブジェクトが未生成の場合は処理しない
-	if (!player) {
-		return;
-	}
-
-	auto* collisionManager =
-		CollisionManager::GetInstance();
+void CollisionSettings::Initialize(Player* player) {
+	auto* collisionManager = CollisionManager::GetInstance();
 
 	//======================================================================
 	// Player
 	//======================================================================
-	// PlayerのObject3dと種類を登録する。
 	// モデルの中心とサイズは頂点情報から自動計算される。
-	collisionManager->RegisterAABB(
-		"Player",
-		player->GetObject3d(),
-		CollisionCategory::Player
-	);
-
-	//======================================================================
-	// Enemy
-	//======================================================================
-	// EnemyのObject3dと種類を登録する。
-	// モデルの中心とサイズは頂点情報から自動計算される。
-	if (enemy) {
+	if (player) {
 		collisionManager->RegisterAABB(
-			"Enemy",
-			enemy->GetObject3d(),
-			CollisionCategory::Enemy
+			"Player",
+			player->GetObject3d(),
+			CollisionCategory::Player
 		);
 	}
+	collisionManager->AddCollisionPair(CollisionCategory::Player, CollisionCategory::Enemy);
 }
 
-void CollisionSettings::RegisterCollisionPairs() {
-	// CollisionCategory::を省略して書けるようにする
-	using enum TKM::CollisionCategory;
+void CollisionSettings::SyncEnemies(const EnemyManager* enemyManager) {
+	auto* collisionManager = CollisionManager::GetInstance();
+	std::set<std::uint64_t> aliveIds;
 
-	//======================================================================
-	// 当たり判定を行う組み合わせ
-	//======================================================================
-	RegisterPair(Player, Enemy); // PlayerとEnemy
+	if (enemyManager) {
+		for (const auto& enemy : enemyManager->GetEnemies()) {
+			if (!enemy || !enemy->IsAlive()) {
+				continue;
+			}
+
+			const auto id = enemy->GetInstanceId();
+			aliveIds.insert(id);
+			if (enemyColliderNames_.contains(id)) {
+				continue;
+			}
+
+			//======================================================================
+			// Enemy
+			//======================================================================
+			// 敵ごとに、モデルの中心とサイズを使うAABBを登録する。
+			const std::string name = "Enemy_" + std::to_string(id);
+			if (collisionManager->RegisterAABB(
+				name,
+				enemy->GetObject3d(),
+				CollisionCategory::Enemy
+			)) {
+				enemyColliderNames_.emplace(id, name);
+			}
+		}
+	}
+
+	// CollisionManagerの更新前に、消滅した敵への参照を取り除く。
+	std::erase_if(enemyColliderNames_, [&](const auto& entry) {
+		if (aliveIds.contains(entry.first)) {
+			return false;
+		}
+		collisionManager->Unregister(entry.second);
+		return true;
+	});
 }
 
-void CollisionSettings::RegisterPair(
-	TKM::CollisionCategory first,
-	TKM::CollisionCategory second
-) {
-	CollisionManager::GetInstance()->AddCollisionPair(
-		first,
-		second
-	);
-}
+bool CollisionSettings::HasPlayerEnemyContact() const {
+	auto* collisionManager = CollisionManager::GetInstance();
+	const auto* player = collisionManager->GetAABBCollider("Player");
+	if (!player) {
+		return false;
+	}
 
-void CollisionSettings::UnregisterEnemy() {
-	CollisionManager::GetInstance()->Unregister(
-		"Enemy"
-	);
+	for (const auto& entry : enemyColliderNames_) {
+		const auto* enemy = collisionManager->GetAABBCollider(entry.second);
+		if (enemy && player->IsColliding(*enemy)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 void CollisionSettings::Finalize() {
-	UnregisterEnemy();
-
-	// Playerのコライダー登録を解除する
-	CollisionManager::GetInstance()->Unregister(
-		"Player"
-	);
+	SyncEnemies(nullptr);
+	CollisionManager::GetInstance()->Unregister("Player");
 }
