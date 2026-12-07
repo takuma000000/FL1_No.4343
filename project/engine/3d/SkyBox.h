@@ -25,7 +25,7 @@ namespace TKM {
 		/// <summary>
 		/// スカイボックスを初期化します。
 		/// </summary>
-		void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath);
+		void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow = false);
 
 		/// <summary>
 		/// スカイボックスを描画します。
@@ -88,9 +88,9 @@ namespace TKM {
 		// マテリアル
 		struct Material {
 			Vector4 color_;
-			uint32_t enableLighting_;
-			Matrix4x4 uvTransform_;
-			float shininess_;
+			float flowPhase_;
+			float flowEnabled_;
+			float padding_[2];
 		};
 
 		// カメラ情報
@@ -139,6 +139,7 @@ namespace TKM {
 		//=============================================================
 
 		static constexpr Vector3 kDefaultScale = { 100.0f, 100.0f, 100.0f };
+		static constexpr float kDefaultBloodFlowSpeed = 15.0f;
 		static constexpr float kDefaultFlowSpeed = 1.0f; // 度/秒
 		Vector3 scale_ = kDefaultScale;
 		Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };            // 回転
@@ -157,7 +158,8 @@ namespace TKM {
 		// パラメータ
 		//=============================================================
 
-		float flowSpeed_ = kDefaultFlowSpeed; // Y軸周りの流れ（度/秒）
+		bool animateFlow_ = false; // キューブマップのアルファを血流マスクに使う
+		float flowSpeed_ = kDefaultFlowSpeed; // 流れの角速度（度/秒）
 
 		//=============================================================
 		// 内部生成処理

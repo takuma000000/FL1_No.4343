@@ -33,7 +33,7 @@ void GameScene::Initialize() {
 	InitializeCamera();
 
 	// 体内の遠景を読み込み、シーンのカメラに合わせて描画する。
-	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds");
+	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds", true);
 	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	if (!InitializeRouteMaps()) {
 		Logger::Log("[Game] Failed to initialize route maps.\n");

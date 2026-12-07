@@ -8,8 +8,10 @@
 #endif
 
 namespace TKM {
-	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath) {
+	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow) {
 		dxCommon_ = dxCommon;
+		animateFlow_ = animateFlow;
+		flowSpeed_ = animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed;
 
 		TextureManager::GetInstance()->LoadTexture(texturePath); // テクスチャ読み込み
 		srvHandleGPU_ = TextureManager::GetInstance()->GetSrvHandleGPU(texturePath); // SRVハンドル取得
@@ -21,12 +23,7 @@ namespace TKM {
 		materialBuffer_ = dxCommon_->CreateBufferResource(sizeof(Material));
 		materialBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedMaterial_));
 
-		*mappedMaterial_ = { // マテリアル初期値設定
-			{1.0f, 1.0f, 1.0f, 1.0f}, // color
-			1, // enableLighting
-			MyMath::MakeIdentity4x4(), // uvTransform
-			1.0f // shininess
-		};
+		*mappedMaterial_ = { { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, animateFlow_ ? 1.0f : 0.0f, {} };
 
 		CreateVertexBuffer(); // 頂点バッファ生成
 		CreateRootSignature(); // RootSignature生成
@@ -221,7 +218,9 @@ namespace TKM {
 
 	void Skybox::UpdateRotation(float deltaTime) {
 		constexpr float kPi = 3.14159265f;
-		rotation_.y = std::fmod(rotation_.y + flowSpeed_ * (kPi / 180.0f) * deltaTime, 2.0f * kPi);
+		// 血流付きの場合は血管を固定し、光の位相だけを時間で進める。
+		float& angle = animateFlow_ ? mappedMaterial_->flowPhase_ : rotation_.y;
+		angle = std::fmod(angle + flowSpeed_ * (kPi / 180.0f) * deltaTime, 2.0f * kPi);
 	}
 
 	void Skybox::ImGuiUpdate() {
@@ -229,11 +228,13 @@ namespace TKM {
 		if (ImGui::Begin("スカイボックス")) {
 			ImGui::DragFloat3("大きさ (X / Y / Z)", &scale_.x, 1.0f, 10.0f, 1000.0f, "%.0f", ImGuiSliderFlags_AlwaysClamp);
 			ImGui::SetItemTooltip("軸ごとの比率を変えると遠景が伸び縮みします。");
-			ImGui::SliderFloat("流れる速さ", &flowSpeed_, -5.0f, 5.0f, "%.1f 度/秒");
+			const float speedLimit = animateFlow_ ? 60.0f : 5.0f;
+			ImGui::SliderFloat("流れる速さ", &flowSpeed_, -speedLimit, speedLimit, "%.1f 度/秒");
 			if (ImGui::Button("初期値に戻す")) {
 				scale_ = kDefaultScale;
 				rotation_ = {};
-				flowSpeed_ = kDefaultFlowSpeed;
+				mappedMaterial_->flowPhase_ = 0.0f;
+				flowSpeed_ = animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed;
 			}
 		}
 		ImGui::End();
