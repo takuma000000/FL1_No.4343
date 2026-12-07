@@ -141,7 +141,7 @@ namespace TKM {
 		// Transform
 		//=============================================================
 
-		static constexpr Vector3 kDefaultScale = { 100.0f, 100.0f, 100.0f };
+		static constexpr Vector3 kDefaultScale = { 1000.0f, 1000.0f, 1000.0f };
 		static constexpr float kDefaultBloodFlowSpeed = 15.0f;
 		static constexpr float kDefaultFlowSpeed = 1.0f; // 度/秒
 		Vector3 scale_ = kDefaultScale;
