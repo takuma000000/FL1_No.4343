@@ -3,6 +3,8 @@
 #include "Vector2.h"
 #include "Vector3.h"
 #include "Vector4.h"
+#include <array>
+#include <string>
 
 namespace TKM {
 	class DirectXCommon;
@@ -18,6 +20,15 @@ namespace TKM {
 		void Finalize();
 	private:
 		void ImGuiDebug();
+#ifdef USE_IMGUI
+		void ImGuiPresets();
+		void SavePreset(bool overwrite);
+		void LoadPreset(const std::string& name);
+		template<class Field>
+		void VisitPresetFields(PostEffectPreview effect, Field field);
+		std::array<char, 65> presetName_{};
+		std::string presetMessage_;
+#endif
 		DirectXCommon* dxCommon_ = nullptr;
 		int selected_ = 0;
 		float time_ = 0.0f;

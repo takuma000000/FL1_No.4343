@@ -5,6 +5,15 @@
 #include <cmath>
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "json.hpp"
+#include "ParticleEffectSettings.h"
+#include <filesystem>
+#include <fstream>
+#include <limits>
+#include <stdexcept>
+#include <type_traits>
+#include <utility>
+#include <vector>
 #endif
 
 namespace TKM {
@@ -12,6 +21,218 @@ namespace TKM {
 		if (dxCommon_) { dxCommon_->SetPostEffectPreview(PostEffectPreview::Game); }
 		dxCommon_ = nullptr;
 	}
+#ifdef USE_IMGUI
+	namespace {
+		namespace fs = std::filesystem;
+		using Json = nlohmann::json;
+		const fs::path kPresetDirectory = "resources/postEffects";
+		constexpr std::array kEffectIds{
+			"game", "none", "radialBlur", "ripple", "vignetting", "aura", "fog",
+			"noise", "speedLine", "motionBlur", "comic"
+		};
+		static_assert(kEffectIds.size() == static_cast<size_t>(PostEffectPreview::Count));
+
+		fs::path PresetPath(const std::string& name) {
+			if (!ParticleEffectStore::IsValidName(name)) {
+				throw std::runtime_error("名前には半角英数字・ハイフン・アンダースコアを使ってください。");
+			}
+			return kPresetDirectory / (name + ".json");
+		}
+	}
+
+	// 保存と読み込みで同じ項目・入力範囲を使う。
+	template<class Field>
+	void PostEffectEditor::VisitPresetFields(PostEffectPreview effect, Field field) {
+		switch (effect) {
+		case PostEffectPreview::Ripple:
+			field("centerX", center_.x, 0.0f, 1.0f);
+			field("centerY", center_.y, 0.0f, 1.0f);
+			field("duration", rippleDuration_, 0.1f, 5.0f);
+			field("amplitude", rippleAmplitude_, 0.0f, 0.15f);
+			break;
+		case PostEffectPreview::Vignetting:
+			field("red", vignetteColor_.x, 0.0f, 1.0f);
+			field("green", vignetteColor_.y, 0.0f, 1.0f);
+			field("blue", vignetteColor_.z, 0.0f, 1.0f);
+			field("alpha", vignetteColor_.w, 0.0f, 1.0f);
+			field("intensity", vignetteIntensity_, 0.0f, 2.0f);
+			field("radius", vignetteRadius_, 0.0f, 1.0f);
+			field("softness", vignetteSoftness_, 0.01f, 1.0f);
+			break;
+		case PostEffectPreview::Aura:
+			field("centerX", center_.x, 0.0f, 1.0f);
+			field("centerY", center_.y, 0.0f, 1.0f);
+			field("size", auraSize_, 0.01f, 1.0f);
+			field("intensity", auraIntensity_, 0.0f, 5.0f);
+			field("red", auraColor_.x, 0.0f, 1.0f);
+			field("green", auraColor_.y, 0.0f, 1.0f);
+			field("blue", auraColor_.z, 0.0f, 1.0f);
+			break;
+		case PostEffectPreview::Fog:
+			field("red", fogColor_.x, 0.0f, 1.0f);
+			field("green", fogColor_.y, 0.0f, 1.0f);
+			field("blue", fogColor_.z, 0.0f, 1.0f);
+			field("density", fogDensity_, 0.0f, 8.0f);
+			field("start", fogStart_, 0.0f, 0.98f);
+			field("end", fogEnd_, fogStart_ + 0.01f, 1.0f);
+			break;
+		case PostEffectPreview::Noise:
+			field("intensity", noiseIntensity_, 0.0f, 2.0f);
+			break;
+		case PostEffectPreview::SpeedLine:
+			field("intensity", speedIntensity_, 0.0f, 2.0f);
+			field("directionX", speedDirection_.x, -1.0f, 1.0f);
+			field("directionY", speedDirection_.y, -1.0f, 1.0f);
+			break;
+		case PostEffectPreview::MotionBlur:
+			field("strength", motionStrength_, 0.0f, 0.95f);
+			break;
+		case PostEffectPreview::Comic:
+			field("outline", comicOutline_, false, true);
+			field("toon", comicToon_, false, true);
+			field("red", comicLineColor_.x, 0.0f, 1.0f);
+			field("green", comicLineColor_.y, 0.0f, 1.0f);
+			field("blue", comicLineColor_.z, 0.0f, 1.0f);
+			field("alpha", comicLineColor_.w, 0.0f, 1.0f);
+			field("lineWidth", comicLineWidth_, 1.0f, 5.0f);
+			field("depthThreshold", comicDepthThreshold_, 0.001f, 0.1f);
+			field("toonBlend", comicToonBlend_, 0.0f, 1.0f);
+			field("shadeSteps", comicShadeSteps_, 2, 8);
+			break;
+		default: break;
+		}
+	}
+
+	void PostEffectEditor::SavePreset(bool overwrite) {
+		fs::path temporary;
+		try {
+			const auto path = PresetPath(presetName_.data());
+			Json parameters = Json::object();
+			// 霧の上下限を描画時と同じ条件にそろえる。
+			if (GetSelection() == PostEffectPreview::Fog) {
+				fogEnd_ = std::max(fogEnd_, fogStart_ + 0.01f);
+			}
+			VisitPresetFields(GetSelection(), [&](const char* key, auto value, auto low, auto high) {
+				if (!std::isfinite(value) || value < low || value > high) {
+					throw std::runtime_error("設定値が保存できる範囲を超えています。");
+				}
+				parameters[key] = value;
+			});
+			const Json document{
+				{ "version", 1 }, { "effect", kEffectIds[selected_] }, { "parameters", parameters }
+			};
+			fs::create_directories(kPresetDirectory);
+			wchar_t temporaryName[MAX_PATH]{};
+			if (!GetTempFileNameW(kPresetDirectory.c_str(), L"fx", 0, temporaryName)) {
+				throw std::runtime_error("一時ファイルを作成できませんでした。");
+			}
+			temporary = temporaryName;
+			std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
+			file << document.dump(4) << '\n';
+			file.close();
+			if (!file || !MoveFileExW(temporary.c_str(), path.c_str(),
+				MOVEFILE_WRITE_THROUGH | (overwrite ? MOVEFILE_REPLACE_EXISTING : 0))) {
+				throw std::runtime_error("プリセットを書き込めませんでした。");
+			}
+			presetMessage_ = "プリセットを保存しました。";
+		} catch (const std::exception& error) {
+			std::error_code ignored;
+			if (!temporary.empty()) { fs::remove(temporary, ignored); }
+			presetMessage_ = error.what();
+		}
+	}
+
+	void PostEffectEditor::LoadPreset(const std::string& name) {
+		try {
+			std::ifstream file(PresetPath(name));
+			Json document;
+			file >> document;
+			if (!document.at("version").is_number_integer() || document.at("version") != 1) {
+				throw std::runtime_error("未対応のプリセット形式です。");
+			}
+			const auto id = document.at("effect").get<std::string>();
+			const auto found = std::find(kEffectIds.begin() + 1, kEffectIds.end(), id);
+			const auto& parameters = document.at("parameters");
+			if (found == kEffectIds.end() || !parameters.is_object()) {
+				throw std::runtime_error("効果またはパラメータが無効です。");
+			}
+			const auto effect = static_cast<PostEffectPreview>(found - kEffectIds.begin());
+			// すべての項目を検証するまで、表示中の設定を更新しない。
+			auto loaded = *this;
+			loaded.VisitPresetFields(effect, [&](const char* key, auto& value, auto low, auto high) {
+				using Value = std::remove_reference_t<decltype(value)>;
+				const auto& entry = parameters.at(key);
+				if constexpr (std::is_same_v<Value, bool>) {
+					value = entry.get<bool>();
+				} else {
+					const double number = entry.get<double>();
+					const double checked = std::is_floating_point_v<Value> && std::abs(number) <= std::numeric_limits<float>::max()
+						? static_cast<double>(static_cast<float>(number)) : number;
+					if (!entry.is_number() || !std::isfinite(checked) || checked < low || checked > high
+						|| (std::is_integral_v<Value> && !entry.is_number_integer())) {
+						throw std::runtime_error("設定値が範囲外です。");
+					}
+					value = static_cast<Value>(number);
+				}
+			});
+			loaded.Select(effect);
+			loaded.presetName_.fill('\0');
+			std::copy(name.begin(), name.end(), loaded.presetName_.begin());
+			loaded.presetMessage_ = "プリセットを読み込みました。";
+			*this = std::move(loaded);
+		} catch (const std::exception&) {
+			presetMessage_ = "プリセットを読み込めませんでした。";
+		}
+	}
+
+	void PostEffectEditor::ImGuiPresets() {
+		ImGui::SeparatorText("プリセット");
+		ImGui::InputTextWithHint("##PresetName", "名前（半角英数字・_-）", presetName_.data(), presetName_.size());
+		ImGui::BeginDisabled(GetSelection() == PostEffectPreview::Game || presetName_[0] == '\0');
+		if (ImGui::Button("保存")) {
+			try {
+				if (fs::exists(PresetPath(presetName_.data()))) {
+					ImGui::OpenPopup("プリセットを上書き");
+				} else {
+					SavePreset(false);
+				}
+			} catch (const std::exception& error) {
+				presetMessage_ = error.what();
+			}
+		}
+		ImGui::EndDisabled();
+		if (ImGui::BeginPopupModal("プリセットを上書き", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			ImGui::Text("%s を上書きしますか？", presetName_.data());
+			if (ImGui::Button("上書き")) {
+				SavePreset(true);
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("キャンセル")) { ImGui::CloseCurrentPopup(); }
+			ImGui::EndPopup();
+		}
+
+		if (ImGui::BeginCombo("読み込み", "プリセットを選択")) {
+			std::vector<std::string> names;
+			std::error_code error;
+			for (fs::directory_iterator it(kPresetDirectory, error), end; !error && it != end; it.increment(error)) {
+				if (it->is_regular_file(error) && it->path().extension() == ".json") {
+					const auto utf8 = it->path().stem().u8string();
+					const std::string name(utf8.begin(), utf8.end());
+					if (ParticleEffectStore::IsValidName(name)) { names.push_back(name); }
+				}
+			}
+			std::sort(names.begin(), names.end());
+			if (names.empty()) { ImGui::TextDisabled("保存済みのプリセットはありません"); }
+			for (const auto& name : names) {
+				if (ImGui::Selectable(name.c_str())) { LoadPreset(name); }
+			}
+			ImGui::EndCombo();
+		}
+		if (!presetMessage_.empty()) { ImGui::TextWrapped("%s", presetMessage_.c_str()); }
+	}
+#endif
+
 	void PostEffectEditor::ImGuiDebug() {
 #ifdef USE_IMGUI
 		ImGui::Begin("ポストエフェクト");
@@ -69,7 +290,7 @@ namespace TKM {
 		}
 		ImGui::Separator();
 		ImGui::TextWrapped("選択中の1種類だけ表示します。前面スプライトとImGuiには適用しません。");
-		ImGui::TextDisabled("確認用の設定です。ファイルへの自動保存は行いません。");
+		ImGuiPresets();
 		ImGui::End();
 #endif
 	}
