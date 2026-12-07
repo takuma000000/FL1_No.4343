@@ -1,5 +1,4 @@
 #pragma once
-#include "Object3d.h"
 #include "ObjectEditor.h"
 #include "ObjectSave.h"
 
@@ -17,12 +16,8 @@ public:
 	/// <summary>
 	/// オブジェクトの保存・編集設定を初期化します。
 	/// </summary>
-	/// <param name="sphere">テスト用Sphere</param>
 	/// <param name="player">Player</param>
-	void Initialize(
-		TKM::Object3d* sphere,
-		Player* player
-	);
+	void Initialize(Player* player);
 
 	/// <summary>
 	/// オブジェクトの保存・編集設定を終了します。

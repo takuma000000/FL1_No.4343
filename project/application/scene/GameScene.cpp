@@ -28,7 +28,7 @@ void GameScene::Initialize() {
 
 	/// ──────────────── 各種初期化処理 ───────────────
 	InitializeObjects();
-	objectSettings_.Initialize(sphere_.get(), player_.get());
+	objectSettings_.Initialize(player_.get());
 	gameUi_.Initialize(dxCommon_);
 	InitializeCamera();
 	if (!InitializeRouteMaps()) {
@@ -39,7 +39,7 @@ void GameScene::Initialize() {
 	const Enemy* enemy = enemyManager_ && !enemyManager_->GetEnemies().empty()
 		? enemyManager_->GetEnemies().front().get()
 		: nullptr;
-	collisionSettings_.Initialize(sphere_.get(), player_.get(), enemy);
+	collisionSettings_.Initialize(player_.get(), enemy);
 
 	/// ──────────────── パーティクル初期化 ───────────────
 	auto particleManager = TKM::ParticleManager::GetInstance();
@@ -113,11 +113,6 @@ void GameScene::Update() {
 		TKM::ParticleEffects::GetInstance()->SetPosition("player_aura", player_->GetPos());
 	}
 
-	// テスト用Sphere更新
-	if (sphere_) {
-		sphere_->Update();
-	}
-
 	/// ──────────────── ルートマップ更新 ───────────────
 	for (auto& routeMap : routeMapObjects_) {
 		if (routeMap) {
@@ -129,9 +124,9 @@ void GameScene::Update() {
 	gameUi_.Update();
 
 	/// ──────── 敵更新 ────────
-	if (enemyManager_ && sphere_) {
+	if (enemyManager_ && player_) {
 		const bool hadEnemy = !enemyManager_->GetEnemies().empty();
-		enemyManager_->Update(deltaTime, sphere_->GetTranslate());
+		enemyManager_->Update(deltaTime, player_->GetPos());
 		if (hadEnemy && enemyManager_->GetEnemies().empty()) {
 			collisionSettings_.UnregisterEnemy();
 		}
@@ -176,11 +171,6 @@ void GameScene::Draw3D() {
 		}
 	}
 
-	// テスト用Sphere描画
-	if (sphere_) {
-		sphere_->Draw(dxCommon_);
-	}
-
 	if (player_) {
 		player_->Draw(dxCommon_);
 	}
@@ -213,7 +203,6 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
 	if (activeCamera) {
 		TKM::ParticleManager::GetInstance()->SetCamera(activeCamera);
 
-		sphere_->SetCamera(activeCamera); // テスト用Sphereにカメラを設定
 		player_->SetCamera(activeCamera); // プレイヤーにカメラを設定
 		if (enemyManager_) {
 			enemyManager_->SetCamera(activeCamera);
@@ -367,20 +356,6 @@ void GameScene::AdvanceRouteMap(bool leftRoute) {
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
 void GameScene::InitializeObjects() {
 
-	// テスト用Sphere生成
-	sphere_ = std::make_unique<TKM::Object3d>();
-	sphere_->Initialize(
-		TKM::Object3dCommon::GetInstance(),
-		dxCommon_
-	);
-	// モデル設定
-	sphere_->SetModel("plane.obj");
-	// 座標・スケール設定
-	constexpr Vector3 kSpherePosition = { 0.0f, 5.0f, 0.0f };
-	constexpr Vector3 kSphereScale = { 3.0f, 3.0f, 3.0f };
-	sphere_->SetTranslate(kSpherePosition);
-	sphere_->SetScale(kSphereScale);
-
 	// プレイヤー生成・初期化
 	player_ = std::make_unique<Player>();
 	player_->Initialize(dxCommon_);
@@ -407,10 +382,6 @@ void GameScene::InitializeCamera() {
 	}
 
 	/// ───────────────── Objectカメラ設定 ───────────────
-	if (sphere_) {
-		sphere_->SetCamera(mainCamera);
-	}
-
 	if (player_) {
 		player_->SetCamera(mainCamera);
 		if (mainCamera) {

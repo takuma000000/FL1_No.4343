@@ -1,34 +1,9 @@
 #include "ObjectSettings.h"
 #include "EnemyManager.h"
 
-void ObjectSettings::Initialize(
-	TKM::Object3d* sphere,
-	Player* player
-) {
+void ObjectSettings::Initialize(Player* player) {
 	// 保存先を設定
 	objectSave_.SetSettingsPath("resources/data/game.json");
-
-	// テスト用Sphereを保存対象へ登録
-	if (sphere) {
-		objectSave_.RegisterObject(
-			"Sphere",
-			[sphere]() {
-				TKM::ObjectSave::Values values{};
-
-				values.position_ = sphere->GetTranslate();
-				values.rotation_ = sphere->GetRotate();
-				values.scale_ = sphere->GetScale();
-				values.visible_ = std::nullopt;
-
-				return values;
-			},
-			[sphere](const TKM::ObjectSave::Values& values) {
-				sphere->SetTranslate(values.position_);
-				sphere->SetRotate(values.rotation_);
-				sphere->SetScale(values.scale_);
-			}
-		);
-	}
 
 	// Playerを保存対象へ登録
 	if (player) {
@@ -69,16 +44,6 @@ void ObjectSettings::Initialize(
 			"Player",
 			[player]() {
 				player->ImGuiDebug();
-			}
-		);
-	}
-
-	// テスト用Sphereを編集対象へ登録
-	if (sphere) {
-		objectEditor_.RegisterObject(
-			"Sphere",
-			[sphere]() {
-				sphere->ImGuiDebug();
 			}
 		);
 	}
