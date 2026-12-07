@@ -8,10 +8,18 @@
 #include "Logger.h"
 #include "CollisionManager.h"
 #include "CsvReader.h"
+#include "AudioManager.h"
 
 #include <cstdlib>
 
 using namespace TKM;
+
+namespace {
+	constexpr char kGameBgm[] = "playBGM.wav";
+#ifdef USE_IMGUI
+	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
+#endif
+}
 
 void GameScene::Initialize() {
 	/// ──────────────── NULLチェック ────────────────
@@ -43,6 +51,15 @@ void GameScene::Initialize() {
 	/// ──────────────── ライトの初期化 ───────────────
 	directionalLight_ = std::make_unique<DirectionalLight>();
 	directionalLight_->Initialize({ 1.0f, 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f }, 1.0f);
+
+	// GAMEに入ったときにBGMを開始し、シーン終了時のAudioManager::Finalizeで停止する。
+	auto* audio = AudioManager::GetInstance();
+	audio->PlaySound(kGameBgm, 1.0f, true);
+#ifdef USE_IMGUI
+	for (const char* sound : kPreviewSounds) {
+		audio->LoadSound(sound);
+	}
+#endif
 }
 
 void GameScene::Finalize() {
@@ -419,6 +436,18 @@ void GameScene::ImGuiDebug() {
 	}
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
+
+	if (ImGui::Begin("SE試聴")) {
+		auto* audio = AudioManager::GetInstance();
+		for (const char* sound : kPreviewSounds) {
+			if (ImGui::Button(sound)) {
+				// 同じSEを連打したときは頭から再生する。
+				audio->StopSound(sound);
+				audio->PlaySound(sound);
+			}
+		}
+	}
+	ImGui::End();
 
 #endif
 }
