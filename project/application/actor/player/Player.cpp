@@ -8,6 +8,26 @@
 #include <numbers>
 #include <cstdio>
 
+namespace {
+	enum class WalkPart { Body, Arm, Boot };
+
+	struct WalkPartSetting {
+		const char* model;
+		Vector3 pivot;
+		WalkPart kind;
+		float side;
+	};
+
+	// モデルの原点は各パーツの支点に揃えてある。+Zが正面。
+	constexpr WalkPartSetting kWalkParts[] = {
+		{ "player/walk_body.obj",       {},                    WalkPart::Body,  0.0f },
+		{ "player/walk_left_arm.obj",   {-1.83f, 1.76f, 0.02f}, WalkPart::Arm,  -1.0f },
+		{ "player/walk_right_arm.obj",  { 1.83f, 1.76f, 0.02f}, WalkPart::Arm,   1.0f },
+		{ "player/walk_left_boot.obj",  {-0.94f,-2.57f, 0.49f}, WalkPart::Boot, -1.0f },
+		{ "player/walk_right_boot.obj", { 0.94f,-2.57f, 0.49f}, WalkPart::Boot,  1.0f },
+	};
+}
+
 Player::Player()
 	: pos_(0.0f, 0.0f, 0.0f)
 	, rotation_(0.0f, 0.0f, 0.0f)
@@ -49,6 +69,19 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	object_->SetScale(size_);
 	object_->Update();
 
+	visualParts_.clear();
+	walkPhase_ = 0.0f;
+	walkBlend_ = 0.0f;
+	for (const auto& setting : kWalkParts) {
+		auto part = std::make_unique<TKM::Object3d>();
+		part->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
+		part->SetModel(setting.model);
+		part->SetParent(object_.get());
+		part->SetCamera(camera_);
+		visualParts_.push_back(std::move(part));
+	}
+	UpdateWalkPose(0.0f, 0.0f);
+
 	auto warmupBullet = std::make_unique<PlayerBullet>();
 	warmupBullet->Initialize(dxCommon_, { 0.0f, -1000.0f, 0.0f }, { 0.0f, 0.0f, 0.0f });
 	warmupBullet->Update();
@@ -60,6 +93,10 @@ void Player::SetCamera(TKM::Camera* camera) {
 
 	if (object_) {
 		object_->SetCamera(camera);
+	}
+
+	for (const auto& part : visualParts_) {
+		part->SetCamera(camera);
 	}
 
 	// すでに飛んでいる弾にもカメラを適用（デバッグカメラ切り替え対応）
@@ -108,13 +145,10 @@ void Player::Damage(int amount) {
 }
 
 void Player::Update(const Stage* stage) {
+	const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
+	const Vector3 prevPos = pos_;
 
 	if (hp_ > 0) {
-
-		const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
-
-		// 移動前の座標を保存しておく
-		const Vector3 prevPos = pos_;
 
 		// 無敵タイマーの更新と被弾中の点滅演出
 		if (invincibleTimer_ > 0) {
@@ -233,6 +267,9 @@ void Player::Update(const Stage* stage) {
 		object_->Update();
 	}
 
+	// 山に阻まれた分を除き、実際に進んだ距離で足運びを更新する。
+	UpdateWalkPose(std::hypot(pos_.x - prevPos.x, pos_.z - prevPos.z), deltaTime);
+
 	// 弾の更新と、消滅した弾の削除
 	for (auto& bullet : bullets_) {
 		bullet->Update();
@@ -242,11 +279,53 @@ void Player::Update(const Stage* stage) {
 		});
 }
 
+void Player::UpdateWalkPose(float distance, float deltaTime) {
+	constexpr float kCycleDistance = 11.0f; // 左右の足で1周する距離
+	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+	const bool moving = distance > 0.001f;
+	const float target = moving ? 1.0f : 0.0f;
+	const float blendStep = 8.0f * (std::max)(deltaTime, 0.0f);
+	walkBlend_ += std::clamp(target - walkBlend_, -blendStep, blendStep);
+	if (moving) {
+		walkPhase_ = std::fmod(walkPhase_ + distance * kTwoPi / kCycleDistance, kTwoPi);
+	} else if (walkBlend_ == 0.0f) {
+		walkPhase_ = 0.0f;
+	}
+
+	const float stride = std::sin(walkPhase_);
+	const float lift = std::cos(walkPhase_);
+	const float bob = std::abs(lift) * 0.20f * walkBlend_;
+	for (std::size_t i = 0; i < visualParts_.size(); ++i) {
+		const auto& setting = kWalkParts[i];
+		Vector3 position = setting.pivot;
+		Vector3 rotation{};
+		switch (setting.kind) {
+		case WalkPart::Body:
+			position.y += bob;
+			rotation.z = stride * 0.045f * walkBlend_;
+			break;
+		case WalkPart::Arm:
+			position.y += bob;
+			rotation.x = -setting.side * stride * 0.40f * walkBlend_;
+			break;
+		case WalkPart::Boot:
+			position.z += setting.side * stride * 0.78f * walkBlend_;
+			position.y += (std::max)(0.0f, setting.side * lift) * 0.52f * walkBlend_;
+			break;
+		}
+		visualParts_[i]->SetTranslate(position);
+		visualParts_[i]->SetRotate(rotation);
+		visualParts_[i]->Update();
+	}
+}
+
 void Player::Draw(TKM::DirectXCommon* dxCommon) {
 
 	// プレイヤー本体の描画（無敵点滅中やHP0時は非表示）
 	if (isVisible_ && object_) {
-		object_->Draw(dxCommon);
+		for (const auto& part : visualParts_) {
+			part->Draw(dxCommon);
+		}
 	}
 
 	// 発射された弾の描画

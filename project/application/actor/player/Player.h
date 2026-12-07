@@ -5,6 +5,7 @@
 #include "PlayerBullet.h"
 #include <memory>
 #include <list>
+#include <vector>
 
 class Input;
 class Stage;
@@ -114,6 +115,8 @@ public:
 	}
 
 private:
+	// 実移動距離から足運びを進め、停止時は立ち姿に戻す。
+	void UpdateWalkPose(float distance, float deltaTime);
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
 	TKM::DirectXCommon* dxCommon_ = nullptr;
@@ -128,7 +131,11 @@ private:
 	float forwardSpeed_ = 0.5f;  // 奥（+Z方向）へ進む速度
 	bool isVisible_ = true;
 
+	// 判定用の全身モデルをルートにし、描画パーツだけを子として動かす。
 	std::unique_ptr<TKM::Object3d> object_ = nullptr;
+	std::vector<std::unique_ptr<TKM::Object3d>> visualParts_;
+	float walkPhase_ = 0.0f;
+	float walkBlend_ = 0.0f;
 
 	// 追従対象カメラと相対オフセット
 	TKM::FollowCamera followCamera_;

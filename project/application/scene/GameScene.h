@@ -88,6 +88,11 @@ public:
 	/// </summary>
 	void InitializeEnemies();
 
+	/// <summary>
+	/// プレイヤーの敗北とステージクリアを判定します。
+	/// </summary>
+	void CheckGameResult();
+
 private:
 	/// <summary>
 	/// 最初のマップセットを読み込みます。

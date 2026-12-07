@@ -5,6 +5,11 @@
             "background": false,
             "id": "UI#2",
             "texture": "effects/circle2.png"
+        },
+        {
+            "background": false,
+            "id": "UI#screen",
+            "texture": "screens/title.png"
         }
     ],
     "sprites": {
@@ -29,6 +34,29 @@
             "size": [
                 512.0,
                 512.0
+            ]
+        },
+        "UI#screen": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                640.0,
+                360.0
+            ],
+            "rotation": 0.0,
+            "size": [
+                720.0,
+                232.0
             ]
         }
     },

@@ -1,5 +1,6 @@
 #define NOMINMAX
 #include "GameScene.h"
+#include "SceneManager.h"
 #include "CameraManager.h"
 #include "ParticleManager.h"
 #include "ParticleEffects.h"
@@ -11,6 +12,7 @@
 #include "Enemy.h"
 #include "AudioManager.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -32,6 +34,7 @@ void GameScene::Initialize() {
 	InitializeObjects();
 	objectSettings_.Initialize(player_.get(), stage_.get());
 	gameUi_.Initialize(dxCommon_);
+	gameUi_.SetPlayer(player_.get());
 	InitializeCamera();
 
 	// 体内の遠景を読み込み、シーンのカメラに合わせて描画する。
@@ -124,9 +127,6 @@ void GameScene::Update() {
 		}
 	}
 
-	/// ──────────────── スプライト更新 ───────────────
-	gameUi_.Update();
-
 	if (stage_) {
 		stage_->Update();
 	}
@@ -184,7 +184,33 @@ void GameScene::Update() {
 		}
 	}
 	// 命中したフレームのHPと、追従更新後のカメラを反映する。
+	gameUi_.Update();
 	gameUi_.UpdateEnemyHpGauges(enemyManager_.get(), TKM::CameraManager::GetInstance()->GetActiveCamera());
+	CheckGameResult();
+}
+
+void GameScene::CheckGameResult() {
+	if (!sceneManager_ || !player_) {
+		return;
+	}
+
+	// 同じフレームに出口へ着いても、HPが尽きた場合はゲームオーバーを優先する。
+	if (player_->GetHp() <= 0) {
+		sceneManager_->ChangeScene("GAMEOVER", SceneTransition::Type::Infection);
+		return;
+	}
+
+	if (!stage_ || !enemyManager_ || !stage_->HasPassedEnd(player_->GetPos())) {
+		return;
+	}
+
+	const auto& enemies = enemyManager_->GetEnemies();
+	const bool hasLivingEnemy = std::any_of(enemies.begin(), enemies.end(), [](const auto& enemy) {
+		return enemy && enemy->IsAlive();
+	});
+	if (!hasLivingEnemy) {
+		sceneManager_->ChangeScene("CLEAR", SceneTransition::Type::Purification);
+	}
 }
 
 void GameScene::Draw() {

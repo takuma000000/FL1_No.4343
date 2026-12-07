@@ -145,6 +145,27 @@ float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
 	return farClip;
 }
 
+bool Stage::HasPassedEnd(const Vector3& position) const {
+	const auto* road = GetRoadObject();
+	const auto* model = road ? road->GetModel() : nullptr;
+	if (!model || !model->HasLocalBounds()) {
+		return false;
+	}
+
+	const auto& scale = road->GetScale();
+	if (std::abs(scale.x) < 0.000001f || std::abs(scale.y) < 0.000001f || std::abs(scale.z) < 0.000001f) {
+		return false;
+	}
+
+	// 保存した道路の位置、回転、スケールに合わせて出口を判定する。
+	auto world = MakeRoadWorld(*road);
+	const Vector3 local = MyMath::Transform(position, MyMath::Inverse4x4(world));
+	const auto& center = model->GetLocalBoundsCenter();
+	const auto& size = model->GetLocalBoundsSize();
+	return std::abs(local.x - center.x) <= size.x * 0.5f &&
+		local.z > center.z + size.z * 0.5f;
+}
+
 Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target, const Vector3& playerSize) const {
 	const auto* road = GetRoadObject();
 	if (!road) {
