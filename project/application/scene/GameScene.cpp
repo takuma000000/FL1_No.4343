@@ -31,6 +31,10 @@ void GameScene::Initialize() {
 	objectSettings_.Initialize(player_.get());
 	gameUi_.Initialize(dxCommon_);
 	InitializeCamera();
+
+	// 体内の遠景を読み込み、シーンのカメラに合わせて描画する。
+	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds");
+	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	if (!InitializeRouteMaps()) {
 		Logger::Log("[Game] Failed to initialize route maps.\n");
 	}
@@ -101,6 +105,7 @@ void GameScene::Update() {
 
 	/// ──────────────── カメラ更新 ───────────────
 	UpdateActiveCamera();
+	skybox_.UpdateRotation(deltaTime);
 
 	/// ──────────────── 移動によるルート選択更新 ───────────────
 	UpdateRouteSelection();
@@ -194,6 +199,8 @@ void GameScene::DrawSprite() {
 }
 
 void GameScene::DrawBack() {
+	// 背景スプライトのさらに奥に描画する。
+	skybox_.Draw();
 	gameUi_.DrawBack();
 }
 
@@ -201,6 +208,7 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
 	auto activeCamera = TKM::CameraManager::GetInstance()->Update();
 
 	if (activeCamera) {
+		skybox_.SetCamera(activeCamera);
 		TKM::ParticleManager::GetInstance()->SetCamera(activeCamera);
 
 		player_->SetCamera(activeCamera); // プレイヤーにカメラを設定
@@ -407,6 +415,7 @@ void GameScene::ImGuiDebug() {
 	}
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
+	skybox_.ImGuiUpdate();
 
 #endif
 }

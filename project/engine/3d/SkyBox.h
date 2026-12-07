@@ -33,9 +33,9 @@ namespace TKM {
 		void Draw();
 
 		/// <summary>
-		/// 回転を更新します。
+		/// 経過秒数に応じて背景の流れを更新します。
 		/// </summary>
-		void UpdateRotation();
+		void UpdateRotation(float deltaTime);
 
 		/// <summary>
 		/// ImGui調整項目を更新します。
@@ -138,9 +138,10 @@ namespace TKM {
 		// Transform
 		//=============================================================
 
-		Vector3 scale_ = { 1000.0f, 1000.0f, 1000.0f };      // スケール
+		static constexpr Vector3 kDefaultScale = { 100.0f, 100.0f, 100.0f };
+		static constexpr float kDefaultFlowSpeed = 1.0f; // 度/秒
+		Vector3 scale_ = kDefaultScale;
 		Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };            // 回転
-		Vector3 translation_ = { 0.0f, 0.0f, 0.0f };         // 位置
 
 		//=============================================================
 		// カメラ・テクスチャ
@@ -156,7 +157,7 @@ namespace TKM {
 		// パラメータ
 		//=============================================================
 
-		float rotationSpeedX_ = 0.002f; // X回転速度
+		float flowSpeed_ = kDefaultFlowSpeed; // Y軸周りの流れ（度/秒）
 
 		//=============================================================
 		// 内部生成処理

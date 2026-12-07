@@ -6,6 +6,7 @@
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
 #include "GameUi.h"
+#include "SkyBox.h"
 
 #include <memory>
 #include <string>
@@ -124,6 +125,7 @@ private:
 	//======================================================================
 	// カメラ / ライト / スカイボックス
 	//======================================================================
+	TKM::Skybox skybox_; // GAMEの体内遠景
 	std::unique_ptr<TKM::DirectionalLight> directionalLight_ = nullptr; // ディレクショナルライト
 	//======================================================================
 	// プレイヤー

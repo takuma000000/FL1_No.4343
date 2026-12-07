@@ -1,4 +1,5 @@
-#include "Skybox.h"
+#include "SkyBox.h"
+#include <cmath>
 #include <d3dx12.h>
 #include <dxcapi.h> // DXC関連
 
@@ -115,6 +116,9 @@ namespace TKM {
 		samplerDesc.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDesc.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDesc.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDesc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+		samplerDesc.MaxAnisotropy = 1;
+		samplerDesc.MaxLOD = D3D12_FLOAT32_MAX;
 		samplerDesc.ShaderRegister = 0;
 		samplerDesc.RegisterSpace = 0;
 		samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -185,8 +189,6 @@ namespace TKM {
 	void Skybox::Draw() {
 		if (!camera_) return;
 
-		translation_ = camera_->GetTranslate(); // カメラ位置＝スカイボックスの位置
-
 		// コマンドリスト取得
 		ID3D12GraphicsCommandList* cmdList = dxCommon_->GetCommandList();
 		cmdList->SetPipelineState(pipelineState_.Get());
@@ -194,14 +196,14 @@ namespace TKM {
 		cmdList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 		cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		// ViewMatrixの位置成分を無効化（スカイボックスが固定されるように）
+		// カメラの回転だけを反映し、移動しても遠景がずれないようにする。
 		Matrix4x4 view = camera_->GetViewMatrix();
 		view.m[3][0] = 0.0f;
 		view.m[3][1] = 0.0f;
 		view.m[3][2] = 0.0f;
 
 		Matrix4x4 proj = camera_->GetProjectionMatrix(); // プロジェクション行列
-		Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, translation_); // ワールド行列
+		Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, { 0.0f, 0.0f, 0.0f }); // ワールド行列
 
 		mappedData_->viewProjection_ = MyMath::Multiply(view, proj); // VP行列計算
 		mappedData_->world_ = world; // ワールド行列セット
@@ -217,22 +219,23 @@ namespace TKM {
 		cmdList->DrawInstanced(vertexCount_, 1, 0, 0); // 描画
 	}
 
-	void Skybox::UpdateRotation() {
-		constexpr float kTwoPi = 6.2831853f;
-
-		rotation_.x -= rotationSpeedX_;
-		if (rotation_.x > kTwoPi) rotation_.x -= kTwoPi;
-		if (rotation_.x < 0.0f)   rotation_.x += kTwoPi;
+	void Skybox::UpdateRotation(float deltaTime) {
+		constexpr float kPi = 3.14159265f;
+		rotation_.y = std::fmod(rotation_.y + flowSpeed_ * (kPi / 180.0f) * deltaTime, 2.0f * kPi);
 	}
 
 	void Skybox::ImGuiUpdate() {
 #ifdef USE_IMGUI
-		ImGui::Begin("スカイボックス");
-		ImGui::DragFloat3("スケール", &scale_.x, 0.1f, 0.0f, 100.0f);
-		ImGui::Separator();
-		ImGui::DragFloat("回転速度 X軸", &rotationSpeedX_, 0.0001f, -0.02f, 0.02f);
-		ImGui::Separator();
-		ImGui::Text("上下の傾き: %.3f rad", rotation_.x);
+		if (ImGui::Begin("スカイボックス")) {
+			ImGui::DragFloat3("大きさ (X / Y / Z)", &scale_.x, 1.0f, 10.0f, 1000.0f, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SetItemTooltip("軸ごとの比率を変えると遠景が伸び縮みします。");
+			ImGui::SliderFloat("流れる速さ", &flowSpeed_, -5.0f, 5.0f, "%.1f 度/秒");
+			if (ImGui::Button("初期値に戻す")) {
+				scale_ = kDefaultScale;
+				rotation_ = {};
+				flowSpeed_ = kDefaultFlowSpeed;
+			}
+		}
 		ImGui::End();
 #endif
 	}
