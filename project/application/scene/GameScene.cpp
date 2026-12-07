@@ -17,6 +17,8 @@
 using namespace TKM;
 
 namespace {
+	// 直線ステージの確認中はルートマップを配置しない。
+	constexpr bool kEnableRouteMaps = false;
 	constexpr char kGameBgm[] = "playBGM.wav";
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
@@ -38,8 +40,13 @@ void GameScene::Initialize() {
 	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds", true);
 	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	skybox_.SetCameraParallax(true);
-	if (!InitializeRouteMaps()) {
-		Logger::Log("[Game] Failed to initialize route maps.\n");
+	if constexpr (kEnableRouteMaps) {
+		if (!InitializeRouteMaps()) {
+			Logger::Log("[Game] Failed to initialize route maps.\n");
+		}
+	} else {
+		// ルートマップ読み込み時と同じ位置から開始する。
+		player_->SetPos({ 0.0f, 0.0f, 0.0f });
 	}
 	InitializeEnemies(); // カメラ初期化後に敵を生成する
 	objectSettings_.RegisterEnemy(enemyManager_.get());
@@ -109,7 +116,9 @@ void GameScene::Update() {
 	skybox_.UpdateRotation(deltaTime);
 
 	/// ──────────────── 移動によるルート選択更新 ───────────────
-	UpdateRouteSelection();
+	if constexpr (kEnableRouteMaps) {
+		UpdateRouteSelection();
+	}
 
 	/// ──────────────── 3Dオブジェクト更新 ───────────────
 	// Player内で移動→追従カメラ行列→オブジェクト行列の順に更新する
