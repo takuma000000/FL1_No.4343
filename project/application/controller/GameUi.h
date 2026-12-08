@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SpriteSettings.h"
+#include <array>
 #include <memory>
 
 class Player;
@@ -44,7 +45,7 @@ public:
 	/// <summary>
 	/// HP・体温ゲージの参照元プレイヤーを設定します。
 	/// </summary>
-	void SetPlayer(const Player* player) { player_ = player; }
+	void SetPlayer(const Player* player);
 
 private:
 	// layout_ が所有するスプライトと、入力キー・通常色の組。
@@ -65,9 +66,10 @@ private:
 	void UpdateHpGauge();
 
 	/// <summary>
-	/// プレイヤーの体温に合わせてゲージバーの長さと色を更新します。
+	/// プレイヤーの体温に合わせて液柱、目盛り上の指標、数値を更新します。
 	/// </summary>
 	void UpdateTempGauge();
+	void InitializeThermometer();
 
 	// UIエディタで保存した配置と、描画するスプライト本体。
 	SpriteSettings layout_;
@@ -92,8 +94,8 @@ private:
 	Vector2 hpGaugeSize_ = { 240.0f, 22.0f };
 
 	// 体温ゲージ用（下側）
-	std::unique_ptr<TKM::Sprite> tempGaugeBg_;   // 体温ゲージ背景
-	std::unique_ptr<TKM::Sprite> tempGaugeBar_;  // 体温ゲージ中身（伸び縮みするバー）
-	Vector2 gaugePos_ = { 40.0f, 68.0f };        // HPバーのすぐ下（Y=68）に配置
-	Vector2 gaugeSize_ = { 240.0f, 18.0f };
+	std::unique_ptr<TKM::Sprite> thermometerFace_; // 目盛り付きの文字盤
+	std::unique_ptr<TKM::Sprite> thermometerFill_; // 体温に応じて伸びる液柱
+	std::unique_ptr<TKM::Sprite> thermometerMarker_;
+	std::array<std::unique_ptr<TKM::Sprite>, 3> thermometerDigits_; // 整数2桁と小数1桁
 };

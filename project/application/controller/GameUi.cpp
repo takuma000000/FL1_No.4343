@@ -9,9 +9,14 @@
 #include "WindowsAPI.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <limits>
 
 namespace {
+	constexpr Vector2 kThermometerPosition{ 40.0f, 68.0f };
+	constexpr float kTemperatureTrackStart = 18.0f;
+	constexpr float kTemperatureTrackWidth = 204.0f;
+	constexpr Vector2 kTemperatureGlyphSize{ 36.0f, 64.0f };
 	constexpr char kWhiteTexture[] = "resources/texture/others/white1x1.png";
 	struct KeyTextureBinding {
 		unsigned char key;
@@ -61,27 +66,45 @@ void GameUi::Initialize(TKM::DirectXCommon* dxCommon) {
 	hpGaugeBar_->SetSize({ hpGaugeSize_.x - 4.0f, hpGaugeSize_.y - 4.0f });
 	hpGaugeBar_->SetColor({ 0.2f, 0.9f, 0.3f, 1.0f });
 
-	// --- 体温ゲージ（下段） ---
-	tempGaugeBg_ = std::make_unique<TKM::Sprite>();
-	tempGaugeBg_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
-	tempGaugeBg_->SetAutoAdjustTextureSize(false);
-	tempGaugeBg_->SetAnchorPoint({ 0.0f, 0.0f });
-	tempGaugeBg_->SetPosition(gaugePos_);
-	tempGaugeBg_->SetSize(gaugeSize_);
-	tempGaugeBg_->SetColor({ 0.1f, 0.1f, 0.15f, 0.85f });
-
-	tempGaugeBar_ = std::make_unique<TKM::Sprite>();
-	tempGaugeBar_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
-	tempGaugeBar_->SetAutoAdjustTextureSize(false);
-	tempGaugeBar_->SetAnchorPoint({ 0.0f, 0.0f });
-	tempGaugeBar_->SetPosition({ gaugePos_.x + 2.0f, gaugePos_.y + 2.0f });
-	tempGaugeBar_->SetSize({ 0.0f, gaugeSize_.y - 4.0f });
-	tempGaugeBar_->SetColor({ 0.2f, 0.85f, 0.4f, 1.0f });
-
+	InitializeThermometer();
 	hpGaugeBg_->Update();
 	hpGaugeBar_->Update();
-	tempGaugeBg_->Update();
-	tempGaugeBar_->Update();
+}
+
+void GameUi::InitializeThermometer() {
+	const auto makeSprite = [this](const char* texture, const Vector2& sourceSize) {
+		auto sprite = std::make_unique<TKM::Sprite>();
+		sprite->SetEditorEnabled(false);
+		sprite->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon_, texture);
+		sprite->SetAutoAdjustTextureSize(false);
+		sprite->SetTextureSize(sourceSize);
+		sprite->SetAnchorPoint({ 0.0f, 0.0f });
+		return sprite;
+	};
+
+	thermometerFace_ = makeSprite("resources/texture/hud/thermometer.png", { 480.0f, 124.0f });
+	thermometerFace_->SetPosition(kThermometerPosition);
+	thermometerFace_->SetSize({ 240.0f, 62.0f });
+	thermometerFace_->Update();
+
+	thermometerFill_ = makeSprite(kWhiteTexture, { 1.0f, 1.0f });
+	thermometerFill_->SetPosition({ kThermometerPosition.x + kTemperatureTrackStart, kThermometerPosition.y + 26.0f });
+	thermometerMarker_ = makeSprite(kWhiteTexture, { 1.0f, 1.0f });
+	thermometerMarker_->SetSize({ 2.0f, 9.0f });
+
+	constexpr float digitOffsets[]{ 164.0f, 178.0f, 197.0f };
+	for (std::size_t i = 0; i < thermometerDigits_.size(); ++i) {
+		auto& digit = thermometerDigits_[i];
+		digit = makeSprite("resources/texture/hud/thermometerDigits.png", kTemperatureGlyphSize);
+		digit->SetPosition({ kThermometerPosition.x + digitOffsets[i], kThermometerPosition.y + 2.0f });
+		digit->SetSize({ 14.0f, 22.0f });
+	}
+	UpdateTempGauge();
+}
+
+void GameUi::SetPlayer(const Player* player) {
+	player_ = player;
+	UpdateTempGauge();
 }
 
 void GameUi::Update() {
@@ -209,11 +232,13 @@ void GameUi::DrawFront() {
 	if (hpGaugeBar_) {
 		hpGaugeBar_->Draw();
 	}
-	if (tempGaugeBg_) {
-		tempGaugeBg_->Draw();
-	}
-	if (tempGaugeBar_) {
-		tempGaugeBar_->Draw();
+	if (thermometerFace_) {
+		thermometerFace_->Draw();
+		thermometerFill_->Draw();
+		thermometerMarker_->Draw();
+		for (auto& digit : thermometerDigits_) {
+			digit->Draw();
+		}
 	}
 }
 
@@ -223,8 +248,12 @@ void GameUi::Finalize() {
 	dxCommon_ = nullptr;
 	hpGaugeBar_.reset();
 	hpGaugeBg_.reset();
-	tempGaugeBar_.reset();
-	tempGaugeBg_.reset();
+	thermometerFill_.reset();
+	thermometerMarker_.reset();
+	thermometerFace_.reset();
+	for (auto& digit : thermometerDigits_) {
+		digit.reset();
+	}
 	player_ = nullptr;
 
 	keyIndicators_.clear();
@@ -271,26 +300,33 @@ void GameUi::UpdateHpGauge() {
 }
 
 void GameUi::UpdateTempGauge() {
-	if (!player_ || !tempGaugeBg_ || !tempGaugeBar_) {
+	if (!thermometerFace_) {
 		return;
 	}
 
-	const float ratio = std::clamp<float>(player_->GetMoveGaugeRatio(), 0.0f, 1.0f);
-	const float maxBarWidth = gaugeSize_.x - 4.0f;
+	const float ratio = player_ ? std::clamp(player_->GetMoveGaugeRatio(), 0.0f, 1.0f) : 0.0f;
+	const float bodyTemp = player_ ? player_->GetBodyTemperature() : 36.0f;
+	const float width = kTemperatureTrackWidth * ratio;
+	const Vector4 color = bodyTemp >= 40.8f ? Vector4{ 1.0f, 0.27f, 0.32f, 1.0f }
+		: bodyTemp >= 38.5f ? Vector4{ 1.0f, 0.65f, 0.19f, 1.0f }
+		: Vector4{ 0.28f, 0.78f, 0.97f, 1.0f };
 
-	tempGaugeBar_->SetSize({ maxBarWidth * ratio, gaugeSize_.y - 4.0f });
+	thermometerFill_->SetSize({ width, 4.0f });
+	thermometerFill_->SetColor(color);
+	thermometerFill_->Update();
+	thermometerMarker_->SetPosition({
+		kThermometerPosition.x + kTemperatureTrackStart + width - 1.0f,
+		kThermometerPosition.y + 23.5f
+	});
+	thermometerMarker_->SetColor({ 0.9f, 0.96f, 1.0f, 1.0f });
+	thermometerMarker_->Update();
 
-	const float bodyTemp = player_->GetBodyTemperature();
-	if (bodyTemp >= 40.8f) {
-		tempGaugeBar_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f }); // 危険（赤）
+	const int tenths = static_cast<int>(std::lround(bodyTemp * 10.0f));
+	const int digits[]{ tenths / 100, (tenths / 10) % 10, tenths % 10 };
+	for (std::size_t i = 0; i < thermometerDigits_.size(); ++i) {
+		auto& digit = *thermometerDigits_[i];
+		digit.SetTextureLeftTop({ static_cast<float>(digits[i]) * kTemperatureGlyphSize.x, 0.0f });
+		digit.SetColor({ 0.91f, 0.95f, 0.98f, 1.0f });
+		digit.Update();
 	}
-	else if (bodyTemp >= 38.5f) {
-		tempGaugeBar_->SetColor({ 1.0f, 0.6f, 0.1f, 1.0f }); // 注意（オレンジ）
-	}
-	else {
-		tempGaugeBar_->SetColor({ 0.2f, 0.85f, 0.4f, 1.0f }); // 平熱付近（緑）
-	}
-
-	tempGaugeBg_->Update();
-	tempGaugeBar_->Update();
 }
