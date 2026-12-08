@@ -53,7 +53,7 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 	routeRoot_->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
 	ResetRoadTransforms();
 
-	// 全区間で4組の描画枠と共有モデルを使い回す。分岐中にモデルを読み込まない。
+	// 最大5区間の描画枠と共有モデルを使い回す。分岐中にモデルを読み込まない。
 	for (const auto& paths : kModelPaths) {
 		TKM::ModelManager::GetInstance()->LoadModel(paths.floor, dxCommon);
 		TKM::ModelManager::GetInstance()->LoadModel(paths.folds, dxCommon);

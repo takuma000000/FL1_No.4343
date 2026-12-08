@@ -26,6 +26,7 @@ namespace StageRoute {
 	inline constexpr float kDestinationLength = 5.5f;
 	inline constexpr float kDestinationGoal = 4.4f;
 	inline constexpr int kChoiceCount = 5;
+	inline constexpr std::size_t kMaxActiveSections = 5;
 
 	struct Interval {
 		float left;
@@ -124,11 +125,17 @@ namespace StageRoute {
 		int Choices() const { return choices_; }
 
 		bool Advance(float x, float z, float halfDepth) {
+			// 選択済みの通路を抜けるまでは、背後のY字も描画・当たり判定に残す。
+			if (retainingPreviousJunction_ && z - (sections_[0].z + kConnectorLength) >= halfDepth) {
+				retainingPreviousJunction_ = false;
+				--count_; // 前のY字は配列の末尾に置いている。
+				return true;
+			}
 			if (choices_ == kChoiceCount) { return false; }
 
 			const auto& left = sections_[junctionIndex_ + 1];
 			const auto& right = sections_[junctionIndex_ + 2];
-			// 分岐面をプレイヤー全体が通過してから前の区間を外す。
+			// 分岐面をプレイヤー全体が通過したら、選択を確定する。
 			if (z - left.z < halfDepth + 0.20f) { return false; }
 			for (const auto* next : { &left, &right }) {
 				const auto lanes = GetCrossSection(next->kind, z - next->z);
@@ -136,6 +143,8 @@ namespace StageRoute {
 					continue;
 				}
 				const Section chosen = *next;
+				const Section previousJunction = sections_[junctionIndex_];
+				// ひとつ前に選んだ通路と、今回の未選択側はここで外す。
 				sections_[0] = chosen;
 				++choices_;
 				const float nextX = chosen.x + ConnectorExit(chosen.kind);
@@ -147,6 +156,8 @@ namespace StageRoute {
 					sections_[1] = { Kind::Junction, nextX, exitZ - kJunctionStart };
 					SetJunction(1);
 				}
+				sections_[count_++] = previousJunction;
+				retainingPreviousJunction_ = true;
 				return true;
 			}
 			return false;
@@ -190,7 +201,8 @@ namespace StageRoute {
 			count_ = index + 3;
 		}
 
-		std::array<Section, 4> sections_{};
+		std::array<Section, kMaxActiveSections> sections_{};
+		bool retainingPreviousJunction_ = false;
 		std::size_t count_ = 0;
 		std::size_t junctionIndex_ = 0;
 		int choices_ = 0;

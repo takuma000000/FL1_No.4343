@@ -77,7 +77,7 @@ private:
 		std::unique_ptr<TKM::Object3d> folds;
 	};
 	std::unique_ptr<TKM::Object3d> routeRoot_;
-	std::array<RoadModels, 4> roadModels_;
+	std::array<RoadModels, StageRoute::kMaxActiveSections> roadModels_;
 	StageRoute::Route route_;
 	Vector3 floorColor_ = kDefaultFloorColor;
 	Vector3 mountainColor_ = kDefaultMountainColor;
