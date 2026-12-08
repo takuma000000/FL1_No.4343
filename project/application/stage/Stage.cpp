@@ -1,8 +1,9 @@
 #include "Stage.h"
 
-#include "Object3dCommon.h"
 #include "Camera.h"
 #include "Model.h"
+#include "ModelManager.h"
+#include "Object3dCommon.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,257 +17,208 @@
 #endif
 
 namespace {
-	struct MountainBounds {
-		float minX;
-		float maxX;
-		float minZ;
-		float maxZ;
+	using StageRoute::Kind;
+	using StageRoute::Section;
+
+	struct ModelPaths {
+		const char* floor;
+		const char* folds;
 	};
-
-	// straightRoad.obj の山の裾を、左右の列と手前中央の列に分けたローカル範囲。
-	// 路面は含めず、プレイヤーはXZ平面上でこの範囲を横切れない。
-	constexpr MountainBounds kMountainBounds[] = {
-		{ -5.00f, -3.17f, -9.59f, -8.0f },
-		{ -5.04f, -3.23f, -8.0f, -4.0f },
-		{ -5.04f, -2.85f, -4.0f,  0.0f },
-		{ -5.04f, -2.34f,  0.0f,  2.0f },
-		{ -5.04f, -2.20f,  2.0f,  4.0f },
-		{ -5.04f, -2.40f,  4.0f,  6.0f },
-		{ -5.04f, -2.48f,  6.0f,  9.18f },
-
-		{ 3.23f, 5.04f, -9.59f, -8.0f },
-		{ 2.95f, 5.04f, -8.0f, -6.0f },
-		{ 2.85f, 5.04f, -6.0f, -4.0f },
-		{ 2.05f, 5.04f, -4.0f,  4.0f },
-		{ 2.66f, 5.04f,  4.0f,  6.0f },
-		{ 2.73f, 5.04f,  6.0f,  9.18f },
-
-		{ -1.77f, 1.50f, -9.59f, -6.0f },
-		{ -1.26f, 1.00f, -6.0f,  -4.0f },
+	constexpr ModelPaths kModelPaths[] = {
+		{ "stageRoute/junctionFloor.obj", "stageRoute/junctionFolds.obj" },
+		{ "stageRoute/leftFloor.obj", "stageRoute/leftFolds.obj" },
+		{ "stageRoute/rightFloor.obj", "stageRoute/rightFolds.obj" },
+		{ "stageRoute/destinationFloor.obj", "stageRoute/destinationFolds.obj" },
 	};
-
-	// 線分が各軸の範囲に入っている時間の共通部分を求める。
-	bool ClipMovementAxis(float start, float delta, float min, float max, float& entry, float& exit) {
-		if (std::abs(delta) < 0.000001f) {
-			return start >= min && start <= max;
-		}
-
-		const float first = (min - start) / delta;
-		const float last = (max - start) / delta;
-		entry = (std::max)(entry, (std::min)(first, last));
-		exit = (std::min)(exit, (std::max)(first, last));
-		return entry <= exit;
-	}
 
 	Matrix4x4 MakeRoadWorld(const TKM::Object3d& road) {
 		return MyMath::MakeAffineMatrix(road.GetScale(), road.GetRotate(), road.GetTranslate());
 	}
 
-	struct RoadSetting {
-		const char* modelPath;
-		Vector3 position;
-		Vector3 scale;
-	};
+	bool HasUsableScale(const Vector3& scale) {
+		return std::abs(scale.x) > 0.000001f && std::abs(scale.y) > 0.000001f && std::abs(scale.z) > 0.000001f;
+	}
 
-	constexpr RoadSetting kRoadSettings[] = {
-		{
-			"straightRoad/straightRoad.obj",
-			{ 0.0f, -3.05f, 13.5f },
-			{ 7.792f, 9.1f, 22.0f },
-		},
-	};
+	Vector2 LocalHalfSize(const Matrix4x4& inverse, const Vector3& size) {
+		return {
+			0.5f * (size.x * std::abs(inverse.m[0][0]) + size.z * std::abs(inverse.m[2][0])),
+			0.5f * (size.x * std::abs(inverse.m[0][2]) + size.z * std::abs(inverse.m[2][2]))
+		};
+	}
 }
 
 void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
-	roadObjects_.clear();
+	route_ = {};
+	routeRoot_ = std::make_unique<TKM::Object3d>();
+	routeRoot_->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
+	ResetRoadTransforms();
 
-	for (const auto& setting : kRoadSettings) {
-		auto road = std::make_unique<TKM::Object3d>();
-		road->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
-		road->SetModel(setting.modelPath);
-		roadObjects_.push_back(std::move(road));
+	// 全区間で4組の描画枠と共有モデルを使い回す。分岐中にモデルを読み込まない。
+	for (const auto& paths : kModelPaths) {
+		TKM::ModelManager::GetInstance()->LoadModel(paths.floor, dxCommon);
+		TKM::ModelManager::GetInstance()->LoadModel(paths.folds, dxCommon);
 	}
-
-	// 全体モデルは寸法と配置の基準にし、地面と山は別々に着色して描画する。
-	const auto createPart = [&](const char* path) {
+	const auto createPart = [&] {
 		auto part = std::make_unique<TKM::Object3d>();
 		part->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
-		part->SetModel(path);
-		part->SetParent(GetRoadObject());
+		part->SetParent(routeRoot_.get());
 		part->SetUseObjectColor(true);
 		part->SetObjectLightingEnabled(false);
 		return part;
 	};
-	floor_ = createPart("straightRoad/floor.obj");
-	mountains_ = createPart("straightRoad/folds.obj");
+	for (auto& models : roadModels_) {
+		models.floor = createPart();
+		models.folds = createPart();
+	}
+	ApplyRoute();
+}
 
-	ResetRoadTransforms();
+void Stage::ApplyRoute() {
+	for (std::size_t i = 0; i < route_.Count(); ++i) {
+		const auto& section = route_.Sections()[i];
+		const auto& paths = kModelPaths[static_cast<std::size_t>(section.kind)];
+		auto& models = roadModels_[i];
+		models.floor->SetModel(paths.floor);
+		models.folds->SetModel(paths.folds);
+		const Vector3 position{ section.x, 0.0f, section.z };
+		models.floor->SetTranslate(position);
+		models.folds->SetTranslate(position);
+	}
 }
 
 void Stage::ResetRoadTransforms() {
-	for (std::size_t i = 0; i < roadObjects_.size(); ++i) {
-		const auto& setting = kRoadSettings[i];
-		const auto& road = roadObjects_[i];
-		road->SetTranslate(setting.position);
-		road->SetRotate({ 0.0f, 0.0f, 0.0f });
-		road->SetScale(setting.scale);
+	routeRoot_->SetTranslate({ 0.0f, -3.05f, 13.5f });
+	routeRoot_->SetRotate({ 0.0f, 0.0f, 0.0f });
+	routeRoot_->SetScale({ 7.792f, 9.1f, 22.0f });
+}
+
+void Stage::AdvanceRoute(const Vector3& position, const Vector3& playerSize) {
+	if (!HasUsableScale(routeRoot_->GetScale())) { return; }
+	const auto inverse = MyMath::Inverse4x4(MakeRoadWorld(*routeRoot_));
+	const auto local = MyMath::Transform(position, inverse);
+	if (route_.Advance(local.x, local.z, LocalHalfSize(inverse, playerSize).y)) {
+		ApplyRoute();
 	}
 }
 
 void Stage::Update() {
-	for (auto& road : roadObjects_) {
-		road->Update();
+	routeRoot_->Update();
+	for (std::size_t i = 0; i < route_.Count(); ++i) {
+		auto& models = roadModels_[i];
+		models.floor->SetColor({ floorColor_.x, floorColor_.y, floorColor_.z, 1.0f });
+		models.floor->Update();
+		models.folds->SetColor({ mountainColor_.x, mountainColor_.y, mountainColor_.z, 1.0f });
+		models.folds->Update();
 	}
-	floor_->SetColor({ floorColor_.x, floorColor_.y, floorColor_.z, 1.0f });
-	floor_->Update();
-	mountains_->SetColor({ mountainColor_.x, mountainColor_.y, mountainColor_.z, 1.0f });
-	mountains_->Update();
 }
 
 void Stage::Draw(TKM::DirectXCommon* dxCommon) {
-	floor_->Draw(dxCommon);
-	mountains_->Draw(dxCommon);
+	for (std::size_t i = 0; i < route_.Count(); ++i) {
+		roadModels_[i].floor->Draw(dxCommon);
+		roadModels_[i].folds->Draw(dxCommon);
+	}
 }
 
 void Stage::SetCamera(TKM::Camera* camera) {
-	for (auto& road : roadObjects_) {
-		road->SetCamera(camera);
+	routeRoot_->SetCamera(camera);
+	for (auto& models : roadModels_) {
+		models.floor->SetCamera(camera);
+		models.folds->SetCamera(camera);
 	}
-	floor_->SetCamera(camera);
-	mountains_->SetCamera(camera);
 }
 
 float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
-	constexpr float kMinimumFarClip = 200.0f;
-	constexpr float kDepthMargin = 16.0f;
-	float farClip = kMinimumFarClip;
-
-	for (const auto& road : roadObjects_) {
-		const auto* model = road->GetModel();
-		if (!model || !model->HasLocalBounds()) {
-			continue;
-		}
-
-		// ImGuiで編集した位置・回転・スケールから、ビュー空間の奥端を求める。
-		const Matrix4x4 world = MakeRoadWorld(*road);
-		const Matrix4x4 worldView = MyMath::Multiply(world, camera.GetViewMatrix());
-		const Vector3 center = MyMath::Transform(model->GetLocalBoundsCenter(), worldView);
+	float farClip = 200.0f;
+	const auto worldView = MyMath::Multiply(MakeRoadWorld(*routeRoot_), camera.GetViewMatrix());
+	for (std::size_t i = 0; i < route_.Count(); ++i) {
+		const auto& section = route_.Sections()[i];
+		const auto* model = roadModels_[i].folds->GetModel();
+		if (!model || !model->HasLocalBounds()) { continue; }
+		const Vector3 center = MyMath::Transform(
+			model->GetLocalBoundsCenter() + Vector3{ section.x, 0.0f, section.z }, worldView);
 		const Vector3 size = model->GetLocalBoundsSize();
-		const float halfDepth = 0.5f * (
-			size.x * std::abs(worldView.m[0][2]) +
-			size.y * std::abs(worldView.m[1][2]) +
-			size.z * std::abs(worldView.m[2][2]));
-
-		farClip = (std::max)(farClip, center.z + halfDepth + kDepthMargin);
+		const float depth = 0.5f * (size.x * std::abs(worldView.m[0][2])
+			+ size.y * std::abs(worldView.m[1][2]) + size.z * std::abs(worldView.m[2][2]));
+		farClip = (std::max)(farClip, center.z + depth + 16.0f);
 	}
-
 	return farClip;
 }
 
-bool Stage::HasPassedEnd(const Vector3& position) const {
-	const auto* road = GetRoadObject();
-	const auto* model = road ? road->GetModel() : nullptr;
-	if (!model || !model->HasLocalBounds()) {
-		return false;
-	}
-
-	const auto& scale = road->GetScale();
-	if (std::abs(scale.x) < 0.000001f || std::abs(scale.y) < 0.000001f || std::abs(scale.z) < 0.000001f) {
-		return false;
-	}
-
-	// 保存した道路の位置、回転、スケールに合わせて出口を判定する。
-	auto world = MakeRoadWorld(*road);
-	const Vector3 local = MyMath::Transform(position, MyMath::Inverse4x4(world));
-	const auto& center = model->GetLocalBoundsCenter();
-	const auto& size = model->GetLocalBoundsSize();
-	return std::abs(local.x - center.x) <= size.x * 0.5f &&
-		local.z > center.z + size.z * 0.5f;
+bool Stage::HasReachedDestination(const Vector3& position) const {
+	if (!HasUsableScale(routeRoot_->GetScale())) { return false; }
+	const auto local = MyMath::Transform(position, MyMath::Inverse4x4(MakeRoadWorld(*routeRoot_)));
+	return route_.IsAtDestination(local.x, local.z);
 }
 
 Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target, const Vector3& playerSize) const {
-	const auto* road = GetRoadObject();
-	if (!road) {
-		return target;
-	}
+	if (!HasUsableScale(routeRoot_->GetScale())) { return target; }
+	const auto inverse = MyMath::Inverse4x4(MakeRoadWorld(*routeRoot_));
+	const auto halfSize = LocalHalfSize(inverse, playerSize);
+	const auto localStart = MyMath::Transform(start, inverse);
+	const auto localTarget = MyMath::Transform(target, inverse);
 
-	const auto& scale = road->GetScale();
-	if (std::abs(scale.x) < 0.000001f || std::abs(scale.y) < 0.000001f || std::abs(scale.z) < 0.000001f) {
-		return target;
-	}
-
-	Matrix4x4 world = MakeRoadWorld(*road);
-	const Matrix4x4 inverse = MyMath::Inverse4x4(world);
-	// プレイヤー本体のXZの大きさを、道路と同じ座標系に換算する。
-	const float halfX = 0.5f * (playerSize.x * std::abs(inverse.m[0][0]) + playerSize.z * std::abs(inverse.m[2][0]));
-	const float halfZ = 0.5f * (playerSize.x * std::abs(inverse.m[0][2]) + playerSize.z * std::abs(inverse.m[2][2]));
-
-	const auto sweep = [&](const Vector3& from, const Vector3& to) {
-		const Vector3 localStart = MyMath::Transform(from, inverse);
-		const Vector3 localDelta = MyMath::TransformNormal(to - from, inverse);
-		float allowed = 1.0f;
-		for (const auto& mountain : kMountainBounds) {
-			const float minX = mountain.minX - halfX;
-			const float maxX = mountain.maxX + halfX;
-			const float minZ = mountain.minZ - halfZ;
-			const float maxZ = mountain.maxZ + halfZ;
-
-			// すでに重なっているときは、最寄りの面から抜ける方向だけ許可する。
-			if (localStart.x > minX && localStart.x < maxX && localStart.z > minZ && localStart.z < maxZ) {
-				const float left = localStart.x - minX;
-				const float right = maxX - localStart.x;
-				const float back = localStart.z - minZ;
-				const float front = maxZ - localStart.z;
-				const float nearest = (std::min)({ left, right, back, front });
-				if ((left == nearest && localDelta.x < 0.0f) ||
-					(right == nearest && localDelta.x > 0.0f) ||
-					(back == nearest && localDelta.z < 0.0f) ||
-					(front == nearest && localDelta.z > 0.0f)) {
-					continue;
-				}
-				return from;
-			}
-
-			float entry = 0.0f;
-			float exit = allowed;
-			if (ClipMovementAxis(localStart.x, localDelta.x, minX, maxX, entry, exit) &&
-				ClipMovementAxis(localStart.z, localDelta.z, minZ, maxZ, entry, exit) && exit > 0.0f) {
-				allowed = (std::max)(0.0f, entry - 0.001f);
-			}
-		}
-		return from + (to - from) * allowed;
+	const auto fits = [&](const Vector3& point) {
+		return route_.Contains(point.x, point.z - halfSize.y, halfSize.x)
+			&& route_.Contains(point.x, point.z, halfSize.x)
+			&& route_.Contains(point.x, point.z + halfSize.y, halfSize.x);
 	};
-
-	// 斜めの移動線分で最初の接触まで進み、残りは各軸で再判定して壁沿いに滑らせる。
-	const Vector3 contact = sweep(start, target);
-	if (contact.x == target.x && contact.z == target.z) {
-		return target;
+	const auto delta = localTarget - localStart;
+	const int steps = std::clamp(static_cast<int>(std::ceil(std::hypot(delta.x, delta.z) / 0.08f)), 1, 128);
+	const Vector3 step = delta * (1.0f / static_cast<float>(steps));
+	auto accepted = localStart;
+	for (int i = 0; i < steps; ++i) {
+		const auto next = accepted + step;
+		if (fits(next)) {
+			accepted = next;
+		} else {
+			// 斜めに山へ押しつけたときも、通れる軸へ滑らせる。
+			const Vector3 xOnly{ next.x, next.y, accepted.z };
+			if (fits(xOnly)) { accepted = xOnly; }
+			const Vector3 zOnly{ accepted.x, next.y, next.z };
+			if (fits(zOnly)) { accepted = zOnly; }
+		}
 	}
-
-	const Vector3 afterX = sweep(contact, { target.x, contact.y, contact.z });
-	return sweep(afterX, { afterX.x, target.y, target.z });
+	return MyMath::Transform(accepted, MakeRoadWorld(*routeRoot_));
 }
 
 #ifdef _DEBUG
 void Stage::AddCollisionDebugLines() const {
-	const auto* road = GetRoadObject();
-	if (!road) {
-		return;
-	}
-
-	const Matrix4x4 world = MakeRoadWorld(*road);
+	const auto world = MakeRoadWorld(*routeRoot_);
 	auto* lines = TKM::LineRenderer::GetInstance();
-	constexpr TKM::LineRenderer::Color kWallColor{ 0.1f, 0.9f, 1.0f, 1.0f };
-	for (const auto& mountain : kMountainBounds) {
-		const Vector3 corners[] = {
-			{ mountain.minX, 0.01f, mountain.minZ },
-			{ mountain.maxX, 0.01f, mountain.minZ },
-			{ mountain.maxX, 0.01f, mountain.maxZ },
-			{ mountain.minX, 0.01f, mountain.maxZ },
+	constexpr TKM::LineRenderer::Color color{ 0.1f, 0.9f, 1.0f, 1.0f };
+	for (std::size_t i = 0; i < route_.Count(); ++i) {
+		const auto& section = route_.Sections()[i];
+		const float start = section.kind == Kind::Junction ? StageRoute::kJunctionStart : 0.0f;
+		const float end = section.kind == Kind::Junction ? StageRoute::kJunctionEnd
+			: section.kind == Kind::Destination ? StageRoute::kDestinationLength : StageRoute::kConnectorLength;
+		const auto point = [&](float x, float z) {
+			return MyMath::Transform({ section.x + x, 0.015f, section.z + z }, world);
 		};
-		for (int i = 0; i < 4; ++i) {
-			lines->AddLine(MyMath::Transform(corners[i], world),
-				MyMath::Transform(corners[(i + 1) % 4], world), kWallColor);
+		const auto trace = [&](float from, float to, bool split) {
+			constexpr int steps = 24;
+			for (int j = 0; j < steps; ++j) {
+				const float a = std::lerp(from, to, static_cast<float>(j) / steps);
+				const float b = std::lerp(from, to, static_cast<float>(j + 1) / steps);
+				const auto first = StageRoute::GetCrossSection(section.kind, a);
+				const auto last = StageRoute::GetCrossSection(section.kind, b);
+				lines->AddLine(point(first.lanes[0].left, a), point(last.lanes[0].left, b), color);
+				lines->AddLine(point(first.lanes[first.count - 1].right, a), point(last.lanes[last.count - 1].right, b), color);
+				if (split) {
+					const float inner = first.count == 2 ? first.lanes[1].left : 0.0f;
+					lines->AddLine(point(-inner, a), point(last.lanes[0].right, b), color);
+					lines->AddLine(point(inner, a), point(last.lanes[1].left, b), color);
+				}
+			}
+		};
+		if (section.kind == Kind::Junction) {
+			trace(start, StageRoute::kSplit, false);
+			trace(StageRoute::kSplit, end, true);
+		} else {
+			trace(start, end, false);
+		}
+		if (section.kind == Kind::Destination) {
+			const auto lane = StageRoute::GetCrossSection(section.kind, end).lanes[0];
+			lines->AddLine(point(lane.left, end), point(lane.right, end), color);
 		}
 	}
 }
@@ -277,43 +229,15 @@ void Stage::ImGuiDebug() {
 	ImGui::ColorEdit3("地面の色", &floorColor_.x);
 	ImGui::ColorEdit3("山の色", &mountainColor_.x);
 	ImGui::Separator();
-	ImGui::Text("Road Count: %d", static_cast<int>(roadObjects_.size()));
+	ImGui::Text("分岐: %d / %d", route_.Choices(), StageRoute::kChoiceCount);
+	ImGui::Text("描画中の区間: %zu", route_.Count());
 
-	if (ImGui::Button("Reset Stage Transform")) {
-		ResetRoadTransforms();
-	}
-
-	ImGui::Separator();
-
-	for (std::size_t i = 0; i < roadObjects_.size(); ++i) {
-		auto& road = roadObjects_[i];
-		const char* modelName = kRoadSettings[i].modelPath;
-
-		if (ImGui::TreeNode(modelName)) {
-			Vector3 position = road->GetTranslate();
-			float p[3] = { position.x, position.y, position.z };
-			if (ImGui::DragFloat3("Position", p, 0.1f)) {
-				road->SetTranslate({ p[0], p[1], p[2] });
-			}
-
-			Vector3 rotation = road->GetRotate();
-			float r[3] = { rotation.x, rotation.y, rotation.z };
-			if (ImGui::DragFloat3("Rotation", r, 0.01f)) {
-				road->SetRotate({ r[0], r[1], r[2] });
-			}
-
-			Vector3 scale = road->GetScale();
-			float s[3] = { scale.x, scale.y, scale.z };
-			if (ImGui::DragFloat3("Scale", s, 0.1f, 0.001f, 1000.0f, "%.3f")) {
-				road->SetScale({ s[0], s[1], s[2] });
-			}
-
-			if (ImGui::Button("Reset This Road")) {
-				ResetRoadTransforms();
-			}
-
-			ImGui::TreePop();
-		}
-	}
+	auto position = routeRoot_->GetTranslate();
+	auto rotation = routeRoot_->GetRotate();
+	auto scale = routeRoot_->GetScale();
+	if (ImGui::DragFloat3("Position", &position.x, 0.1f)) { routeRoot_->SetTranslate(position); }
+	if (ImGui::DragFloat3("Rotation", &rotation.x, 0.01f)) { routeRoot_->SetRotate(rotation); }
+	if (ImGui::DragFloat3("Scale", &scale.x, 0.1f, 0.001f, 1000.0f, "%.3f")) { routeRoot_->SetScale(scale); }
+	if (ImGui::Button("Reset Stage Transform")) { ResetRoadTransforms(); }
 }
 #endif

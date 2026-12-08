@@ -338,6 +338,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\effect\post\TrailRibbonRenderer.h" />
     <ClInclude Include="engine\effect\post\SpeedLineEffect.h" />
     <ClInclude Include="application\stage\Stage.h" />
+    <ClInclude Include="application\stage\StageRoute.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />

@@ -94,35 +94,6 @@ public:
 	void CheckGameResult();
 
 private:
-	/// <summary>
-	/// 最初のマップセットを読み込みます。
-	/// </summary>
-	bool InitializeRouteMaps();
-
-	/// <summary>
-	/// プレイヤー位置から左右ルートへの移動を判定します。
-	/// </summary>
-	void UpdateRouteSelection();
-
-	/// <summary>
-	/// 現在マップと左右ルートのCSVを地続きに読み込みます。
-	/// </summary>
-	bool LoadRouteMapSet(const std::string& currentMapCsv, const Vector3& currentMapWorldOffset);
-
-	/// <summary>
-	/// 選択したルートへ進みます。
-	/// </summary>
-	void AdvanceRouteMap(bool leftRoute);
-
-	/// <summary>
-	/// マップCSVに記載されたObject3dを生成します。
-	/// </summary>
-	bool LoadRouteMapObjects(
-		const std::string& mapCsv,
-		const Vector3& basePosition,
-		std::vector<std::unique_ptr<TKM::Object3d>>& objects
-	);
-
 	//======================================================================
 	// 基本システム
 	//======================================================================
@@ -138,18 +109,6 @@ private:
 	std::unique_ptr<Player> player_ = nullptr;
 
 	std::unique_ptr<Stage> stage_ = nullptr; // 道路モデル
-
-	//======================================================================
-// ルートマップ
-//======================================================================
-	std::vector<std::unique_ptr<TKM::Object3d>> routeMapObjects_;
-	std::string currentRouteMapCsv_;
-	std::string leftRouteMapCsv_;
-	std::string rightRouteMapCsv_;
-	Vector3 currentMapWorldOffset_{ 0.0f, 0.0f, 0.0f };
-	Vector3 leftRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
-	Vector3 rightRouteMapOffset_{ 0.0f, 0.0f, 0.0f };
-	bool routeAdvanced_ = false;
 
 	//======================================================================
 	// オブジェクト設定

@@ -454,6 +454,7 @@
     <ClInclude Include="application\actor\player\PlayerBullet.h" />
     <ClInclude Include="application\catalog\AudioCatalog.h" />
     <ClInclude Include="application\stage\Stage.h" />
+    <ClInclude Include="application\stage\StageRoute.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />

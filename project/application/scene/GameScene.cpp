@@ -10,13 +10,11 @@
 #include "Input.h"
 #include "Logger.h"
 #include "CollisionManager.h"
-#include "CsvReader.h"
 #include "Enemy.h"
 #include "AudioManager.h"
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 
 using namespace TKM;
 
@@ -47,10 +45,6 @@ void GameScene::Initialize() {
 	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	skybox_.SetCameraParallax(true);
 	skybox_.InitializeSettings("resources/data/gameSkybox.json");
-	// プレーンによるルート表示は一時停止。
-	// if (!InitializeRouteMaps()) {
-	// 	Logger::Log("[Game] Failed to initialize route maps.\n");
-	// }
 	UpdateActiveCamera();
 	player_->RefreshDrawPose();
 	stage_->Update();
@@ -86,10 +80,6 @@ void GameScene::Initialize() {
 }
 
 void GameScene::Finalize() {
-	for (auto& routeMap : routeMapObjects_) {
-		routeMap.reset();
-	}
-
 	/// ──────────────── 当たり判定設定終了 ───────────────
 	collisionSettings_.Finalize();
 
@@ -139,12 +129,20 @@ void GameScene::Update() {
 	ImGuiDebug();
 #endif
 
+	// 前フレームの移動で分岐口を抜けていたら、カメラの描画距離を決める前に入れ替える。
+	if (stage_ && player_ && player_->GetObject3d()) {
+		// 生きている敵を消した区間に取り残さないよう、最初の戦闘を終えてから入れ替える。
+		const bool enemiesRemain = enemyManager_ && std::any_of(
+			enemyManager_->GetEnemies().begin(), enemyManager_->GetEnemies().end(),
+			[](const auto& enemy) { return enemy && enemy->IsAlive(); });
+		if (!enemiesRemain) {
+			stage_->AdvanceRoute(player_->GetPos(), player_->GetObject3d()->GetWorldBoundsSize());
+		}
+	}
+
 	/// ──────────────── カメラ更新 ───────────────
 	UpdateActiveCamera();
 	skybox_.UpdateRotation(deltaTime);
-
-	/// ──────────────── 移動によるルート選択更新 ───────────────
-	// UpdateRouteSelection();
 
 	/// ──────────────── 3Dオブジェクト更新 ───────────────
 	// Player内で移動→追従カメラ行列→オブジェクト行列の順に更新する
@@ -152,13 +150,6 @@ void GameScene::Update() {
 		player_->Update(stage_.get(), !waitForStartKeyRelease_);
 		// 移動後の位置を渡し、次に生まれる粒子をPlayerの位置から発生させる。
 		TKM::ParticleEffects::GetInstance()->SetPosition("player_aura", player_->GetPos());
-	}
-
-	/// ──────────────── ルートマップ更新 ───────────────
-	for (auto& routeMap : routeMapObjects_) {
-		if (routeMap) {
-			routeMap->Update();
-		}
 	}
 
 	if (stage_) {
@@ -231,7 +222,7 @@ void GameScene::CheckGameResult() {
 		return;
 	}
 
-	if (!stage_ || !enemyManager_ || !stage_->HasPassedEnd(player_->GetPos())) {
+	if (!stage_ || !enemyManager_ || !stage_->HasReachedDestination(player_->GetPos())) {
 		return;
 	}
 
@@ -261,13 +252,6 @@ void GameScene::Draw3D() {
 #ifdef _DEBUG
 		stage_->AddCollisionDebugLines();
 #endif
-	}
-
-	// 現在マップと左右の次マップを描画
-	for (auto& routeMap : routeMapObjects_) {
-		if (routeMap) {
-			routeMap->Draw(dxCommon_);
-		}
 	}
 
 	if (player_) {
@@ -323,149 +307,6 @@ TKM::Camera* GameScene::UpdateActiveCamera() {
 	}
 
 	return activeCamera;
-}
-
-// *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
-void GameScene::UpdateRouteSelection() {
-	if (!player_ || routeAdvanced_) {
-		return;
-	}
-
-	const Vector3 position = player_->GetPos() - currentMapWorldOffset_;
-	if (position.z < 20.0f) {
-		return;
-	}
-
-	if (position.x < -12.5f) {
-		AdvanceRouteMap(true);
-	} else if (position.x > 12.5f) {
-		AdvanceRouteMap(false);
-	}
-}
-
-bool GameScene::InitializeRouteMaps() {
-	return LoadRouteMapSet("resources/data/maps/Start.csv", { 0.0f, 0.0f, 0.0f });
-}
-
-bool GameScene::LoadRouteMapSet(
-	const std::string& currentMapCsv,
-	const Vector3& currentMapWorldOffset
-) {
-	std::vector<std::vector<std::string>> currentRows;
-	if (!TKM::CsvReader::ReadFile(currentMapCsv.c_str(), currentRows) || currentRows.empty()) {
-		Logger::Log("[Game] Could not read current route map CSV: " + currentMapCsv + "\n");
-		return false;
-	}
-
-	const auto& routeRow = currentRows.front();
-	if (routeRow.size() < 9 || routeRow[0] != "MAP") {
-		Logger::Log("[Game] Invalid route map CSV header: " + currentMapCsv + "\n");
-		return false;
-	}
-
-	leftRouteMapCsv_ = routeRow[1].empty()
-		? ""
-		: "resources/data/maps/" + routeRow[1];
-	rightRouteMapCsv_ = routeRow[2].empty()
-		? ""
-		: "resources/data/maps/" + routeRow[2];
-
-	currentMapWorldOffset_ = currentMapWorldOffset;
-	leftRouteMapOffset_ = {
-		currentMapWorldOffset_.x + std::strtof(routeRow[3].c_str(), nullptr),
-		currentMapWorldOffset_.y + std::strtof(routeRow[4].c_str(), nullptr),
-		currentMapWorldOffset_.z + std::strtof(routeRow[5].c_str(), nullptr)
-	};
-	rightRouteMapOffset_ = {
-		currentMapWorldOffset_.x + std::strtof(routeRow[6].c_str(), nullptr),
-		currentMapWorldOffset_.y + std::strtof(routeRow[7].c_str(), nullptr),
-		currentMapWorldOffset_.z + std::strtof(routeRow[8].c_str(), nullptr)
-	};
-
-	routeMapObjects_.clear();
-	currentRouteMapCsv_ = currentMapCsv;
-
-	std::vector<std::unique_ptr<TKM::Object3d>> currentObjects;
-	std::vector<std::unique_ptr<TKM::Object3d>> leftObjects;
-	std::vector<std::unique_ptr<TKM::Object3d>> rightObjects;
-
-	const bool currentLoaded = LoadRouteMapObjects(currentMapCsv, currentMapWorldOffset_, currentObjects);
-	const bool leftLoaded = leftRouteMapCsv_.empty() || LoadRouteMapObjects(leftRouteMapCsv_, leftRouteMapOffset_, leftObjects);
-	const bool rightLoaded = rightRouteMapCsv_.empty() || LoadRouteMapObjects(rightRouteMapCsv_, rightRouteMapOffset_, rightObjects);
-
-	if (!currentLoaded) {
-		return false;
-	}
-
-	for (auto& object : currentObjects) routeMapObjects_.push_back(std::move(object));
-	if (leftLoaded) {
-		for (auto& object : leftObjects) routeMapObjects_.push_back(std::move(object));
-	}
-	if (rightLoaded) {
-		for (auto& object : rightObjects) routeMapObjects_.push_back(std::move(object));
-	}
-
-	routeAdvanced_ = false;
-	return true;
-}
-
-bool GameScene::LoadRouteMapObjects(
-	const std::string& mapCsv,
-	const Vector3& basePosition,
-	std::vector<std::unique_ptr<TKM::Object3d>>& objects
-) {
-	std::vector<std::vector<std::string>> rows;
-	if (!TKM::CsvReader::ReadFile(mapCsv.c_str(), rows)) {
-		Logger::Log("[Game] Could not read route map CSV: " + mapCsv + "\n");
-		return false;
-	}
-
-	for (std::size_t i = 1; i < rows.size(); ++i) {
-		const auto& row = rows[i];
-		if (row.size() < 7 || row[0].empty()) {
-			continue;
-		}
-
-		auto object = std::make_unique<TKM::Object3d>();
-		object->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon_);
-		object->SetModel(row[0]);
-		object->SetTranslate({
-			basePosition.x + std::strtof(row[1].c_str(), nullptr),
-			basePosition.y + std::strtof(row[2].c_str(), nullptr),
-			basePosition.z + std::strtof(row[3].c_str(), nullptr)
-			});
-		object->SetScale({
-			std::strtof(row[4].c_str(), nullptr),
-			std::strtof(row[5].c_str(), nullptr),
-			std::strtof(row[6].c_str(), nullptr)
-			});
-
-		if (auto* mainCamera = TKM::CameraManager::GetInstance()->GetMainCamera()) {
-			object->SetCamera(mainCamera);
-		}
-		objects.push_back(std::move(object));
-	}
-
-	return true;
-}
-
-void GameScene::AdvanceRouteMap(bool leftRoute) {
-	const std::string nextMapCsv = leftRoute
-		? leftRouteMapCsv_
-		: rightRouteMapCsv_;
-	const Vector3 nextMapWorldOffset = leftRoute
-		? leftRouteMapOffset_
-		: rightRouteMapOffset_;
-
-	if (nextMapCsv.empty()) {
-		Logger::Log("[Game] The selected route has no next map.\n");
-		return;
-	}
-
-	routeAdvanced_ = true;
-	if (!LoadRouteMapSet(nextMapCsv, nextMapWorldOffset)) {
-		Logger::Log("[Game] Failed to load selected route map.\n");
-	}
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*

@@ -1,9 +1,10 @@
 #pragma once
 
 #include "Object3d.h"
+#include "StageRoute.h"
 
 #include <memory>
-#include <vector>
+#include <array>
 
 namespace TKM {
 	class Camera;
@@ -32,19 +33,20 @@ public:
 	/// <param name="camera"></param>
 	void SetCamera(TKM::Camera* camera);
 	/// <summary>
-	/// 保存対象となる直線道路を取得する。
+	/// 保存対象となるルート全体の基準オブジェクトを取得する。
 	/// </summary>
-	TKM::Object3d* GetRoadObject() const {
-		return roadObjects_.empty() ? nullptr : roadObjects_.front().get();
-	}
+	TKM::Object3d* GetRoadObject() const { return routeRoot_.get(); }
+	/// <summary>分岐口を通過したら、その先の描画区間へ入れ替えます。</summary>
+	void AdvanceRoute(const Vector3& position, const Vector3& playerSize);
+
 	/// <summary>
 	/// 道路全体が奥のクリップ面に収まる描画距離を取得する。
 	/// </summary>
 	float GetRequiredFarClip(const TKM::Camera& camera) const;
 	/// <summary>
-	/// 道路の幅内で、進行方向の奥端を越えたか調べます。
+	/// 5回選んだ先の目的地に到達したか調べます。
 	/// </summary>
-	bool HasPassedEnd(const Vector3& position) const;
+	bool HasReachedDestination(const Vector3& position) const;
 	/// <summary>
 	/// 山の壁に当たる移動を制限し、接線方向の移動は残す。
 	/// </summary>
@@ -69,9 +71,14 @@ public:
 private:
 	void ResetRoadTransforms();
 
-	std::vector<std::unique_ptr<TKM::Object3d>> roadObjects_;
-	std::unique_ptr<TKM::Object3d> floor_;
-	std::unique_ptr<TKM::Object3d> mountains_;
+	void ApplyRoute();
+	struct RoadModels {
+		std::unique_ptr<TKM::Object3d> floor;
+		std::unique_ptr<TKM::Object3d> folds;
+	};
+	std::unique_ptr<TKM::Object3d> routeRoot_;
+	std::array<RoadModels, 4> roadModels_;
+	StageRoute::Route route_;
 	Vector3 floorColor_ = kDefaultFloorColor;
 	Vector3 mountainColor_ = kDefaultMountainColor;
 };
