@@ -21,7 +21,7 @@ namespace StageRoute {
 	inline constexpr float kRightOuter = 3.4165f;
 	inline constexpr float kLeftExitCenter = (kLeftOuter + kLeftInner) * 0.5f;
 	inline constexpr float kRightExitCenter = (kRightInner + kRightOuter) * 0.5f;
-	inline constexpr float kConnectorLength = 6.0f;
+	inline constexpr float kConnectorLength = kJunctionEnd - kJunctionStart;
 	inline constexpr float kConnectorBend = 1.2f;
 	inline constexpr float kDestinationLength = 5.5f;
 	inline constexpr float kDestinationGoal = 4.4f;

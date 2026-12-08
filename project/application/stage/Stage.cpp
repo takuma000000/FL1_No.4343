@@ -110,9 +110,19 @@ void Stage::Update() {
 	routeRoot_->Update();
 	for (std::size_t i = 0; i < route_.Count(); ++i) {
 		auto& models = roadModels_[i];
-		models.floor->SetColor({ floorColor_.x, floorColor_.y, floorColor_.z, 1.0f });
+		const auto kind = route_.Sections()[i].kind;
+		// 遠くからも2本の続きが読めるよう、左右だけ保存色を基準に色合いを変える。
+		const Vector3 tint = kind == Kind::Left ? Vector3{ 0.74f, 1.12f, 1.42f }
+			: kind == Kind::Right ? Vector3{ 1.0f, 1.30f, 0.82f }
+			: Vector3{ 1.0f, 1.0f, 1.0f };
+		const auto tinted = [&tint](const Vector3& color) -> Vector4 {
+			return { std::clamp(color.x * tint.x, 0.0f, 1.0f),
+				std::clamp(color.y * tint.y, 0.0f, 1.0f),
+				std::clamp(color.z * tint.z, 0.0f, 1.0f), 1.0f };
+		};
+		models.floor->SetColor(tinted(floorColor_));
 		models.floor->Update();
-		models.folds->SetColor({ mountainColor_.x, mountainColor_.y, mountainColor_.z, 1.0f });
+		models.folds->SetColor(tinted(mountainColor_));
 		models.folds->Update();
 	}
 }
@@ -192,9 +202,16 @@ Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target
 void Stage::AddCollisionDebugLines() const {
 	const auto world = MakeRoadWorld(*routeRoot_);
 	auto* lines = TKM::LineRenderer::GetInstance();
-	constexpr TKM::LineRenderer::Color color{ 0.1f, 0.9f, 1.0f, 1.0f };
+	constexpr TKM::LineRenderer::Color colors[] = {
+		{ 0.1f, 0.9f, 1.0f, 1.0f }, // Y字
+		{ 0.25f, 1.0f, 0.35f, 1.0f }, // 左通路
+		{ 1.0f, 0.72f, 0.2f, 1.0f }, // 右通路
+		{ 0.95f, 0.55f, 1.0f, 1.0f }, // 目的地
+	};
+	constexpr TKM::LineRenderer::Color seamColor{ 1.0f, 1.0f, 1.0f, 1.0f };
 	for (std::size_t i = 0; i < route_.Count(); ++i) {
 		const auto& section = route_.Sections()[i];
+		const auto& color = colors[static_cast<std::size_t>(section.kind)];
 		const float start = section.kind == Kind::Junction ? StageRoute::kJunctionStart : 0.0f;
 		const float end = section.kind == Kind::Junction ? StageRoute::kJunctionEnd
 			: section.kind == Kind::Destination ? StageRoute::kDestinationLength : StageRoute::kConnectorLength;
@@ -223,6 +240,8 @@ void Stage::AddCollisionDebugLines() const {
 			trace(StageRoute::kSplit, end, true);
 		} else {
 			trace(start, end, false);
+			const auto entrance = StageRoute::GetCrossSection(section.kind, start).lanes[0];
+			lines->AddLine(point(entrance.left, start), point(entrance.right, start), seamColor);
 		}
 		if (section.kind == Kind::Destination) {
 			const auto lane = StageRoute::GetCrossSection(section.kind, end).lanes[0];
