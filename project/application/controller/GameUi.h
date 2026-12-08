@@ -25,6 +25,8 @@ public:
 	/// 入力状態を表示に反映してから、配置済みスプライトを更新します。
 	/// </summary>
 	void Update(float deltaTime);
+	/// <summary>体温計の表示と警告演出を調整します。</summary>
+	void ImGuiThermometer();
 	/// <summary>
 	/// 被弾した敵のモデル範囲を画面に投影し、頭上のHPゲージを更新します。
 	/// </summary>
@@ -94,6 +96,18 @@ private:
 	Vector2 hpGaugeSize_ = { 240.0f, 22.0f };
 
 	// 体温ゲージ用（下側）
+	struct ThermometerAppearance {
+		Vector2 position{ 40.0f, 68.0f };
+		float scale = 1.0f;
+		float panelOpacity = 1.0f;
+		float pulsePeriod = 1.0f;
+		float pulseSpread = 27.0f;
+		float pulseIntensity = 1.0f;
+		Vector3 warningColor{ 1.0f, 0.08f, 0.14f };
+	};
+	ThermometerAppearance thermometerAppearance_;
+	bool previewThermometerWarning_ = false;
+	std::unique_ptr<TKM::Sprite> thermometerPulse_;
 	std::unique_ptr<TKM::Sprite> thermometerWarning_; // 高温時に脈打つ枠の光
 	float thermometerWarningTime_ = 0.0f;
 	bool showThermometerWarning_ = false;

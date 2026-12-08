@@ -621,6 +621,7 @@ void GameScene::ImGuiDebug() {
 	// ──────────────── オブジェクト編集 ───────────────
 	objectSettings_.ImGuiDebug();
 	skybox_.ImGuiUpdate();
+	gameUi_.ImGuiThermometer();
 
 #endif
 }

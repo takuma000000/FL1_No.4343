@@ -12,8 +12,14 @@
 #include <cmath>
 #include <limits>
 
+#ifdef USE_IMGUI
+#include "imgui.h"
+#endif
+
 namespace {
-	constexpr Vector2 kThermometerPosition{ 40.0f, 68.0f };
+	constexpr Vector2 kThermometerSize{ 240.0f, 62.0f };
+	constexpr float kWarningPadding = 14.0f;
+	constexpr char kWarningTexture[] = "resources/texture/hud/thermometerWarning.png";
 	constexpr float kTemperatureTrackStart = 18.0f;
 	constexpr float kTemperatureTrackWidth = 204.0f;
 	constexpr Vector2 kTemperatureGlyphSize{ 36.0f, 64.0f };
@@ -83,26 +89,14 @@ void GameUi::InitializeThermometer() {
 	};
 
 	thermometerFace_ = makeSprite("resources/texture/hud/thermometer.png", { 480.0f, 124.0f });
-	thermometerFace_->SetPosition(kThermometerPosition);
-	thermometerFace_->SetSize({ 240.0f, 62.0f });
-	thermometerFace_->Update();
-
-	// 文字盤の外側に8pxずつ広がる警告の光を重ねる。
-	thermometerWarning_ = makeSprite("resources/texture/hud/thermometerWarning.png", { 512.0f, 156.0f });
-	thermometerWarning_->SetPosition({ kThermometerPosition.x - 8.0f, kThermometerPosition.y - 8.0f });
-	thermometerWarning_->SetSize({ 256.0f, 78.0f });
-
+	constexpr Vector2 warningSourceSize{ 536.0f, 180.0f };
+	thermometerWarning_ = makeSprite(kWarningTexture, warningSourceSize);
+	thermometerPulse_ = makeSprite(kWarningTexture, warningSourceSize);
 	thermometerFill_ = makeSprite(kWhiteTexture, { 1.0f, 1.0f });
-	thermometerFill_->SetPosition({ kThermometerPosition.x + kTemperatureTrackStart, kThermometerPosition.y + 26.0f });
 	thermometerMarker_ = makeSprite(kWhiteTexture, { 1.0f, 1.0f });
-	thermometerMarker_->SetSize({ 2.0f, 9.0f });
 
-	constexpr float digitOffsets[]{ 164.0f, 178.0f, 197.0f };
-	for (std::size_t i = 0; i < thermometerDigits_.size(); ++i) {
-		auto& digit = thermometerDigits_[i];
+	for (auto& digit : thermometerDigits_) {
 		digit = makeSprite("resources/texture/hud/thermometerDigits.png", kTemperatureGlyphSize);
-		digit->SetPosition({ kThermometerPosition.x + digitOffsets[i], kThermometerPosition.y + 2.0f });
-		digit->SetSize({ 14.0f, 22.0f });
 	}
 	UpdateTempGauge();
 }
@@ -239,6 +233,7 @@ void GameUi::DrawFront() {
 	}
 	if (thermometerFace_) {
 		if (showThermometerWarning_) {
+			thermometerPulse_->Draw();
 			thermometerWarning_->Draw();
 		}
 		thermometerFace_->Draw();
@@ -260,6 +255,8 @@ void GameUi::Finalize() {
 	thermometerMarker_.reset();
 	thermometerFace_.reset();
 	thermometerWarning_.reset();
+	thermometerPulse_.reset();
+	previewThermometerWarning_ = false;
 	thermometerWarningTime_ = 0.0f;
 	showThermometerWarning_ = false;
 	for (auto& digit : thermometerDigits_) {
@@ -318,37 +315,85 @@ void GameUi::UpdateTempGauge(float deltaTime) {
 	const float ratio = player_ ? std::clamp(player_->GetMoveGaugeRatio(), 0.0f, 1.0f) : 0.0f;
 	const float bodyTemp = player_ ? player_->GetBodyTemperature() : 36.0f;
 	const float width = kTemperatureTrackWidth * ratio;
-	showThermometerWarning_ = bodyTemp >= 40.8f;
+	const auto& appearance = thermometerAppearance_;
+	const auto place = [&appearance](TKM::Sprite& sprite, float x, float y, float w, float h) {
+		sprite.SetPosition({ appearance.position.x + x * appearance.scale, appearance.position.y + y * appearance.scale });
+		sprite.SetSize({ w * appearance.scale, h * appearance.scale });
+	};
+
+	place(*thermometerFace_, 0.0f, 0.0f, kThermometerSize.x, kThermometerSize.y);
+	thermometerFace_->SetColor({ 1.0f, 1.0f, 1.0f, appearance.panelOpacity });
+	thermometerFace_->Update();
+
+	const bool isDanger = bodyTemp >= 40.8f;
+	showThermometerWarning_ = isDanger || previewThermometerWarning_;
 	if (showThermometerWarning_) {
-		constexpr float kPulsePeriod = 1.3f;
-		constexpr float kTwoPi = 6.2831853f;
-		thermometerWarningTime_ = std::fmod(thermometerWarningTime_ + deltaTime, kPulsePeriod);
-		const float pulse = 0.5f + 0.5f * std::cos(kTwoPi * thermometerWarningTime_ / kPulsePeriod);
-		thermometerWarning_->SetColor({ 1.0f, 0.16f, 0.24f, 0.55f + 0.45f * pulse });
-		thermometerWarning_->Update();
+		const float period = appearance.pulsePeriod;
+		thermometerWarningTime_ = std::fmod(thermometerWarningTime_ + deltaTime, period);
+		const float progress = thermometerWarningTime_ / period;
+		const float remaining = 1.0f - progress;
+		const auto& rgb = appearance.warningColor;
+		const auto updateGlow = [&](TKM::Sprite& sprite, float expansion, float opacity) {
+			const float inset = kWarningPadding + expansion;
+			place(sprite, -inset, -inset, kThermometerSize.x + inset * 2.0f, kThermometerSize.y + inset * 2.0f);
+			sprite.SetColor({ rgb.x, rgb.y, rgb.z, opacity * appearance.pulseIntensity });
+			sprite.Update();
+		};
+		// 枠は赤く残しながら、外側の光だけを大きく広げて消す。
+		updateGlow(*thermometerWarning_, 0.0f, 0.40f + 0.60f * remaining);
+		updateGlow(*thermometerPulse_, appearance.pulseSpread * (1.0f - remaining * remaining), remaining);
 	} else {
 		thermometerWarningTime_ = 0.0f;
 	}
-	const Vector4 color = showThermometerWarning_ ? Vector4{ 1.0f, 0.27f, 0.32f, 1.0f }
+
+	const Vector4 color = isDanger ? Vector4{ 1.0f, 0.27f, 0.32f, 1.0f }
 		: bodyTemp >= 38.5f ? Vector4{ 1.0f, 0.65f, 0.19f, 1.0f }
 		: Vector4{ 0.28f, 0.78f, 0.97f, 1.0f };
 
-	thermometerFill_->SetSize({ width, 4.0f });
+	place(*thermometerFill_, kTemperatureTrackStart, 26.0f, width, 4.0f);
 	thermometerFill_->SetColor(color);
 	thermometerFill_->Update();
-	thermometerMarker_->SetPosition({
-		kThermometerPosition.x + kTemperatureTrackStart + width - 1.0f,
-		kThermometerPosition.y + 23.5f
-	});
+	place(*thermometerMarker_, kTemperatureTrackStart + width - 1.0f, 23.5f, 2.0f, 9.0f);
 	thermometerMarker_->SetColor({ 0.9f, 0.96f, 1.0f, 1.0f });
 	thermometerMarker_->Update();
 
 	const int tenths = static_cast<int>(std::lround(bodyTemp * 10.0f));
 	const int digits[]{ tenths / 100, (tenths / 10) % 10, tenths % 10 };
+	constexpr float digitOffsets[]{ 164.0f, 178.0f, 197.0f };
 	for (std::size_t i = 0; i < thermometerDigits_.size(); ++i) {
 		auto& digit = *thermometerDigits_[i];
+		place(digit, digitOffsets[i], 2.0f, 14.0f, 22.0f);
 		digit.SetTextureLeftTop({ static_cast<float>(digits[i]) * kTemperatureGlyphSize.x, 0.0f });
 		digit.SetColor({ 0.91f, 0.95f, 0.98f, 1.0f });
 		digit.Update();
 	}
+}
+
+void GameUi::ImGuiThermometer() {
+#ifdef USE_IMGUI
+	if (ImGui::Begin("体温計")) {
+		auto& appearance = thermometerAppearance_;
+		ImGui::DragFloat2("位置", &appearance.position.x, 1.0f);
+		ImGui::SliderFloat("大きさ", &appearance.scale, 0.5f, 2.0f, "%.2f倍", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderFloat("文字盤の濃さ", &appearance.panelOpacity, 0.25f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+
+		ImGui::SeparatorText("警告の脈打ち");
+		ImGui::Checkbox("警告演出を試す", &previewThermometerWarning_);
+		ImGui::SliderFloat("周期", &appearance.pulsePeriod, 0.4f, 3.0f, "%.2f秒", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderFloat("広がり", &appearance.pulseSpread, 0.0f, 60.0f, "%.0f px", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderFloat("光の強さ", &appearance.pulseIntensity, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::ColorEdit3("光の色", &appearance.warningColor.x);
+		if (ImGui::Button("表示を初期値に戻す")) {
+			appearance = {};
+			previewThermometerWarning_ = false;
+		}
+
+		// 箱の大きさを変えても文字盤はゲームビュー内に収める。
+		const float width = static_cast<float>(TKM::WindowsAPI::GetClientWidth());
+		const float height = static_cast<float>(TKM::WindowsAPI::GetClientHeight());
+		appearance.position.x = std::clamp(appearance.position.x, 0.0f, width - kThermometerSize.x * appearance.scale);
+		appearance.position.y = std::clamp(appearance.position.y, 0.0f, height - kThermometerSize.y * appearance.scale);
+	}
+	ImGui::End();
+#endif
 }
