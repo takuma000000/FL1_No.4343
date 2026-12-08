@@ -109,8 +109,12 @@ void GameScene::Update() {
 	const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
 	auto* input = TKM::Input::GetInstance();
 	if (showingMission_) {
-		if (!input || (sceneManager_ && sceneManager_->IsTransitioning()) || !input->TriggerKey(DIK_SPACE)) {
-			missionOverlay_.Update(deltaTime);
+		if (!missionOverlay_.IsDismissing() && input
+			&& (!sceneManager_ || !sceneManager_->IsTransitioning()) && input->TriggerKey(DIK_SPACE)) {
+			missionOverlay_.BeginDismiss();
+		}
+		missionOverlay_.Update(deltaTime);
+		if (!missionOverlay_.IsDismissed()) {
 			return;
 		}
 

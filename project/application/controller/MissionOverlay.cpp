@@ -8,6 +8,7 @@
 
 namespace {
 	constexpr float kMissionLoopTime = 4.0f;
+	constexpr float kDismissDuration = 0.85f;
 	constexpr Vector2 kMissionTargets[] = {
 		{ 460.0f, 289.0f }, { 552.0f, 363.0f }, { 644.0f, 287.0f },
 		{ 744.0f, 361.0f }, { 834.0f, 295.0f }
@@ -29,6 +30,8 @@ void MissionOverlay::Initialize(TKM::DirectXCommon* dxCommon) {
 	missionPanel_.SetPosition({ screenSize.x * 0.5f, screenSize.y * 0.5f });
 	missionPanel_.Update();
 	missionTime_ = 0.0f;
+	dismissTime_ = 0.0f;
+	dismissing_ = false;
 	const auto initMissionSprite = [&](TKM::Sprite& sprite, const char* texture, Vector2 textureSize) {
 		sprite.SetEditorEnabled(false);
 		sprite.Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, texture);
@@ -48,7 +51,34 @@ void MissionOverlay::Initialize(TKM::DirectXCommon* dxCommon) {
 	Update(0.0f);
 }
 
+void MissionOverlay::BeginDismiss() {
+	dismissing_ = true;
+}
+
+bool MissionOverlay::IsDismissed() const {
+	return dismissing_ && dismissTime_ >= kDismissDuration;
+}
+
 void MissionOverlay::Update(float deltaTime) {
+	if (dismissing_) {
+		if (std::isfinite(deltaTime) && deltaTime > 0.0f) {
+			dismissTime_ = (std::min)(dismissTime_ + deltaTime, kDismissDuration);
+		}
+		const float coverage = 1.0f - dismissTime_ / kDismissDuration;
+		const auto& size = missionPanel_.GetSize();
+		const float aspect = size.x / size.y;
+		const auto purify = [coverage, aspect](TKM::Sprite& sprite) {
+			sprite.SetCoverageMask(TKM::Sprite::CoverageMask::TexturedPurification, coverage, aspect);
+		};
+		purify(missionPanel_);
+		purify(missionRoute_);
+		purify(missionPlayer_);
+		purify(missionShot_);
+		for (auto& virus : missionViruses_) {
+			purify(virus);
+		}
+		return;
+	}
 	if (std::isfinite(deltaTime) && deltaTime > 0.0f) {
 		missionTime_ = std::fmod(missionTime_ + deltaTime, kMissionLoopTime);
 	}

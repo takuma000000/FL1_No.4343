@@ -19,6 +19,8 @@ VertexShaderOutput main(VertexShaderInput input)
 {
     VertexShaderOutput output;
     output.position = mul(input.position, gTransformationMatrix.wvp);
+    const float2 ndc = output.position.xy / output.position.w;
+    output.screenUV = ndc * float2(0.5f, -0.5f) + 0.5f;
     output.texcoord = input.texcoord;
     output.normal = normalize(mul(input.normal, (float3x3) gTransformationMatrix.World));
     //output.worldPosition = mul(input.position, gTransformationMatrix.World).xyz;
