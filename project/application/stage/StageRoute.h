@@ -25,7 +25,7 @@ namespace StageRoute {
 	inline constexpr float kConnectorBend = 1.2f;
 	inline constexpr float kDestinationLength = 5.5f;
 	inline constexpr float kDestinationGoal = 4.4f;
-	inline constexpr int kChoiceCount = 5;
+	inline constexpr int kChoiceCount = 3;
 	inline constexpr std::size_t kMaxActiveSections = 5;
 
 	struct Interval {

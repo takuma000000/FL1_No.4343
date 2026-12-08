@@ -44,7 +44,7 @@ public:
 	/// </summary>
 	float GetRequiredFarClip(const TKM::Camera& camera) const;
 	/// <summary>
-	/// 5回選んだ先の目的地に到達したか調べます。
+	/// すべての分岐を選んだ先の目的地に到達したか調べます。
 	/// </summary>
 	bool HasReachedDestination(const Vector3& position) const;
 	/// <summary>
