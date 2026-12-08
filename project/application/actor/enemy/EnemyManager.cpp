@@ -44,6 +44,7 @@ bool EnemyManager::Initialize(
 
     // 再初期化時に、以前の敵や未処理イベントを残さない。
     Clear();
+    removedDefeatedCount_ = 0;
 
     return true;
 }
@@ -162,12 +163,18 @@ void EnemyManager::CollectAttackEvent(const Enemy& enemy) {
 void EnemyManager::RemoveDeadEnemies() {
     // HPが0になった敵を、全Enemyの更新後にまとめて破棄する。
     // イテレート中にeraseしないことで、参照の無効化を防ぐ。
-    std::erase_if(
+    removedDefeatedCount_ += std::erase_if(
         enemies_,
         [](const std::unique_ptr<Enemy>& enemy) {
             return !enemy->IsAlive();
         }
     );
+}
+
+std::size_t EnemyManager::GetDefeatedCount() const {
+    // 同じフレームで最後の敵を倒してゴールした場合は、破棄前の個体も集計する。
+    return removedDefeatedCount_ + static_cast<std::size_t>(std::count_if(
+        enemies_.begin(), enemies_.end(), [](const auto& enemy) { return !enemy->IsAlive(); }));
 }
 
 void EnemyManager::Draw() {

@@ -68,8 +68,11 @@ namespace TKM {
 			return;
 		}
 
-		auto nextScene = sceneFactory_->CreateScene(sceneName);
-		if (!nextScene) {
+		ChangeScene(sceneFactory_->CreateScene(sceneName), transitionType);
+	}
+
+	void SceneManager::ChangeScene(std::unique_ptr<BaseScene> nextScene, SceneTransition::Type transitionType) {
+		if (!nextScene || nextScene_ || sceneTransition_.IsActive()) {
 			return;
 		}
 

@@ -1,12 +1,29 @@
 #include "SkyBox.h"
 #include <cmath>
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include "json.hpp"
 #include <d3dx12.h>
 #include <dxcapi.h> // DXC関連
 
 #ifdef USE_IMGUI
 #include "imgui.h"
 #endif
+
+namespace {
+	void ValidateSkyboxSettings(const Vector3& scale, float speed, float speedLimit) {
+		for (const float axis : { scale.x, scale.y, scale.z }) {
+			if (!std::isfinite(axis) || axis < 10.0f || axis > 1000.0f) {
+				throw std::runtime_error("Invalid skybox scale");
+			}
+		}
+		if (!std::isfinite(speed) || std::abs(speed) > speedLimit) {
+			throw std::runtime_error("Invalid skybox flow speed");
+		}
+	}
+}
 
 namespace TKM {
 	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow) {
@@ -234,18 +251,94 @@ namespace TKM {
 		angle = std::fmod(angle + flowSpeed_ * (kPi / 180.0f) * deltaTime, 2.0f * kPi);
 	}
 
+	void Skybox::InitializeSettings(const std::string& path) {
+		settingsPath_ = path;
+		LoadSettings();
+	}
+
+	bool Skybox::LoadSettings() {
+		try {
+			if (!std::filesystem::exists(settingsPath_)) {
+				settingsMessage_ = "保存ファイルがありません";
+				return false;
+			}
+
+			std::ifstream file(settingsPath_);
+			nlohmann::json data;
+			file >> data;
+			if (data.at("version") != 1) {
+				throw std::runtime_error("Unsupported settings version");
+			}
+
+			const auto& axes = data.at("scale");
+			if (!axes.is_array() || axes.size() != 3) {
+				throw std::runtime_error("Expected three scale values");
+			}
+			const Vector3 scale{ axes.at(0).get<float>(), axes.at(1).get<float>(), axes.at(2).get<float>() };
+			const float speed = data.at("flowSpeed").get<float>();
+
+			// 両方を検証してから適用し、壊れた設定で現在値を部分更新しない。
+			ValidateSkyboxSettings(scale, speed, GetFlowSpeedLimit());
+			scale_ = scale;
+			flowSpeed_ = speed;
+			settingsMessage_ = "保存した設定を読み込みました";
+			return true;
+		} catch (const std::exception& error) {
+			settingsMessage_ = std::string("読込失敗: ") + error.what();
+			return false;
+		}
+	}
+
+	void Skybox::SaveSettings() {
+		try {
+			ValidateSkyboxSettings(scale_, flowSpeed_, GetFlowSpeedLimit());
+			const nlohmann::json data = {
+				{ "version", 1 },
+				{ "scale", { scale_.x, scale_.y, scale_.z } },
+				{ "flowSpeed", flowSpeed_ }
+			};
+
+			const std::filesystem::path path(settingsPath_);
+			std::filesystem::create_directories(path.parent_path());
+			auto temporaryPath = path;
+			temporaryPath += ".tmp";
+			std::ofstream file(temporaryPath, std::ios::trunc);
+			if (!file) { throw std::runtime_error("Cannot open temporary file"); }
+			file << data.dump(4) << '\n';
+			file.close();
+			if (!file) { throw std::runtime_error("Failed to write settings"); }
+
+			// 書き込み完了後だけ、以前の保存を置き換える。
+			if (!MoveFileExW(temporaryPath.c_str(), path.c_str(),
+				MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+				throw std::runtime_error("Cannot replace settings file: " + std::to_string(GetLastError()));
+			}
+			settingsMessage_ = "スカイボックス設定を保存しました";
+		} catch (const std::exception& error) {
+			settingsMessage_ = std::string("保存失敗: ") + error.what();
+		}
+	}
+
 	void Skybox::ImGuiUpdate() {
 #ifdef USE_IMGUI
 		if (ImGui::Begin("スカイボックス")) {
 			ImGui::DragFloat3("大きさ (X / Y / Z)", &scale_.x, 1.0f, 10.0f, 1000.0f, "%.0f", ImGuiSliderFlags_AlwaysClamp);
 			ImGui::SetItemTooltip("軸ごとの箱の大きさを調整します。GAMEでは大きくすると視差が小さくなります。");
-			const float speedLimit = animateFlow_ ? 60.0f : 5.0f;
+			const float speedLimit = GetFlowSpeedLimit();
 			ImGui::SliderFloat("流れる速さ", &flowSpeed_, -speedLimit, speedLimit, "%.1f 度/秒");
 			if (ImGui::Button("初期値に戻す")) {
 				scale_ = kDefaultScale;
 				rotation_ = {};
 				mappedMaterial_->flowPhase_ = 0.0f;
 				flowSpeed_ = defaultFlowSpeed_;
+				settingsMessage_.clear();
+			}
+			if (!settingsPath_.empty()) {
+				ImGui::SameLine();
+				if (ImGui::Button("保存")) { SaveSettings(); }
+				ImGui::SameLine();
+				if (ImGui::Button("保存した値に戻す")) { LoadSettings(); }
+				if (!settingsMessage_.empty()) { ImGui::TextWrapped("%s", settingsMessage_.c_str()); }
 			}
 		}
 		ImGui::End();

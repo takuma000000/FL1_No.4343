@@ -1,5 +1,6 @@
 #define NOMINMAX
 #include "GameScene.h"
+#include "GameClearScene.h"
 #include "SceneManager.h"
 #include "CameraManager.h"
 #include "ParticleManager.h"
@@ -52,6 +53,7 @@ void GameScene::Initialize() {
 	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds", true);
 	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	skybox_.SetCameraParallax(true);
+	skybox_.InitializeSettings("resources/data/gameSkybox.json");
 	// プレーンによるルート表示は一時停止。
 	// if (!InitializeRouteMaps()) {
 	// 	Logger::Log("[Game] Failed to initialize route maps.\n");
@@ -266,7 +268,7 @@ void GameScene::Update() {
 }
 
 void GameScene::CheckGameResult() {
-	if (!sceneManager_ || !player_) {
+	if (!sceneManager_ || !player_ || sceneManager_->IsTransitioning()) {
 		return;
 	}
 
@@ -285,7 +287,9 @@ void GameScene::CheckGameResult() {
 		return enemy && enemy->IsAlive();
 	});
 	if (!hasLivingEnemy) {
-		sceneManager_->ChangeScene("CLEAR", SceneTransition::Type::Purification);
+		sceneManager_->ChangeScene(
+			std::make_unique<GameClearScene>(dxCommon_, srvManager_, enemyManager_->GetDefeatedCount()),
+			SceneTransition::Type::Purification);
 	}
 }
 

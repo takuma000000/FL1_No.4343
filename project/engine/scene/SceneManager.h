@@ -84,6 +84,9 @@ namespace TKM {
 		/// </summary>
 		void ChangeScene(const std::string& sceneName, SceneTransition::Type transitionType);
 
+		/// <summary>コンストラクター引数を持つシーンへ切り替えます。</summary>
+		void ChangeScene(std::unique_ptr<BaseScene> nextScene, SceneTransition::Type transitionType);
+
 		void SetTransitionType(SceneTransition::Type type) { defaultTransitionType_ = type; }
 		SceneTransition::Type GetTransitionType() const { return defaultTransitionType_; }
 

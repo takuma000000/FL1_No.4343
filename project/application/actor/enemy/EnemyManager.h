@@ -109,6 +109,9 @@ public:
     /// <returns>管理中の敵の数</returns>
     std::size_t GetEnemyCount() const { return enemies_.size(); }
 
+    /// <summary>今回のプレイでHPが0になった敵の数を取得する。</summary>
+    std::size_t GetDefeatedCount() const;
+
     /// <summary>
     /// 現在管理している敵の一覧を取得する。
     /// </summary>
@@ -141,6 +144,7 @@ private:
 
     // unique_ptrにより、敵の破棄を自動化する。
     std::vector<std::unique_ptr<Enemy>> enemies_;
+    std::size_t removedDefeatedCount_ = 0;
 
     // このフレームに発生した攻撃イベント。
     // Updateの開始時に毎フレーム空にする。

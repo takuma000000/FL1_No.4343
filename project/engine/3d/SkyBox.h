@@ -2,6 +2,7 @@
 #include <d3d12.h>
 #include <wrl.h>
 #include <vector>
+#include <string>
 #include "MyMath.h"
 
 #include "TextureManager.h"
@@ -41,6 +42,9 @@ namespace TKM {
 		/// ImGui調整項目を更新します。
 		/// </summary>
 		void ImGuiUpdate();
+
+		/// <summary>シーン専用の保存先を指定し、保存済みの設定を読み込みます。</summary>
+		void InitializeSettings(const std::string& path);
 
 		//=============================================================
 		// Setter
@@ -169,6 +173,11 @@ namespace TKM {
 
 		bool cameraParallax_ = false; // カメラの移動による視差
 		bool animateFlow_ = false; // キューブマップのアルファを血流マスクに使う
+		std::string settingsPath_;
+		std::string settingsMessage_;
+		bool LoadSettings();
+		void SaveSettings();
+		float GetFlowSpeedLimit() const { return animateFlow_ ? 60.0f : 5.0f; }
 		float defaultFlowSpeed_ = kDefaultFlowSpeed;
 		float flowSpeed_ = kDefaultFlowSpeed; // 流れの角速度（度/秒）
 
