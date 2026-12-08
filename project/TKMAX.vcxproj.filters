@@ -203,6 +203,7 @@
     <ClCompile Include="engine\io\SpriteSave.cpp" />
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
     <ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\controller\MissionOverlay.cpp" />
     <ClCompile Include="application\stage\Stage.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -446,6 +447,7 @@
     <ClInclude Include="application\controller\CollisionSettings.h" />
     <ClInclude Include="application\controller\SpriteSettings.h" />
     <ClInclude Include="application\controller\GameUi.h" />
+    <ClInclude Include="application\controller\MissionOverlay.h" />
     <ClInclude Include="engine\imgui\SpriteEditor.h" />
     <ClInclude Include="engine\imgui\SpriteGizmo.h" />
     <ClInclude Include="engine\io\SpriteSave.h" />

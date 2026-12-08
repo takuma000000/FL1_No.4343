@@ -2,14 +2,13 @@
 #include "BaseScene.h"
 
 #include "Object3d.h"
-#include "Sprite.h"
+#include "MissionOverlay.h"
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
 #include "GameUi.h"
 #include "SkyBox.h"
 #include "../stage/Stage.h"
 
-#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -158,14 +157,7 @@ private:
 	ObjectSettings objectSettings_; // オブジェクトの保存・編集設定
 	CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
 	GameUi gameUi_;
-	TKM::Sprite missionPanel_;
-	void UpdateMissionAnimation(float deltaTime);
-
-	TKM::Sprite missionRoute_;
-	TKM::Sprite missionPlayer_;
-	TKM::Sprite missionShot_;
-	std::array<TKM::Sprite, 5> missionViruses_;
-	float missionTime_ = 0.0f;
+	MissionOverlay missionOverlay_;
 	bool showingMission_ = true;
 	bool waitForStartKeyRelease_ = false;
 
