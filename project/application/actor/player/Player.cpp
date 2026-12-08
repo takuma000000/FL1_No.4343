@@ -50,7 +50,7 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	maxHp_ = 5;
 	hp_ = maxHp_;
 	invincibleTimer_ = 0;
-	isTempChangeEnabled_ = false;
+	isTempChangeEnabled_ = true;
 	moveGauge_ = 0.0f;
 	coolDownDelayTimer_ = 0.0f;
 	overheatDamageTimer_ = 0.0f;
@@ -123,6 +123,14 @@ void Player::Attack() {
 	}
 
 	bullets_.push_back(std::move(newBullet));
+
+	// 命中の有無にかかわらず、実際に発射した弾だけ体温を上げる。
+	if (isTempChangeEnabled_) {
+		constexpr float kHeatPerShot = 0.10f; // ℃
+		constexpr float kDegreesPerGauge = (kMaxBodyTemp - kMinBodyTemp) / kMaxMoveGauge;
+		moveGauge_ = (std::min)(moveGauge_ + kHeatPerShot / kDegreesPerGauge, kMaxMoveGauge);
+		coolDownDelayTimer_ = 0.0f;
+	}
 }
 
 void Player::Damage(int amount) {
@@ -214,46 +222,7 @@ void Player::Update(const Stage* stage, bool allowShooting) {
 			}
 		}
 
-		// このフレームで実際に移動したかどうかを判定
-		const bool isMoving =
-			(pos_.x != prevPos.x) ||
-			(pos_.y != prevPos.y) ||
-			(pos_.z != prevPos.z);
-
-		// 体温変化がONのときのみ増減させる
-		if (isTempChangeEnabled_) {
-			if (overheatDamageTimer_ > 0.0f) {
-				overheatDamageTimer_ -= deltaTime;
-			}
-
-			if (isMoving) {
-				// 再び動いたら冷却待機タイマーをリセットして体温を上げる
-				coolDownDelayTimer_ = 0.0f;
-				moveGauge_ += deltaTime * kGaugeChargeRate;
-
-				// 42.0℃（満タン）になったらHPを1減らす
-				if (moveGauge_ >= kMaxMoveGauge) {
-					moveGauge_ = kMaxMoveGauge;
-					if (overheatDamageTimer_ <= 0.0f) {
-						Damage(1);
-						overheatDamageTimer_ = kOverheatDamageInterval;
-					}
-				}
-			}
-			else {
-				// 移動を止めてから coolDownDelay_ 秒経過した後に体温を下げ始める
-				if (coolDownDelayTimer_ < coolDownDelay_) {
-					coolDownDelayTimer_ += deltaTime;
-				}
-				else {
-					moveGauge_ -= deltaTime * kGaugeDecayRate;
-					if (moveGauge_ < 0.0f) {
-						moveGauge_ = 0.0f;
-					}
-					overheatDamageTimer_ = 0.0f;
-				}
-			}
-		}
+		UpdateBodyTemperature(deltaTime);
 	}
 
 	// 追従カメラが設定されていれば、遅れなしで即座に一定距離を保って追従させる
@@ -269,6 +238,33 @@ void Player::Update(const Stage* stage, bool allowShooting) {
 	bullets_.remove_if([](const std::unique_ptr<PlayerBullet>& bullet) {
 		return !bullet->IsAlive();
 		});
+}
+
+void Player::UpdateBodyTemperature(float deltaTime) {
+	if (!isTempChangeEnabled_ || deltaTime <= 0.0f) {
+		return;
+	}
+
+	overheatDamageTimer_ = (std::max)(0.0f, overheatDamageTimer_ - deltaTime);
+	if (moveGauge_ >= kMaxMoveGauge && overheatDamageTimer_ <= 0.0f) {
+		Damage(1);
+		overheatDamageTimer_ = kOverheatDamageInterval;
+	}
+
+	// 冷却開始をまたぐフレームは、待機時間を過ぎた分だけ冷やす。
+	const float waitRemaining = (std::max)(0.0f, coolDownDelay_ - coolDownDelayTimer_);
+	coolDownDelayTimer_ = (std::min)(coolDownDelay_, coolDownDelayTimer_ + deltaTime);
+	const float coolingTime = (std::max)(0.0f, deltaTime - waitRemaining);
+	if (coolingTime == 0.0f || moveGauge_ == 0.0f) {
+		return;
+	}
+
+	// 高温では速めに逃がし、平熱に近づくほどゆっくり下がる。
+	constexpr float kDegreesPerGauge = (kMaxBodyTemp - kMinBodyTemp) / kMaxMoveGauge;
+	constexpr float kCoolingAtNormal = 0.12f; // ℃/秒
+	constexpr float kCoolingAtLimit = 0.60f;  // ℃/秒
+	const float coolingRate = std::lerp(kCoolingAtNormal, kCoolingAtLimit, GetMoveGaugeRatio());
+	moveGauge_ = (std::max)(0.0f, moveGauge_ - coolingRate * coolingTime / kDegreesPerGauge);
 }
 
 void Player::RefreshDrawPose(float distance, float deltaTime) {
@@ -364,11 +360,9 @@ void Player::ImGuiDebug() {
 	ImGui::Separator();
 
 	// 3. 体温ゲージ（36.0℃ ～ 42.0℃、42.0℃でHP -1）確認
-	if (ImGui::Checkbox("Enable Body Temp Change", &isTempChangeEnabled_)) {
-		if (!isTempChangeEnabled_) {
-			coolDownDelayTimer_ = 0.0f;
-			overheatDamageTimer_ = 0.0f;
-		}
+	bool tempChangeEnabled = IsTempChangeEnabled();
+	if (ImGui::Checkbox("Enable Body Temp Change", &tempChangeEnabled)) {
+		SetTempChangeEnabled(tempChangeEnabled);
 	}
 	ImGui::DragFloat("Cool Down Delay (sec)", &coolDownDelay_, 0.1f, 0.0f, 10.0f, "%.1f");
 

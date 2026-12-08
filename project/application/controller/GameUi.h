@@ -24,7 +24,7 @@ public:
 	/// <summary>
 	/// 入力状態を表示に反映してから、配置済みスプライトを更新します。
 	/// </summary>
-	void Update();
+	void Update(float deltaTime);
 	/// <summary>
 	/// 被弾した敵のモデル範囲を画面に投影し、頭上のHPゲージを更新します。
 	/// </summary>
@@ -68,7 +68,7 @@ private:
 	/// <summary>
 	/// プレイヤーの体温に合わせて液柱、目盛り上の指標、数値を更新します。
 	/// </summary>
-	void UpdateTempGauge();
+	void UpdateTempGauge(float deltaTime = 0.0f);
 	void InitializeThermometer();
 
 	// UIエディタで保存した配置と、描画するスプライト本体。
@@ -94,6 +94,9 @@ private:
 	Vector2 hpGaugeSize_ = { 240.0f, 22.0f };
 
 	// 体温ゲージ用（下側）
+	std::unique_ptr<TKM::Sprite> thermometerWarning_; // 高温時に脈打つ枠の光
+	float thermometerWarningTime_ = 0.0f;
+	bool showThermometerWarning_ = false;
 	std::unique_ptr<TKM::Sprite> thermometerFace_; // 目盛り付きの文字盤
 	std::unique_ptr<TKM::Sprite> thermometerFill_; // 体温に応じて伸びる液柱
 	std::unique_ptr<TKM::Sprite> thermometerMarker_;

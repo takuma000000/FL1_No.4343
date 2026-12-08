@@ -262,7 +262,7 @@ void GameScene::Update() {
 	TKM::ParticleManager::GetInstance()->Update();
 
 	// 命中したフレームのHPと、追従更新後のカメラを反映する。
-	gameUi_.Update();
+	gameUi_.Update(deltaTime);
 	gameUi_.UpdateEnemyHpGauges(enemyManager_.get(), TKM::CameraManager::GetInstance()->GetActiveCamera());
 	CheckGameResult();
 }

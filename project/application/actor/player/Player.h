@@ -96,6 +96,7 @@ public:
 		isTempChangeEnabled_ = enabled;
 		if (!enabled) {
 			coolDownDelayTimer_ = 0.0f;
+			overheatDamageTimer_ = 0.0f;
 		}
 	}
 
@@ -118,6 +119,8 @@ public:
 
 private:
 	// 実移動距離から足運びを進め、停止時は立ち姿に戻す。
+	/// <summary>射撃後の経過時間から冷却と過熱ダメージを更新します。</summary>
+	void UpdateBodyTemperature(float deltaTime);
 	void UpdateWalkPose(float distance, float deltaTime);
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
@@ -154,16 +157,14 @@ private:
 	int invincibleTimer_ = 0;    // ダメージ後の無敵フレーム残り時間
 	static constexpr int kMaxInvincibleTime = 60; // 被弾後の無敵時間（60フレーム = 約1秒）
 
-	// 移動ゲージ（体温：36.0℃ ～ 42.0℃、42.0℃で即死）
-	bool isTempChangeEnabled_ = false;                // 体温変化のON / OFFフラグ
+	// 移動ゲージ（体温：36.0℃ ～ 42.0℃、42.0℃でダメージ）
+	bool isTempChangeEnabled_ = true;                // 体温変化のON / OFFフラグ
 	float moveGauge_ = 0.0f;                         // 現在のゲージ量（0.0 ～ 10.0）
-	float coolDownDelayTimer_ = 0.0f;                // 停止してから下降が始まるまでの経過時間（秒）
-	float coolDownDelay_ = 2.0f;                     // 停止後、体温が下がり始めるまでの待機時間（秒）
+	float coolDownDelayTimer_ = 0.0f;                // 最後の射撃から冷却が始まるまでの経過時間（秒）
+	float coolDownDelay_ = 0.7f;                     // 最後の射撃から体温が下がり始めるまでの待機時間（秒）
 	static constexpr float kMaxMoveGauge = 10.0f;    // ゲージ最大値（10.0で満タン）
-	static constexpr float kGaugeChargeRate = 1.0f;  // 移動中の増加スピード（1秒あたり +1.0）
-	static constexpr float kGaugeDecayRate = 0.5f;   // 停止中の減少スピード（1秒あたり -0.5）
 	static constexpr float kMinBodyTemp = 36.0f;     // 平熱（ゲージ 0% 時）
-	static constexpr float kMaxBodyTemp = 42.0f;     // 限界体温（ゲージ 100% 時・即死）
+	static constexpr float kMaxBodyTemp = 42.0f;     // 限界体温（ゲージ 100% 時）
 
 	float overheatDamageTimer_ = 0.0f;               // 体温マックス時の連続ダメージ間隔タイマー（秒）
 	static constexpr float kOverheatDamageInterval = 1.5f; // マックス到達後、1ダメージ受ける間隔（秒）

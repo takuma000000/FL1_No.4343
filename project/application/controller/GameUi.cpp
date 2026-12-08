@@ -87,6 +87,11 @@ void GameUi::InitializeThermometer() {
 	thermometerFace_->SetSize({ 240.0f, 62.0f });
 	thermometerFace_->Update();
 
+	// 文字盤の外側に8pxずつ広がる警告の光を重ねる。
+	thermometerWarning_ = makeSprite("resources/texture/hud/thermometerWarning.png", { 512.0f, 156.0f });
+	thermometerWarning_->SetPosition({ kThermometerPosition.x - 8.0f, kThermometerPosition.y - 8.0f });
+	thermometerWarning_->SetSize({ 256.0f, 78.0f });
+
 	thermometerFill_ = makeSprite(kWhiteTexture, { 1.0f, 1.0f });
 	thermometerFill_->SetPosition({ kThermometerPosition.x + kTemperatureTrackStart, kThermometerPosition.y + 26.0f });
 	thermometerMarker_ = makeSprite(kWhiteTexture, { 1.0f, 1.0f });
@@ -107,11 +112,11 @@ void GameUi::SetPlayer(const Player* player) {
 	UpdateTempGauge();
 }
 
-void GameUi::Update() {
+void GameUi::Update(float deltaTime) {
 	UpdateKeyIndicators();
 	layout_.Update();
 	UpdateHpGauge();
-	UpdateTempGauge();
+	UpdateTempGauge(deltaTime);
 }
 
 void GameUi::UpdateEnemyHpGauges(const EnemyManager* enemies, const TKM::Camera* camera) {
@@ -233,6 +238,9 @@ void GameUi::DrawFront() {
 		hpGaugeBar_->Draw();
 	}
 	if (thermometerFace_) {
+		if (showThermometerWarning_) {
+			thermometerWarning_->Draw();
+		}
 		thermometerFace_->Draw();
 		thermometerFill_->Draw();
 		thermometerMarker_->Draw();
@@ -251,6 +259,9 @@ void GameUi::Finalize() {
 	thermometerFill_.reset();
 	thermometerMarker_.reset();
 	thermometerFace_.reset();
+	thermometerWarning_.reset();
+	thermometerWarningTime_ = 0.0f;
+	showThermometerWarning_ = false;
 	for (auto& digit : thermometerDigits_) {
 		digit.reset();
 	}
@@ -299,7 +310,7 @@ void GameUi::UpdateHpGauge() {
 	hpGaugeBar_->Update();
 }
 
-void GameUi::UpdateTempGauge() {
+void GameUi::UpdateTempGauge(float deltaTime) {
 	if (!thermometerFace_) {
 		return;
 	}
@@ -307,7 +318,18 @@ void GameUi::UpdateTempGauge() {
 	const float ratio = player_ ? std::clamp(player_->GetMoveGaugeRatio(), 0.0f, 1.0f) : 0.0f;
 	const float bodyTemp = player_ ? player_->GetBodyTemperature() : 36.0f;
 	const float width = kTemperatureTrackWidth * ratio;
-	const Vector4 color = bodyTemp >= 40.8f ? Vector4{ 1.0f, 0.27f, 0.32f, 1.0f }
+	showThermometerWarning_ = bodyTemp >= 40.8f;
+	if (showThermometerWarning_) {
+		constexpr float kPulsePeriod = 1.3f;
+		constexpr float kTwoPi = 6.2831853f;
+		thermometerWarningTime_ = std::fmod(thermometerWarningTime_ + deltaTime, kPulsePeriod);
+		const float pulse = 0.5f + 0.5f * std::cos(kTwoPi * thermometerWarningTime_ / kPulsePeriod);
+		thermometerWarning_->SetColor({ 1.0f, 0.16f, 0.24f, 0.55f + 0.45f * pulse });
+		thermometerWarning_->Update();
+	} else {
+		thermometerWarningTime_ = 0.0f;
+	}
+	const Vector4 color = showThermometerWarning_ ? Vector4{ 1.0f, 0.27f, 0.32f, 1.0f }
 		: bodyTemp >= 38.5f ? Vector4{ 1.0f, 0.65f, 0.19f, 1.0f }
 		: Vector4{ 0.28f, 0.78f, 0.97f, 1.0f };
 
