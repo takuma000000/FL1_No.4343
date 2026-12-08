@@ -100,10 +100,10 @@ private:
 		Vector2 position{ 40.0f, 68.0f };
 		float scale = 1.0f;
 		float panelOpacity = 1.0f;
-		float pulsePeriod = 1.0f;
-		float pulseSpread = 27.0f;
+		float pulsePeriod = 0.50f;
+		float pulseSpread = 44.0f;
 		float pulseIntensity = 1.0f;
-		Vector3 warningColor{ 1.0f, 0.08f, 0.14f };
+		Vector3 warningColor{ 1.0f, 0.0f, 0.0f };
 	};
 	ThermometerAppearance thermometerAppearance_;
 	bool previewThermometerWarning_ = false;
