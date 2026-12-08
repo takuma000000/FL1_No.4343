@@ -12,7 +12,7 @@ namespace TKM {
 	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow) {
 		dxCommon_ = dxCommon;
 		animateFlow_ = animateFlow;
-		flowSpeed_ = animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed;
+		SetDefaultFlowSpeed(animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed);
 
 		TextureManager::GetInstance()->LoadTexture(texturePath); // テクスチャ読み込み
 		srvHandleGPU_ = TextureManager::GetInstance()->GetSrvHandleGPU(texturePath); // SRVハンドル取得
@@ -245,7 +245,7 @@ namespace TKM {
 				scale_ = kDefaultScale;
 				rotation_ = {};
 				mappedMaterial_->flowPhase_ = 0.0f;
-				flowSpeed_ = animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed;
+				flowSpeed_ = defaultFlowSpeed_;
 			}
 		}
 		ImGui::End();

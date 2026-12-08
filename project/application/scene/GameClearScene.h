@@ -4,6 +4,7 @@
 #include "SpriteSettings.h"
 #include "CameraManager.h"
 #include "DirectionalLight.h"
+#include "SkyBox.h"
 
 #include <memory>
 
@@ -76,6 +77,7 @@ public:
 
 private:
 	SpriteSettings spriteSettings_;
+	TKM::Skybox skybox_;
 	//======================================================================
 	// 基本システム
 	//======================================================================

@@ -64,6 +64,12 @@ namespace TKM {
 		/// </summary>
 		void SetRotation(const Vector3& rot) { rotation_ = rot; }
 
+		/// <summary>シーンごとの流速の初期値（度/秒）を設定します。</summary>
+		void SetDefaultFlowSpeed(float degreesPerSecond) {
+			defaultFlowSpeed_ = degreesPerSecond;
+			flowSpeed_ = degreesPerSecond;
+		}
+
 		//=============================================================
 		// 色設定
 		//=============================================================
@@ -163,6 +169,7 @@ namespace TKM {
 
 		bool cameraParallax_ = false; // カメラの移動による視差
 		bool animateFlow_ = false; // キューブマップのアルファを血流マスクに使う
+		float defaultFlowSpeed_ = kDefaultFlowSpeed;
 		float flowSpeed_ = kDefaultFlowSpeed; // 流れの角速度（度/秒）
 
 		//=============================================================

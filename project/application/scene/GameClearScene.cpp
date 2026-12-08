@@ -1,6 +1,7 @@
 #include "GameClearScene.h"
 #include "SceneManager.h"
 #include "Input.h"
+#include "DeltaTimeManager.h"
 
 
 #include "AudioManager.h"
@@ -24,6 +25,11 @@ void GameClearScene::Initialize() {
 	InitializeObjects();
 	InitializeSprite();
 	InitializeCamera();
+
+	// 浄化後の組織を背景に置き、クリア表示の後ろで穏やかに血流を動かす。
+	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/healthyBloodstream.dds", true);
+	skybox_.SetDefaultFlowSpeed(7.0f);
+	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 
 	/// ──────────────── ライトの初期化 ───────────────
 	directionalLight_ = std::make_unique<TKM::DirectionalLight>();
@@ -56,6 +62,7 @@ void GameClearScene::Update() {
 
 	/// ──────────────── カメラ更新 ───────────────
 	UpdateActiveCamera();
+	skybox_.UpdateRotation(TKM::DeltaTimeManager::GetInstance()->GetDeltaTime());
 
 	/// ──────────────── ライト更新 ───────────────
 	directionalLight_->Update();
@@ -82,11 +89,14 @@ void GameClearScene::DrawSprite() {
 }
 
 void GameClearScene::DrawBack() {
+	skybox_.Draw();
 	spriteSettings_.DrawBack();
 }
 
 TKM::Camera* GameClearScene::UpdateActiveCamera() {
-	return TKM::CameraManager::GetInstance()->Update();
+	auto* camera = TKM::CameraManager::GetInstance()->Update();
+	skybox_.SetCamera(camera);
+	return camera;
 }
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*
@@ -122,6 +132,6 @@ void GameClearScene::InitializeCamera() {
 
 void GameClearScene::ImGuiDebug() {
 #ifdef USE_IMGUI
-
+	skybox_.ImGuiUpdate();
 #endif
 }
