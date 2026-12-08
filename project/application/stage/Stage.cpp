@@ -94,7 +94,8 @@ void Stage::ResetRoadTransforms() {
 
 void Stage::AdvanceRoute(const Vector3& position, const Vector3& playerSize) {
 	if (!HasUsableScale(routeRoot_->GetScale())) { return; }
-	const auto inverse = MyMath::Inverse4x4(MakeRoadWorld(*routeRoot_));
+	auto world = MakeRoadWorld(*routeRoot_);
+	const auto inverse = MyMath::Inverse4x4(world);
 	const auto local = MyMath::Transform(position, inverse);
 	if (route_.Advance(local.x, local.z, LocalHalfSize(inverse, playerSize).y)) {
 		ApplyRoute();
@@ -146,13 +147,15 @@ float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
 
 bool Stage::HasReachedDestination(const Vector3& position) const {
 	if (!HasUsableScale(routeRoot_->GetScale())) { return false; }
-	const auto local = MyMath::Transform(position, MyMath::Inverse4x4(MakeRoadWorld(*routeRoot_)));
+	auto world = MakeRoadWorld(*routeRoot_);
+	const auto local = MyMath::Transform(position, MyMath::Inverse4x4(world));
 	return route_.IsAtDestination(local.x, local.z);
 }
 
 Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target, const Vector3& playerSize) const {
 	if (!HasUsableScale(routeRoot_->GetScale())) { return target; }
-	const auto inverse = MyMath::Inverse4x4(MakeRoadWorld(*routeRoot_));
+	auto world = MakeRoadWorld(*routeRoot_);
+	const auto inverse = MyMath::Inverse4x4(world);
 	const auto halfSize = LocalHalfSize(inverse, playerSize);
 	const auto localStart = MyMath::Transform(start, inverse);
 	const auto localTarget = MyMath::Transform(target, inverse);
@@ -178,7 +181,7 @@ Vector3 Stage::ResolvePlayerMovement(const Vector3& start, const Vector3& target
 			if (fits(zOnly)) { accepted = zOnly; }
 		}
 	}
-	return MyMath::Transform(accepted, MakeRoadWorld(*routeRoot_));
+	return MyMath::Transform(accepted, world);
 }
 
 #ifdef _DEBUG
