@@ -30,11 +30,12 @@ namespace {
 	};
 
 	// 各キーとレイアウト内のテクスチャパスの対応表
-	constexpr std::array<KeyTextureBinding, 4> kKeyTextures = { {
+	constexpr std::array<KeyTextureBinding, 5> kKeyTextures = { {
 		{ DIK_W, "input/keys_w.png" },
 		{ DIK_A, "input/keys_a.png" },
 		{ DIK_S, "input/keys_s.png" },
 		{ DIK_D, "input/keys_d.png" },
+		{ DIK_SPACE, "input/keys_space.png" },
 	} };
 }
 
