@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 #ifdef _DEBUG
 #include "LineRenderer.h"
@@ -18,14 +19,13 @@
 
 namespace {
 	using StageRoute::Kind;
-	using StageRoute::Section;
 
 	struct ModelPaths {
 		const char* floor;
 		const char* folds;
 	};
 	constexpr ModelPaths kModelPaths[] = {
-		{ "stageRoute/junctionFloor.obj", "stageRoute/junctionFolds.obj" },
+		{ "straightRoad/floor.obj", "straightRoad/folds.obj" },
 		{ "stageRoute/leftFloor.obj", "stageRoute/leftFolds.obj" },
 		{ "stageRoute/rightFloor.obj", "stageRoute/rightFolds.obj" },
 		{ "stageRoute/destinationFloor.obj", "stageRoute/destinationFolds.obj" },
@@ -81,8 +81,12 @@ void Stage::ApplyRoute() {
 		models.floor->SetModel(paths.floor);
 		models.folds->SetModel(paths.folds);
 		const Vector3 position{ section.x, 0.0f, section.z };
+		// Y字は元の形を使い、手前が一本道になるよう配置時にだけ反転する。
+		const Vector3 rotation{ 0.0f, section.kind == Kind::Junction ? std::numbers::pi_v<float> : 0.0f, 0.0f };
 		models.floor->SetTranslate(position);
+		models.floor->SetRotate(rotation);
 		models.folds->SetTranslate(position);
+		models.folds->SetRotate(rotation);
 	}
 }
 
@@ -132,14 +136,14 @@ float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
 	float farClip = 200.0f;
 	const auto worldView = MyMath::Multiply(MakeRoadWorld(*routeRoot_), camera.GetViewMatrix());
 	for (std::size_t i = 0; i < route_.Count(); ++i) {
-		const auto& section = route_.Sections()[i];
-		const auto* model = roadModels_[i].folds->GetModel();
+		const auto& folds = *roadModels_[i].folds;
+		const auto* model = folds.GetModel();
 		if (!model || !model->HasLocalBounds()) { continue; }
-		const Vector3 center = MyMath::Transform(
-			model->GetLocalBoundsCenter() + Vector3{ section.x, 0.0f, section.z }, worldView);
+		const auto sectionView = MyMath::Multiply(MakeRoadWorld(folds), worldView);
+		const Vector3 center = MyMath::Transform(model->GetLocalBoundsCenter(), sectionView);
 		const Vector3 size = model->GetLocalBoundsSize();
-		const float depth = 0.5f * (size.x * std::abs(worldView.m[0][2])
-			+ size.y * std::abs(worldView.m[1][2]) + size.z * std::abs(worldView.m[2][2]));
+		const float depth = 0.5f * (size.x * std::abs(sectionView.m[0][2])
+			+ size.y * std::abs(sectionView.m[1][2]) + size.z * std::abs(sectionView.m[2][2]));
 		farClip = (std::max)(farClip, center.z + depth + 16.0f);
 	}
 	return farClip;
@@ -207,9 +211,10 @@ void Stage::AddCollisionDebugLines() const {
 				lines->AddLine(point(first.lanes[0].left, a), point(last.lanes[0].left, b), color);
 				lines->AddLine(point(first.lanes[first.count - 1].right, a), point(last.lanes[last.count - 1].right, b), color);
 				if (split) {
-					const float inner = first.count == 2 ? first.lanes[1].left : 0.0f;
-					lines->AddLine(point(-inner, a), point(last.lanes[0].right, b), color);
-					lines->AddLine(point(inner, a), point(last.lanes[1].left, b), color);
+					const float leftInner = first.count == 2 ? first.lanes[0].right : 0.0f;
+					const float rightInner = first.count == 2 ? first.lanes[1].left : 0.0f;
+					lines->AddLine(point(leftInner, a), point(last.lanes[0].right, b), color);
+					lines->AddLine(point(rightInner, a), point(last.lanes[1].left, b), color);
 				}
 			}
 		};

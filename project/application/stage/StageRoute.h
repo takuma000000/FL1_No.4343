@@ -11,12 +11,16 @@ namespace StageRoute {
 	// 区間ローカル座標。出口と次の入口は同じZ面と道幅を共有する。
 	inline constexpr float kJunctionStart = -8.853868f;
 	inline constexpr float kJunctionEnd = 8.853868f;
-	inline constexpr float kSplit = 4.2f;
-	inline constexpr float kTrunkHalfWidth = 3.2f;
-	inline constexpr float kOuterExit = 4.355323f;
-	inline constexpr float kInnerExit = 1.55f;
-	inline constexpr float kExitCenter = (kOuterExit + kInnerExit) * 0.5f;
-	inline constexpr float kExitHalfWidth = (kOuterExit - kInnerExit) * 0.5f;
+	// 既存の floor.obj / folds.obj をY軸で180度回転した後の接続口。
+	inline constexpr float kSplit = 4.0f;
+	inline constexpr float kTrunkLeft = -2.9634f;
+	inline constexpr float kTrunkRight = 2.5548f;
+	inline constexpr float kLeftOuter = -3.3971f;
+	inline constexpr float kLeftInner = -1.2370f;
+	inline constexpr float kRightInner = 1.4520f;
+	inline constexpr float kRightOuter = 3.4165f;
+	inline constexpr float kLeftExitCenter = (kLeftOuter + kLeftInner) * 0.5f;
+	inline constexpr float kRightExitCenter = (kRightInner + kRightOuter) * 0.5f;
 	inline constexpr float kConnectorLength = 6.0f;
 	inline constexpr float kConnectorBend = 1.2f;
 	inline constexpr float kDestinationLength = 5.5f;
@@ -46,15 +50,37 @@ namespace StageRoute {
 		switch (kind) {
 		case Kind::Junction: {
 			if (z < kJunctionStart || z > kJunctionEnd) { break; }
-			const float t = std::clamp((z - 1.0f) / (kJunctionEnd - 1.0f), 0.0f, 1.0f);
-			const float outer = std::lerp(kTrunkHalfWidth, kOuterExit, Smooth(t));
+			// 分岐の山と両脇の山の裾を、既存モデルから測った断面で追う。
+			constexpr float samples[][5] = {
+				// Z, 左外縁, 左内縁, 右内縁, 右外縁
+				{ kJunctionStart, kTrunkLeft, 0.0f, 0.0f, kTrunkRight },
+				{ -8.0f, -3.0377f, 0.0f, 0.0f, 2.7414f },
+				{ -6.0f, -2.7782f, 0.0f, 0.0f, 2.7350f },
+				{ -4.0f, -2.5077f, 0.0f, 0.0f, 2.3281f },
+				{ -2.0f, -2.4659f, 0.0f, 0.0f, 2.5441f },
+				{  0.0f, -2.1928f, 0.0f, 0.0f, 2.8365f },
+				{  2.0f, -2.4463f, 0.0f, 0.0f, 2.9186f },
+				{ kSplit, -2.8273f, 0.0f, 0.0f, 3.3985f },
+				{  4.5f, -2.8573f, -0.2110f, 0.2530f, 3.2422f },
+				{  5.0f, -2.8661f, -0.4942f, 0.5720f, 3.4291f },
+				{  6.0f, -3.0029f, -0.7926f, 0.9176f, 3.2943f },
+				{  7.0f, -3.2311f, -0.9684f, 1.1295f, 3.2551f },
+				{  8.0f, -3.3897f, -1.0122f, 1.2038f, 3.2804f },
+				{ kJunctionEnd, kLeftOuter, kLeftInner, kRightInner, kRightOuter },
+			};
+			std::size_t i = 1;
+			while (z > samples[i][0]) { ++i; }
+			const auto& from = samples[i - 1];
+			const auto& to = samples[i];
+			const float t = (z - from[0]) / (to[0] - from[0]);
+			const float left = std::lerp(from[1], to[1], t);
+			const float right = std::lerp(from[4], to[4], t);
 			if (z <= kSplit) {
-				result.lanes[0] = { -outer, outer };
+				result.lanes[0] = { left, right };
 				result.count = 1;
 			} else {
-				const float split = (z - kSplit) / (kJunctionEnd - kSplit);
-				const float inner = kInnerExit * Smooth(split);
-				result.lanes = { Interval{ -outer, -inner }, Interval{ inner, outer } };
+				result.lanes = { Interval{ left, std::lerp(from[2], to[2], t) },
+					Interval{ std::lerp(from[3], to[3], t), right } };
 				result.count = 2;
 			}
 			break;
@@ -64,15 +90,18 @@ namespace StageRoute {
 			if (z < 0.0f || z > kConnectorLength) { break; }
 			const float t = Smooth(z / kConnectorLength);
 			const float center = ConnectorExit(kind) * t;
-			const float halfWidth = std::lerp(kExitHalfWidth, kTrunkHalfWidth, t);
-			result.lanes[0] = { center - halfWidth, center + halfWidth };
+			const float entryHalfWidth = kind == Kind::Left
+				? (kLeftInner - kLeftOuter) * 0.5f : (kRightOuter - kRightInner) * 0.5f;
+			result.lanes[0] = { center + std::lerp(-entryHalfWidth, kTrunkLeft, t),
+				center + std::lerp(entryHalfWidth, kTrunkRight, t) };
 			result.count = 1;
 			break;
 		}
 		case Kind::Destination: {
 			if (z < 0.0f || z > kDestinationLength) { break; }
-			const float halfWidth = std::lerp(kTrunkHalfWidth, 4.25f, Smooth((std::min)(z / 2.5f, 1.0f)));
-			result.lanes[0] = { -halfWidth, halfWidth };
+			const float t = Smooth((std::min)(z / 2.5f, 1.0f));
+			result.lanes[0] = { std::lerp(kTrunkLeft, -4.25f, t),
+				std::lerp(kTrunkRight, 4.25f, t) };
 			result.count = 1;
 			break;
 		}
@@ -156,8 +185,8 @@ namespace StageRoute {
 			junctionIndex_ = index;
 			const auto junction = sections_[index];
 			const float exitZ = junction.z + kJunctionEnd;
-			sections_[index + 1] = { Kind::Left, junction.x - kExitCenter, exitZ };
-			sections_[index + 2] = { Kind::Right, junction.x + kExitCenter, exitZ };
+			sections_[index + 1] = { Kind::Left, junction.x + kLeftExitCenter, exitZ };
+			sections_[index + 2] = { Kind::Right, junction.x + kRightExitCenter, exitZ };
 			count_ = index + 3;
 		}
 
