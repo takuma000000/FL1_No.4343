@@ -47,7 +47,7 @@ void GameScene::Initialize() {
 	skybox_.InitializeSettings("resources/data/gameSkybox.json");
 	UpdateActiveCamera();
 	player_->RefreshDrawPose();
-	stage_->Update();
+	stage_->Update(0.0f);
 	InitializeEnemies(); // カメラの描画距離を確定してから敵を生成する
 	objectSettings_.RegisterEnemy(enemyManager_.get());
 	collisionSettings_.Initialize(player_.get());
@@ -153,7 +153,7 @@ void GameScene::Update() {
 	}
 
 	if (stage_) {
-		stage_->Update();
+		stage_->Update(deltaTime);
 	}
 
 	/// ──────── 敵更新 ────────

@@ -21,7 +21,7 @@ public:
 	/// <summary>
 	/// ステージの毎フレーム更新
 	/// </summary>
-	void Update();
+	void Update(float deltaTime);
 	/// <summary>
 	/// ステージの描画
 	/// </summary>
@@ -71,13 +71,20 @@ public:
 private:
 	void ResetRoadTransforms();
 
-	void ApplyRoute();
+	void ApplyRoute(bool animate);
+	enum class RoadAnimation { Hidden, Appearing, Visible, Disappearing };
 	struct RoadModels {
 		std::unique_ptr<TKM::Object3d> floor;
 		std::unique_ptr<TKM::Object3d> folds;
+		StageRoute::Section section;
+		RoadAnimation animation = RoadAnimation::Hidden;
+		float elapsed = 0.0f;
+		float exitStartY = 0.0f;
+		float exitStartScaleY = 1.0f;
 	};
 	std::unique_ptr<TKM::Object3d> routeRoot_;
-	std::array<RoadModels, StageRoute::kMaxActiveSections> roadModels_;
+	// 選択時に外れる旧通路と未選択側の2区間を、演出完了まで追加で保持する。
+	std::array<RoadModels, StageRoute::kMaxActiveSections + 2> roadModels_;
 	StageRoute::Route route_;
 	Vector3 floorColor_ = kDefaultFloorColor;
 	Vector3 mountainColor_ = kDefaultMountainColor;

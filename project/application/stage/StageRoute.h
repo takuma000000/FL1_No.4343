@@ -114,6 +114,7 @@ namespace StageRoute {
 		Kind kind = Kind::Junction;
 		float x = 0.0f;
 		float z = 0.0f;
+		bool operator==(const Section&) const = default;
 	};
 
 	class Route {

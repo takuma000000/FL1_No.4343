@@ -53,7 +53,7 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 	routeRoot_->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
 	ResetRoadTransforms();
 
-	// 最大5区間の描画枠と共有モデルを使い回す。分岐中にモデルを読み込まない。
+	// 現役の区間と消える途中の区間の描画枠を使い回す。
 	for (const auto& paths : kModelPaths) {
 		TKM::ModelManager::GetInstance()->LoadModel(paths.floor, dxCommon);
 		TKM::ModelManager::GetInstance()->LoadModel(paths.folds, dxCommon);
@@ -67,26 +67,70 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 		return part;
 	};
 	for (auto& models : roadModels_) {
+		models.animation = RoadAnimation::Hidden;
 		models.floor = createPart();
 		models.folds = createPart();
 	}
-	ApplyRoute();
+	ApplyRoute(false);
 }
 
-void Stage::ApplyRoute() {
-	for (std::size_t i = 0; i < route_.Count(); ++i) {
-		const auto& section = route_.Sections()[i];
-		const auto& paths = kModelPaths[static_cast<std::size_t>(section.kind)];
-		auto& models = roadModels_[i];
+void Stage::ApplyRoute(bool animate) {
+	const auto first = route_.Sections().begin();
+	const auto last = first + route_.Count();
+
+	// 同じ区間は同じ描画枠に残し、通過していない区間まで再アニメーションさせない。
+	for (auto& models : roadModels_) {
+		if (models.animation != RoadAnimation::Visible && models.animation != RoadAnimation::Appearing) { continue; }
+		if (std::find(first, last, models.section) != last) { continue; }
+
+		models.exitStartY = models.floor->GetTranslate().y;
+		models.exitStartScaleY = models.folds->GetScale().y;
+		models.animation = RoadAnimation::Disappearing;
+		models.elapsed = 0.0f;
+	}
+
+	for (auto section = first; section != last; ++section) {
+		const auto existing = std::find_if(roadModels_.begin(), roadModels_.end(), [&](const auto& models) {
+			return models.animation != RoadAnimation::Hidden && models.section == *section;
+		});
+		if (existing != roadModels_.end()) {
+			// デバッグ移動で消えかけの区間が再び必要になった場合も、枠を重複させない。
+			if (existing->animation == RoadAnimation::Disappearing) {
+				existing->animation = RoadAnimation::Appearing;
+				existing->elapsed = 0.0f;
+			}
+			continue;
+		}
+
+		auto slot = std::find_if(roadModels_.begin(), roadModels_.end(), [](const auto& models) {
+			return models.animation == RoadAnimation::Hidden;
+		});
+		if (slot == roadModels_.end()) {
+			// 連続でデバッグ移動した場合だけ、最も消えかけている枠を先に返却する。
+			for (auto it = roadModels_.begin(); it != roadModels_.end(); ++it) {
+				if (it->animation == RoadAnimation::Disappearing
+					&& (slot == roadModels_.end() || it->elapsed > slot->elapsed)) {
+					slot = it;
+				}
+			}
+		}
+		if (slot == roadModels_.end()) { continue; }
+
+		auto& models = *slot;
+		models.section = *section;
+		models.animation = animate ? RoadAnimation::Appearing : RoadAnimation::Visible;
+		models.elapsed = 0.0f;
+		const auto& paths = kModelPaths[static_cast<std::size_t>(section->kind)];
 		models.floor->SetModel(paths.floor);
 		models.folds->SetModel(paths.folds);
-		const Vector3 position{ section.x, 0.0f, section.z };
+		const Vector3 position{ section->x, 0.0f, section->z };
 		// Y字は元の形を使い、手前が一本道になるよう配置時にだけ反転する。
-		const Vector3 rotation{ 0.0f, section.kind == Kind::Junction ? std::numbers::pi_v<float> : 0.0f, 0.0f };
+		const Vector3 rotation{ 0.0f, section->kind == Kind::Junction ? std::numbers::pi_v<float> : 0.0f, 0.0f };
 		models.floor->SetTranslate(position);
 		models.floor->SetRotate(rotation);
 		models.folds->SetTranslate(position);
 		models.folds->SetRotate(rotation);
+		models.folds->SetScale({ 1.0f, 1.0f, 1.0f });
 	}
 }
 
@@ -102,23 +146,54 @@ void Stage::AdvanceRoute(const Vector3& position, const Vector3& playerSize) {
 	const auto inverse = MyMath::Inverse4x4(world);
 	const auto local = MyMath::Transform(position, inverse);
 	if (route_.Advance(local.x, local.z, LocalHalfSize(inverse, playerSize).y)) {
-		ApplyRoute();
+		ApplyRoute(true);
 	}
 }
 
-void Stage::Update() {
+void Stage::Update(float deltaTime) {
+	constexpr float kEnterDuration = 0.72f;
+	constexpr float kExitDuration = 0.48f;
 	routeRoot_->Update();
-	for (std::size_t i = 0; i < route_.Count(); ++i) {
-		auto& models = roadModels_[i];
-		const auto kind = route_.Sections()[i].kind;
+	for (auto& models : roadModels_) {
+		if (models.animation == RoadAnimation::Hidden) { continue; }
+
+		float height = 0.0f;
+		float scaleY = 1.0f;
+		float opacity = 1.0f;
+		if (models.animation != RoadAnimation::Visible) { models.elapsed += deltaTime; }
+		if (models.animation == RoadAnimation::Appearing) {
+			const float t = std::clamp(models.elapsed / kEnterDuration, 0.0f, 1.0f);
+			// 定位置を少し通り過ぎてから戻る。幅と前後の接続位置は動かさない。
+			const float u = t - 1.0f;
+			const float rise = 1.0f + u * u * (3.4f * u + 2.4f);
+			height = -1.55f * (1.0f - rise);
+			opacity = StageRoute::Smooth(std::clamp(t / 0.30f, 0.0f, 1.0f));
+			scaleY = std::lerp(0.45f, 1.0f, rise);
+			if (t >= 1.0f) { models.animation = RoadAnimation::Visible; }
+		} else if (models.animation == RoadAnimation::Disappearing) {
+			const float t = std::clamp(models.elapsed / kExitDuration, 0.0f, 1.0f);
+			if (t >= 1.0f) {
+				models.animation = RoadAnimation::Hidden;
+				continue;
+			}
+			height = std::lerp(models.exitStartY, -2.2f, t * t);
+			opacity = 1.0f - StageRoute::Smooth(t);
+			scaleY = std::lerp(models.exitStartScaleY, 0.12f, t * t);
+		}
+		const Vector3 position{ models.section.x, height, models.section.z };
+		models.floor->SetTranslate(position);
+		models.folds->SetTranslate(position);
+		models.folds->SetScale({ 1.0f, scaleY, 1.0f });
+
+		const auto kind = models.section.kind;
 		// 遠くからも2本の続きが読めるよう、左右だけ保存色を基準に色合いを変える。
 		const Vector3 tint = kind == Kind::Left ? Vector3{ 0.74f, 1.12f, 1.42f }
 			: kind == Kind::Right ? Vector3{ 1.0f, 1.30f, 0.82f }
 			: Vector3{ 1.0f, 1.0f, 1.0f };
-		const auto tinted = [&tint](const Vector3& color) -> Vector4 {
+		const auto tinted = [&tint, opacity](const Vector3& color) -> Vector4 {
 			return { std::clamp(color.x * tint.x, 0.0f, 1.0f),
 				std::clamp(color.y * tint.y, 0.0f, 1.0f),
-				std::clamp(color.z * tint.z, 0.0f, 1.0f), 1.0f };
+				std::clamp(color.z * tint.z, 0.0f, 1.0f), opacity };
 		};
 		models.floor->SetColor(tinted(floorColor_));
 		models.floor->Update();
@@ -128,9 +203,13 @@ void Stage::Update() {
 }
 
 void Stage::Draw(TKM::DirectXCommon* dxCommon) {
-	for (std::size_t i = 0; i < route_.Count(); ++i) {
-		roadModels_[i].floor->Draw(dxCommon);
-		roadModels_[i].folds->Draw(dxCommon);
+	// 定位置にある道を先に描いてから、透明度が変わる区間を重ねる。
+	for (const auto state : { RoadAnimation::Visible, RoadAnimation::Appearing, RoadAnimation::Disappearing }) {
+		for (auto& models : roadModels_) {
+			if (models.animation != state) { continue; }
+			models.floor->Draw(dxCommon);
+			models.folds->Draw(dxCommon);
+		}
 	}
 }
 
@@ -145,8 +224,9 @@ void Stage::SetCamera(TKM::Camera* camera) {
 float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
 	float farClip = 200.0f;
 	const auto worldView = MyMath::Multiply(MakeRoadWorld(*routeRoot_), camera.GetViewMatrix());
-	for (std::size_t i = 0; i < route_.Count(); ++i) {
-		const auto& folds = *roadModels_[i].folds;
+	for (const auto& models : roadModels_) {
+		if (models.animation == RoadAnimation::Hidden) { continue; }
+		const auto& folds = *models.folds;
 		const auto* model = folds.GetModel();
 		if (!model || !model->HasLocalBounds()) { continue; }
 		const auto sectionView = MyMath::Multiply(MakeRoadWorld(folds), worldView);
