@@ -50,6 +50,19 @@ public:
 	}
 
 	/// <summary>
+	/// 球との当たり判定。箱の最近接点が球の半径内にあれば接触します。
+	/// </summary>
+	bool IsCollidingWithSphere(const Vector3& center, float radius) const {
+		const Vector3 offset = center - center_;
+		const Vector3 distance{
+			(std::max)(0.0f, std::abs(offset.x) - halfSize_.x),
+			(std::max)(0.0f, std::abs(offset.y) - halfSize_.y),
+			(std::max)(0.0f, std::abs(offset.z) - halfSize_.z)
+		};
+		return distance.lengthSquared() <= radius * radius;
+	}
+
+	/// <summary>
 	/// 線分との当たり判定
 	/// </summary>
 	/// <param name="s"></param>

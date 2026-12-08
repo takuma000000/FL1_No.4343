@@ -190,23 +190,13 @@ void GameScene::Update() {
 			}
 
 			const Vector3& bPos = bullet->GetPos();
-			const float bRad = bullet->GetRadius();
 
 			for (const auto& enemy : enemies) {
 				if (!enemy || !enemy->IsAlive()) {
 					continue;
 				}
 
-				const Vector3& ePos = enemy->GetPosition();
-				const float eRad = enemy->GetCollisionRadius();
-
-				// 各軸の距離が（弾の半径 + 敵の半径）以内なら命中
-				const bool isHit =
-					(std::abs(bPos.x - ePos.x) <= (bRad + eRad)) &&
-					(std::abs(bPos.y - ePos.y) <= (bRad + eRad)) &&
-					(std::abs(bPos.z - ePos.z) <= (bRad + eRad));
-
-				if (isHit) {
+				if (bullet->IntersectsSphere(enemy->GetPosition(), enemy->GetCollisionRadius())) {
 					enemy->TakeDamage(1);
 					auto* effects = ParticleEffects::GetInstance();
 					if (enemy->IsAlive()) {

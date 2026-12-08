@@ -1,4 +1,5 @@
 #include "PlayerBullet.h"
+#include "AABB.h"
 
 #ifdef _DEBUG
 #include "LineRenderer.h"
@@ -18,6 +19,7 @@ void PlayerBullet::Initialize(TKM::DirectXCommon* dxCommon, const Vector3& posit
 	object_->SetTranslate(pos_);
 	object_->SetRotate(rotation_);
 	object_->Update();
+	object_->CalculateWorldBounds(collisionCenter_, collisionSize_);
 }
 
 void PlayerBullet::Update() {
@@ -43,6 +45,7 @@ void PlayerBullet::Update() {
 		object_->SetTranslate(pos_);
 		object_->SetRotate(rotation_);
 		object_->Update();
+		object_->CalculateWorldBounds(collisionCenter_, collisionSize_);
 	}
 }
 
@@ -56,9 +59,12 @@ void PlayerBullet::Draw(TKM::DirectXCommon* dxCommon) {
 	}
 
 #ifdef _DEBUG
-	// 敵との命中判定は各軸で比較するため、弾の判定範囲を軸平行の箱で表示する。
-	const float diameter = GetRadius() * 2.0f;
+	// 命中判定に使用するモデル境界をそのまま描画する。
 	TKM::LineRenderer::GetInstance()->AddAABB(
-		GetPos(), { diameter, diameter, diameter }, { 0.25f, 0.8f, 1.0f, 1.0f });
+		collisionCenter_, collisionSize_, { 0.25f, 0.8f, 1.0f, 1.0f });
 #endif
+}
+
+bool PlayerBullet::IntersectsSphere(const Vector3& center, float radius) const {
+	return isAlive_ && object_ && AABB(collisionCenter_, collisionSize_).IsCollidingWithSphere(center, radius);
 }

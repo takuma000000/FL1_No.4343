@@ -159,6 +159,14 @@ namespace TKM {
 		Vector3 GetWorldBoundsSize() const;
 
 		/// <summary>
+		/// モデルのローカル範囲をワールド空間のAABBへ変換します。
+		/// </summary>
+		void CalculateWorldBounds(
+			Vector3& center,
+			Vector3& size
+		) const;
+
+		/// <summary>
 		/// モデルを取得します。
 		/// </summary>
 		TKM::Model* GetModel() const { return model_; }
@@ -382,14 +390,6 @@ namespace TKM {
 		/// 環境マップリソースを生成します。
 		/// </summary>
 		void Environment(TKM::DirectXCommon* dxCommon);
-
-		/// <summary>
-		/// モデルのローカル範囲をワールド空間のAABBへ変換します。
-		/// </summary>
-		void CalculateWorldBounds(
-			Vector3& center,
-			Vector3& size
-		) const;
 
 		//=============================================================
 		// Transform・状態

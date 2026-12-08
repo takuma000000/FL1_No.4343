@@ -25,13 +25,15 @@ public:
 	const Vector3& GetPos() const { return pos_; }
 	const TKM::Object3d* GetObject3d() const { return object_.get(); }
 
-	// 弾の当たり判定半径（サイズに合わせて調整）
-	float GetRadius() const { return 0.5f; }
+	/// <summary>弾のモデルから求めたAABBと球の接触を判定します。</summary>
+	bool IntersectsSphere(const Vector3& center, float radius) const;
 	// 命中して消滅させる処理
 	void OnHit() { isAlive_ = false; }
 
 private:
 	std::unique_ptr<TKM::Object3d> object_ = nullptr;
+	Vector3 collisionCenter_{};
+	Vector3 collisionSize_{};
 	Vector3 pos_ = { 0.0f, 0.0f, 0.0f };
 	Vector3 velocity_ = { 0.0f, 0.0f, 1.5f };
 	Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };          // 現在の回転角（ラジアン）
