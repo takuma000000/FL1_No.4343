@@ -8,21 +8,49 @@
         },
         {
             "background": false,
-            "id": "UI#3",
-            "texture": "input/keys_d.png"
-        },
-        {
-            "background": false,
             "id": "UI#5",
             "texture": "input/keys_a.png"
         },
         {
             "background": false,
+            "id": "UI#3",
+            "texture": "input/keys_d.png"
+        },
+        {
+            "background": false,
             "id": "UI#6",
             "texture": "input/keys_w.png"
+        },
+        {
+            "background": false,
+            "id": "UI#1",
+            "texture": "input/keys_space.png"
         }
     ],
     "sprites": {
+        "UI#1": {
+            "anchor": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+            ],
+            "flipX": false,
+            "flipY": false,
+            "position": [
+                1177.0,
+                673.512939453125
+            ],
+            "rotation": 0.0,
+            "size": [
+                92.97412109375,
+                92.97412109375
+            ]
+        },
         "UI#3": {
             "anchor": [
                 0.5,
@@ -38,7 +66,7 @@
             "flipY": false,
             "position": [
                 1227.0,
-                686.0
+                621.1962280273438
             ],
             "rotation": 0.0,
             "size": [
@@ -61,7 +89,7 @@
             "flipY": false,
             "position": [
                 1177.0,
-                686.0
+                621.1962280273438
             ],
             "rotation": 0.0,
             "size": [
@@ -84,7 +112,7 @@
             "flipY": false,
             "position": [
                 1127.0,
-                686.0
+                621.1962280273438
             ],
             "rotation": 0.0,
             "size": [
@@ -107,7 +135,7 @@
             "flipY": false,
             "position": [
                 1177.0,
-                636.0
+                569.1563720703125
             ],
             "rotation": 0.0,
             "size": [
