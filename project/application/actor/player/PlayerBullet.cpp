@@ -1,5 +1,9 @@
 #include "PlayerBullet.h"
 
+#ifdef _DEBUG
+#include "LineRenderer.h"
+#endif
+
 void PlayerBullet::Initialize(TKM::DirectXCommon* dxCommon, const Vector3& position, const Vector3& velocity) {
 	pos_ = position;
 	velocity_ = velocity;
@@ -50,4 +54,11 @@ void PlayerBullet::Draw(TKM::DirectXCommon* dxCommon) {
 	if (object_) {
 		object_->Draw(dxCommon);
 	}
+
+#ifdef _DEBUG
+	// 敵との命中判定は各軸で比較するため、弾の判定範囲を軸平行の箱で表示する。
+	const float diameter = GetRadius() * 2.0f;
+	TKM::LineRenderer::GetInstance()->AddAABB(
+		GetPos(), { diameter, diameter, diameter }, { 0.25f, 0.8f, 1.0f, 1.0f });
+#endif
 }
