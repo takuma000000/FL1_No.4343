@@ -9,6 +9,15 @@
 #include <cstdio>
 
 namespace {
+	constexpr float kShotReachTime = 0.055f;
+	constexpr float kShotHoldTime = 0.045f;
+	constexpr float kShotReturnTime = 0.16f;
+	constexpr float kShotPoseDuration = kShotReachTime + kShotHoldTime + kShotReturnTime;
+
+	float SmoothPose(float t) {
+		return t * t * (3.0f - 2.0f * t);
+	}
+
 	enum class WalkPart { Body, Arm, Boot };
 
 	struct WalkPartSetting {
@@ -72,6 +81,9 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 	visualParts_.clear();
 	walkPhase_ = 0.0f;
 	walkBlend_ = 0.0f;
+	shotPoseTime_ = kShotPoseDuration;
+	shotPoseStart_ = 0.0f;
+	shotPoseWeight_ = 0.0f;
 	for (const auto& setting : kWalkParts) {
 		auto part = std::make_unique<TKM::Object3d>();
 		part->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
@@ -80,7 +92,7 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 		part->SetCamera(camera_);
 		visualParts_.push_back(std::move(part));
 	}
-	UpdateWalkPose(0.0f, 0.0f);
+	UpdateVisualPose(0.0f, 0.0f);
 
 	auto warmupBullet = std::make_unique<PlayerBullet>();
 	warmupBullet->Initialize(dxCommon_, { 0.0f, -1000.0f, 0.0f }, { 0.0f, 0.0f, 0.0f });
@@ -123,6 +135,10 @@ void Player::Attack() {
 	}
 
 	bullets_.push_back(std::move(newBullet));
+
+	// 連射で姿勢をリセットせず、今の腕の位置から再び前へ伸ばす。
+	shotPoseStart_ = shotPoseWeight_;
+	shotPoseTime_ = 0.0f;
 
 	// 命中の有無にかかわらず、実際に発射した弾だけ体温を上げる。
 	if (isTempChangeEnabled_) {
@@ -275,10 +291,10 @@ void Player::RefreshDrawPose(float distance, float deltaTime) {
 		object_->SetScale(size_);
 		object_->Update();
 	}
-	UpdateWalkPose(distance, deltaTime);
+	UpdateVisualPose(distance, deltaTime);
 }
 
-void Player::UpdateWalkPose(float distance, float deltaTime) {
+void Player::UpdateVisualPose(float distance, float deltaTime) {
 	constexpr float kCycleDistance = 11.0f; // 左右の足で1周する距離
 	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 	const bool moving = distance > 0.001f;
@@ -289,6 +305,15 @@ void Player::UpdateWalkPose(float distance, float deltaTime) {
 		walkPhase_ = std::fmod(walkPhase_ + distance * kTwoPi / kCycleDistance, kTwoPi);
 	} else if (walkBlend_ == 0.0f) {
 		walkPhase_ = 0.0f;
+	}
+
+	shotPoseTime_ = (std::min)(shotPoseTime_ + (std::max)(deltaTime, 0.0f), kShotPoseDuration);
+	if (shotPoseTime_ < kShotReachTime) {
+		shotPoseWeight_ = std::lerp(shotPoseStart_, 1.0f, SmoothPose(shotPoseTime_ / kShotReachTime));
+	} else {
+		const float returnProgress = std::clamp(
+			(shotPoseTime_ - kShotReachTime - kShotHoldTime) / kShotReturnTime, 0.0f, 1.0f);
+		shotPoseWeight_ = 1.0f - SmoothPose(returnProgress);
 	}
 
 	const float stride = std::sin(walkPhase_);
@@ -303,10 +328,13 @@ void Player::UpdateWalkPose(float distance, float deltaTime) {
 			position.y += bob;
 			rotation.z = stride * 0.045f * walkBlend_;
 			break;
-		case WalkPart::Arm:
+		case WalkPart::Arm: {
 			position.y += bob;
-			rotation.x = -setting.side * stride * 0.40f * walkBlend_;
+			const float walkSwing = -setting.side * stride * 0.40f * walkBlend_;
+			// 下に伸びる両腕を、肩を支点にローカル+Zへ持ち上げる。
+			rotation.x = std::lerp(walkSwing, -std::numbers::pi_v<float> * 0.5f, shotPoseWeight_);
 			break;
+		}
 		case WalkPart::Boot:
 			position.z += setting.side * stride * 0.78f * walkBlend_;
 			position.y += (std::max)(0.0f, setting.side * lift) * 0.52f * walkBlend_;

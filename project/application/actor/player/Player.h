@@ -121,7 +121,7 @@ private:
 	// 実移動距離から足運びを進め、停止時は立ち姿に戻す。
 	/// <summary>射撃後の経過時間から冷却と過熱ダメージを更新します。</summary>
 	void UpdateBodyTemperature(float deltaTime);
-	void UpdateWalkPose(float distance, float deltaTime);
+	void UpdateVisualPose(float distance, float deltaTime);
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
 	TKM::DirectXCommon* dxCommon_ = nullptr;
@@ -141,6 +141,9 @@ private:
 	std::vector<std::unique_ptr<TKM::Object3d>> visualParts_;
 	float walkPhase_ = 0.0f;
 	float walkBlend_ = 0.0f;
+	float shotPoseTime_ = 0.0f;   // 最後の発射からの経過秒
+	float shotPoseStart_ = 0.0f;  // 発射時点の腕の伸び
+	float shotPoseWeight_ = 0.0f; // 歩行中の腕から射撃姿勢への補間率
 
 	// 追従対象カメラと相対オフセット
 	TKM::FollowCamera followCamera_;
