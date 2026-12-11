@@ -71,6 +71,7 @@ namespace TKM {
 		/// </summary>
 		/// <returns>終了要求中ならtrue</returns>
 		bool IsQuitRequested() const { return quitRequested_; }
+		bool IsTransitioning() const { return sceneTransition_.IsActive(); }
 
 		/// <summary>
 		/// シーン名を指定して次のシーンへ切り替えます。
@@ -78,8 +79,16 @@ namespace TKM {
 		/// <param name="sceneName">切り替え先のシーン名</param>
 		void ChangeScene(const std::string& sceneName);
 
-		void SetTransitionType(SceneTransition::Type type) { sceneTransition_.SetType(type); }
-		SceneTransition::Type GetTransitionType() const { return sceneTransition_.GetType(); }
+		/// <summary>
+		/// 今回の切り替えに使う演出を指定します。
+		/// </summary>
+		void ChangeScene(const std::string& sceneName, SceneTransition::Type transitionType);
+
+		/// <summary>コンストラクター引数を持つシーンへ切り替えます。</summary>
+		void ChangeScene(std::unique_ptr<BaseScene> nextScene, SceneTransition::Type transitionType);
+
+		void SetTransitionType(SceneTransition::Type type) { defaultTransitionType_ = type; }
+		SceneTransition::Type GetTransitionType() const { return defaultTransitionType_; }
 
 		/// <summary>
 		/// シーン切り替えフェードの片道時間を秒単位で設定します。
@@ -134,6 +143,7 @@ namespace TKM {
 		//=============================================================
 
 		SceneTransition sceneTransition_;
+		SceneTransition::Type defaultTransitionType_ = SceneTransition::Type::DiagonalWipe;
 
 		/// <summary>
 		/// 保留中のシーンへ実際に切り替えます。

@@ -28,6 +28,7 @@ namespace TKM {
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include <functional>
 #include <string>
 namespace TKM {
 	// ゲームビューの座標変換・入力状態と、エディタのオーバーレイ描画を共有する。
@@ -40,6 +41,8 @@ namespace TKM {
 		inline static bool mouseSurfaceActive_ = false;
 		// UIエディタのシーンだけが素材ドロップを受け付ける。
 		inline static bool acceptsUiTextures_ = false;
+		// ImGui専用のSRVヒープにサムネイルを登録する。
+		inline static std::function<ImTextureID(const std::string&, Vector2&)> textureThumbnail_;
 		inline static std::string droppedUiTexture_;
 		inline static Vector2 droppedUiPosition_{};
 		static constexpr char kUiTexturePayload[] = "TKM_UI_TEXTURE";

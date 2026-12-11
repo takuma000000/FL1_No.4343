@@ -193,6 +193,9 @@ namespace TKM {
 		/// </summary>
 		void ImGuiAudioControl();
 
+		/// <summary>音量ウィンドウにシーン固有の音声操作を追加します。</summary>
+		virtual void ImGuiAudioControlsExtra() {}
+
 		/// <summary>
 		/// メモリ使用量を計測して履歴化します。
 		/// </summary>

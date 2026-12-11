@@ -1,0 +1,11 @@
+newmtl TissueFloor
+Kd 1 1 1
+d 1
+illum 2
+map_Kd tissueFloor.png
+
+newmtl FoldedTissue
+Kd 1 1 1
+d 1
+illum 2
+map_Kd road.png

@@ -84,6 +84,9 @@ namespace TKM {
 		// GPUリソース
 		//=============================================================
 
+#if defined(_DEBUG)
+		unsigned int nextThumbnailSlot_ = 0;
+#endif
 		Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_; // SRV用デスクリプタヒープ
 	};
 }

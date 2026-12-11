@@ -1,0 +1,7 @@
+newmtl Floor
+Kd 1 1 1
+map_Kd ../straightRoad/tissueFloor.png
+
+newmtl Folds
+Kd 1 1 1
+map_Kd ../straightRoad/road.png

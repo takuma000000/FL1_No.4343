@@ -119,13 +119,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
     <ClCompile Include="engine\io\SpriteSave.cpp" />
     <ClCompile Include="application\controller\CollisionSettings.cpp" />
-	<ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\controller\MissionOverlay.cpp" />
     <ClCompile Include="engine\effect\post\ComicPipeline.cpp" />
     <ClCompile Include="engine\effect\post\PostEffectEditor.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEffectSettings.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEffects.cpp" />
     <ClCompile Include="engine\effect\particle\ParticleEditor.cpp" />
     <ClCompile Include="application\scene\ParticleEditorScene.cpp" />
+    <ClCompile Include="application\scene\PostEffectEditorScene.cpp" />
     <ClCompile Include="application\scene\UiEditorScene.cpp" />
     <ClCompile Include="engine\3d\collision\CollisionManager.cpp" />
     <ClCompile Include="engine\3d\collision\AABBCollider.cpp" />
@@ -181,6 +183,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="application\scene\GameScene.cpp" />
     <ClCompile Include="application\scene\GameClearScene.cpp" />
     <ClCompile Include="application\scene\GameOverScene.cpp" />
+    <ClCompile Include="application\scene\InstructionsScene.cpp" />
     <ClCompile Include="engine\effect\line\LineRenderer.cpp" />
     <ClCompile Include="engine\effect\post\FogEffect.cpp" />
     <ClCompile Include="engine\effect\post\LaserBeam3D.cpp" />
@@ -219,6 +222,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="application\controller\ObjectSettings.cpp" />
     <ClCompile Include="application\actor\player\Player.cpp" />
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
+    <ClCompile Include="application\stage\Stage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h" />
@@ -228,13 +232,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\io\SpriteSave.h" />
     <ClInclude Include="application\controller\CollisionSettings.h" />
     <ClInclude Include="engine\3d\collision\CollisionCategory.h" />
-	<ClInclude Include="application\controller\GameUi.h" />
+    <ClInclude Include="application\controller\GameUi.h" />
+    <ClInclude Include="application\controller\MissionOverlay.h" />
     <ClInclude Include="engine\effect\post\PostEffectPreview.h" />
     <ClInclude Include="engine\effect\post\PostEffectEditor.h" />
     <ClInclude Include="engine\effect\particle\ParticleEffectSettings.h" />
     <ClInclude Include="engine\effect\particle\ParticleEffects.h" />
     <ClInclude Include="engine\effect\particle\ParticleEditor.h" />
     <ClInclude Include="application\scene\ParticleEditorScene.h" />
+    <ClInclude Include="application\scene\PostEffectEditorScene.h" />
     <ClInclude Include="application\scene\UiEditorScene.h" />
     <ClInclude Include="engine\3d\collision\CollisionManager.h" />
     <ClInclude Include="engine\3d\collision\AABBCollider.h" />
@@ -304,6 +310,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\3d\SkyBox.h" />
     <ClInclude Include="engine\base\SystemIncludes.h" />
     <ClInclude Include="application\scene\GameOverScene.h" />
+    <ClInclude Include="application\scene\InstructionsScene.h" />
     <ClInclude Include="engine\func\math\Vector2.h" />
     <ClInclude Include="engine\effect\line\LineRenderer.h" />
     <ClInclude Include="engine\effect\post\FogEffect.h" />
@@ -330,6 +337,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\state\StateMachine.h" />
     <ClInclude Include="engine\effect\post\TrailRibbonRenderer.h" />
     <ClInclude Include="engine\effect\post\SpeedLineEffect.h" />
+    <ClInclude Include="application\stage\Stage.h" />
+    <ClInclude Include="application\stage\StageRoute.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />

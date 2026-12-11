@@ -1,4 +1,10 @@
-#include "Skybox.h"
+#include "SkyBox.h"
+#include <cmath>
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include "json.hpp"
 #include <d3dx12.h>
 #include <dxcapi.h> // DXC関連
 
@@ -6,9 +12,24 @@
 #include "imgui.h"
 #endif
 
+namespace {
+	void ValidateSkyboxSettings(const Vector3& scale, float speed, float speedLimit) {
+		for (const float axis : { scale.x, scale.y, scale.z }) {
+			if (!std::isfinite(axis) || axis < 10.0f || axis > 1000.0f) {
+				throw std::runtime_error("Invalid skybox scale");
+			}
+		}
+		if (!std::isfinite(speed) || std::abs(speed) > speedLimit) {
+			throw std::runtime_error("Invalid skybox flow speed");
+		}
+	}
+}
+
 namespace TKM {
-	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath) {
+	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow) {
 		dxCommon_ = dxCommon;
+		animateFlow_ = animateFlow;
+		SetDefaultFlowSpeed(animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed);
 
 		TextureManager::GetInstance()->LoadTexture(texturePath); // テクスチャ読み込み
 		srvHandleGPU_ = TextureManager::GetInstance()->GetSrvHandleGPU(texturePath); // SRVハンドル取得
@@ -20,12 +41,7 @@ namespace TKM {
 		materialBuffer_ = dxCommon_->CreateBufferResource(sizeof(Material));
 		materialBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedMaterial_));
 
-		*mappedMaterial_ = { // マテリアル初期値設定
-			{1.0f, 1.0f, 1.0f, 1.0f}, // color
-			1, // enableLighting
-			MyMath::MakeIdentity4x4(), // uvTransform
-			1.0f // shininess
-		};
+		*mappedMaterial_ = { { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, animateFlow_ ? 1.0f : 0.0f, {} };
 
 		CreateVertexBuffer(); // 頂点バッファ生成
 		CreateRootSignature(); // RootSignature生成
@@ -115,6 +131,9 @@ namespace TKM {
 		samplerDesc.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDesc.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		samplerDesc.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		samplerDesc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+		samplerDesc.MaxAnisotropy = 1;
+		samplerDesc.MaxLOD = D3D12_FLOAT32_MAX;
 		samplerDesc.ShaderRegister = 0;
 		samplerDesc.RegisterSpace = 0;
 		samplerDesc.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -185,8 +204,6 @@ namespace TKM {
 	void Skybox::Draw() {
 		if (!camera_) return;
 
-		translation_ = camera_->GetTranslate(); // カメラ位置＝スカイボックスの位置
-
 		// コマンドリスト取得
 		ID3D12GraphicsCommandList* cmdList = dxCommon_->GetCommandList();
 		cmdList->SetPipelineState(pipelineState_.Get());
@@ -194,14 +211,24 @@ namespace TKM {
 		cmdList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 		cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		// ViewMatrixの位置成分を無効化（スカイボックスが固定されるように）
+		// 回転はビュー行列から反映し、移動は下で視差として適用する。
 		Matrix4x4 view = camera_->GetViewMatrix();
 		view.m[3][0] = 0.0f;
 		view.m[3][1] = 0.0f;
 		view.m[3][2] = 0.0f;
 
 		Matrix4x4 proj = camera_->GetProjectionMatrix(); // プロジェクション行列
-		Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, translation_); // ワールド行列
+		Vector3 offset{};
+		if (cameraParallax_) {
+			const auto& cameraWorld = camera_->GetWorldMatrix();
+			const Vector3 position{ cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+			// 視差を滑らかに抑え、どの位置からも箱の内側を描画できるようにする。
+			const float limit = 0.8f * (std::min)({ scale_.x, scale_.y, scale_.z });
+			if (limit > 0.0f) {
+				offset = position * (-limit / std::sqrt(limit * limit + position.lengthSquared()));
+			}
+		}
+		const Matrix4x4 world = MyMath::MakeAffineMatrix(scale_, rotation_, offset);
 
 		mappedData_->viewProjection_ = MyMath::Multiply(view, proj); // VP行列計算
 		mappedData_->world_ = world; // ワールド行列セット
@@ -217,22 +244,103 @@ namespace TKM {
 		cmdList->DrawInstanced(vertexCount_, 1, 0, 0); // 描画
 	}
 
-	void Skybox::UpdateRotation() {
-		constexpr float kTwoPi = 6.2831853f;
+	void Skybox::UpdateRotation(float deltaTime) {
+		constexpr float kPi = 3.14159265f;
+		// 血流付きの場合は血管を固定し、光の位相だけを時間で進める。
+		float& angle = animateFlow_ ? mappedMaterial_->flowPhase_ : rotation_.y;
+		angle = std::fmod(angle + flowSpeed_ * (kPi / 180.0f) * deltaTime, 2.0f * kPi);
+	}
 
-		rotation_.x -= rotationSpeedX_;
-		if (rotation_.x > kTwoPi) rotation_.x -= kTwoPi;
-		if (rotation_.x < 0.0f)   rotation_.x += kTwoPi;
+	void Skybox::InitializeSettings(const std::string& path) {
+		settingsPath_ = path;
+		LoadSettings();
+	}
+
+	bool Skybox::LoadSettings() {
+		try {
+			if (!std::filesystem::exists(settingsPath_)) {
+				settingsMessage_ = "保存ファイルがありません";
+				return false;
+			}
+
+			std::ifstream file(settingsPath_);
+			nlohmann::json data;
+			file >> data;
+			if (data.at("version") != 1) {
+				throw std::runtime_error("Unsupported settings version");
+			}
+
+			const auto& axes = data.at("scale");
+			if (!axes.is_array() || axes.size() != 3) {
+				throw std::runtime_error("Expected three scale values");
+			}
+			const Vector3 scale{ axes.at(0).get<float>(), axes.at(1).get<float>(), axes.at(2).get<float>() };
+			const float speed = data.at("flowSpeed").get<float>();
+
+			// 両方を検証してから適用し、壊れた設定で現在値を部分更新しない。
+			ValidateSkyboxSettings(scale, speed, GetFlowSpeedLimit());
+			scale_ = scale;
+			flowSpeed_ = speed;
+			settingsMessage_ = "保存した設定を読み込みました";
+			return true;
+		} catch (const std::exception& error) {
+			settingsMessage_ = std::string("読込失敗: ") + error.what();
+			return false;
+		}
+	}
+
+	void Skybox::SaveSettings() {
+		try {
+			ValidateSkyboxSettings(scale_, flowSpeed_, GetFlowSpeedLimit());
+			const nlohmann::json data = {
+				{ "version", 1 },
+				{ "scale", { scale_.x, scale_.y, scale_.z } },
+				{ "flowSpeed", flowSpeed_ }
+			};
+
+			const std::filesystem::path path(settingsPath_);
+			std::filesystem::create_directories(path.parent_path());
+			auto temporaryPath = path;
+			temporaryPath += ".tmp";
+			std::ofstream file(temporaryPath, std::ios::trunc);
+			if (!file) { throw std::runtime_error("Cannot open temporary file"); }
+			file << data.dump(4) << '\n';
+			file.close();
+			if (!file) { throw std::runtime_error("Failed to write settings"); }
+
+			// 書き込み完了後だけ、以前の保存を置き換える。
+			if (!MoveFileExW(temporaryPath.c_str(), path.c_str(),
+				MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+				throw std::runtime_error("Cannot replace settings file: " + std::to_string(GetLastError()));
+			}
+			settingsMessage_ = "スカイボックス設定を保存しました";
+		} catch (const std::exception& error) {
+			settingsMessage_ = std::string("保存失敗: ") + error.what();
+		}
 	}
 
 	void Skybox::ImGuiUpdate() {
 #ifdef USE_IMGUI
-		ImGui::Begin("スカイボックス");
-		ImGui::DragFloat3("スケール", &scale_.x, 0.1f, 0.0f, 100.0f);
-		ImGui::Separator();
-		ImGui::DragFloat("回転速度 X軸", &rotationSpeedX_, 0.0001f, -0.02f, 0.02f);
-		ImGui::Separator();
-		ImGui::Text("上下の傾き: %.3f rad", rotation_.x);
+		if (ImGui::Begin("スカイボックス")) {
+			ImGui::DragFloat3("大きさ (X / Y / Z)", &scale_.x, 1.0f, 10.0f, 1000.0f, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SetItemTooltip("軸ごとの箱の大きさを調整します。GAMEでは大きくすると視差が小さくなります。");
+			const float speedLimit = GetFlowSpeedLimit();
+			ImGui::SliderFloat("流れる速さ", &flowSpeed_, -speedLimit, speedLimit, "%.1f 度/秒");
+			if (ImGui::Button("初期値に戻す")) {
+				scale_ = kDefaultScale;
+				rotation_ = {};
+				mappedMaterial_->flowPhase_ = 0.0f;
+				flowSpeed_ = defaultFlowSpeed_;
+				settingsMessage_.clear();
+			}
+			if (!settingsPath_.empty()) {
+				ImGui::SameLine();
+				if (ImGui::Button("保存")) { SaveSettings(); }
+				ImGui::SameLine();
+				if (ImGui::Button("保存した値に戻す")) { LoadSettings(); }
+				if (!settingsMessage_.empty()) { ImGui::TextWrapped("%s", settingsMessage_.c_str()); }
+			}
+		}
 		ImGui::End();
 #endif
 	}

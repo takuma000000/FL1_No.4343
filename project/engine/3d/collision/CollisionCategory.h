@@ -14,7 +14,6 @@ namespace TKM {
 		None = 0,
 
 		Player = 1u << 0,
-		Plane = 1u << 1,
 		Enemy = 1u << 2,
 	};
 

@@ -4,8 +4,11 @@
 #include "SpriteSettings.h"
 #include "CameraManager.h"
 #include "DirectionalLight.h"
+#include "SkyBox.h"
 
+#include <cstddef>
 #include <memory>
+#include <vector>
 
 //=============================================================
 // GameClearSceneクラス
@@ -13,9 +16,9 @@
 //=============================================================
 class GameClearScene : public TKM::BaseScene {
 public:
-	GameClearScene(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager)
+	GameClearScene(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager, std::size_t defeatedCount = 0)
 		: dxCommon_(dxCommon),
-		srvManager_(srvManager) {}
+		srvManager_(srvManager), defeatedCount_(defeatedCount) {}
 
 	~GameClearScene() = default;
 
@@ -75,12 +78,29 @@ public:
 	TKM::Camera* UpdateActiveCamera();
 
 private:
+	/// <summary>撃破アイコンと桁スプライトを初期化します。</summary>
+	void InitializeScore();
+	/// <summary>遷移後に撃破数をカウントアップします。</summary>
+	void UpdateScore(float deltaTime);
+	/// <summary>現在の撃破数の桁を中央に並べます。</summary>
+	void LayoutScore();
+
 	SpriteSettings spriteSettings_;
+	TKM::Skybox skybox_;
 	//======================================================================
 	// 基本システム
 	//======================================================================
 	TKM::DirectXCommon* dxCommon_ = nullptr;
 	TKM::SrvManager* srvManager_ = nullptr;
+
+	// ゲームから受け取った確定数と、カウントアップ中の表示数。
+	std::size_t defeatedCount_ = 0;
+	std::size_t displayedCount_ = 0;
+	float scoreTime_ = 0.0f;
+	TKM::Sprite defeatedVirus_;
+	TKM::Sprite multiplicationSign_;
+	std::vector<std::unique_ptr<TKM::Sprite>> scoreDigits_;
+	std::size_t visibleDigits_ = 0;
 
 	//======================================================================
 	// ライト

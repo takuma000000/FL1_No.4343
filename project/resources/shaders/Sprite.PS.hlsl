@@ -41,7 +41,7 @@ static const float4 kPurificationBubbles[12] =
     float4(0.94f, 0.52f, 0.45f, 0.049f)
 };
 
-float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
+float4 DrawPurification(float2 uv, float2 scale, float coverage, float4 source)
 {
     float progress = 1.0f - coverage;
     float cleaned = 0.0f;
@@ -85,11 +85,11 @@ float4 DrawPurification(float2 uv, float2 scale, float coverage, float3 color)
     }
 
     float tail = 1.0f - smoothstep(0.94f, 1.0f, progress);
-    float infectionAlpha = (1.0f - cleaned) * tail;
-    white *= tail;
+    float infectionAlpha = source.a * (1.0f - cleaned) * tail;
+    white *= tail * source.a;
     float alpha = white + infectionAlpha * (1.0f - white);
     float3 rgb = (float3(1.0f, 1.0f, 1.0f) * white
-        + color * infectionAlpha * (1.0f - white)) / max(alpha, 0.00001f);
+        + source.rgb * infectionAlpha * (1.0f - white)) / max(alpha, 0.00001f);
     return float4(rgb, alpha);
 }
 
@@ -129,7 +129,7 @@ PixelShaderOutput main(VertexShaderOutput input)
     PixelShaderOutput output;
 
     // 遷移用スプライトの形状はテクスチャの色やアルファに依存しない。
-    if (gMaterial.coverageMask != 0)
+    if (gMaterial.coverageMask != 0 && gMaterial.coverageMask != 8)
     {
         float coverage = gMaterial.coverage;
         float alpha = gMaterial.color.a;
@@ -138,7 +138,7 @@ PixelShaderOutput main(VertexShaderOutput input)
             float2 scale = float2(gMaterial.coverageAspect, 1.0f);
             if (gMaterial.coverageMask == 5) // Purification
             {
-                output.color = DrawPurification(input.texcoord, scale, coverage, gMaterial.color.rgb);
+                output.color = DrawPurification(input.texcoord, scale, coverage, float4(gMaterial.color.rgb, 1.0f));
                 return output;
             }
             if (gMaterial.coverageMask == 6) // Infection
@@ -184,6 +184,14 @@ PixelShaderOutput main(VertexShaderOutput input)
 
     float4 textureColor = gTexture.Sample(gSampler, uv);
     float4 baseColor = gMaterial.color * textureColor;
+
+    if (gMaterial.coverageMask == 8 && gMaterial.coverage < 1.0f) // TexturedPurification
+    {
+        // 別々のスプライトにも同じ画面座標を使い、文字と絵を一枚のように浄化する。
+        output.color = DrawPurification(input.screenUV, float2(gMaterial.coverageAspect, 1.0f),
+            gMaterial.coverage, baseColor);
+        return output;
+    }
 
     float4 finalColor = baseColor;
 

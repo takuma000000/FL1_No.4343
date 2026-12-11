@@ -19,6 +19,9 @@
     <ClCompile Include="application\scene\ParticleEditorScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\PostEffectEditorScene.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="application\scene\UiEditorScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
@@ -134,6 +137,9 @@
     <ClCompile Include="application\scene\GameOverScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\InstructionsScene.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="engine\effect\line\LineRenderer.cpp">
       <Filter>engine\effect\line</Filter>
     </ClCompile>
@@ -196,7 +202,9 @@
     <ClCompile Include="engine\imgui\SpriteGizmo.cpp" />
     <ClCompile Include="engine\io\SpriteSave.cpp" />
     <ClCompile Include="application\actor\player\PlayerBullet.cpp" />
-	<ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\controller\GameUi.cpp" />
+    <ClCompile Include="application\controller\MissionOverlay.cpp" />
+    <ClCompile Include="application\stage\Stage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h">
@@ -218,6 +226,9 @@
       <Filter>engine\effect\particle</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\ParticleEditorScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\PostEffectEditorScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\UiEditorScene.h">
@@ -361,6 +372,9 @@
     <ClInclude Include="application\scene\GameOverScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
+    <ClInclude Include="application\scene\InstructionsScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
     <ClInclude Include="engine\func\math\Vector2.h">
       <Filter>engine\func\math</Filter>
     </ClInclude>
@@ -433,11 +447,14 @@
     <ClInclude Include="application\controller\CollisionSettings.h" />
     <ClInclude Include="application\controller\SpriteSettings.h" />
     <ClInclude Include="application\controller\GameUi.h" />
+    <ClInclude Include="application\controller\MissionOverlay.h" />
     <ClInclude Include="engine\imgui\SpriteEditor.h" />
     <ClInclude Include="engine\imgui\SpriteGizmo.h" />
     <ClInclude Include="engine\io\SpriteSave.h" />
     <ClInclude Include="application\actor\player\PlayerBullet.h" />
     <ClInclude Include="application\catalog\AudioCatalog.h" />
+    <ClInclude Include="application\stage\Stage.h" />
+    <ClInclude Include="application\stage\StageRoute.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />
@@ -505,9 +522,6 @@
     </Filter>
     <Filter Include="application\player\reticle">
       <UniqueIdentifier>{377c4e20-132f-4863-9c81-4fa6244f77f3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="application\actor\enemy\manager">
-      <UniqueIdentifier>{b5a17694-ede9-4458-b6f3-b5d3eef79bf8}</UniqueIdentifier>
     </Filter>
     <Filter Include="application\boss\manager">
       <UniqueIdentifier>{5c96e16e-212c-4d58-93a6-18ad670f74bf}</UniqueIdentifier>

@@ -1,9 +1,11 @@
 #pragma once
-#include "Object3d.h"
 #include "ObjectEditor.h"
 #include "ObjectSave.h"
 
 #include "Player.h"
+
+class EnemyManager;
+class Stage;
 
 //=============================================================
 // ObjectSettingsクラス
@@ -15,17 +17,19 @@ public:
 	/// <summary>
 	/// オブジェクトの保存・編集設定を初期化します。
 	/// </summary>
-	/// <param name="sphere">テスト用Sphere</param>
 	/// <param name="player">Player</param>
-	void Initialize(
-		TKM::Object3d* sphere,
-		Player* player
-	);
+	/// <param name="stage">ステージ</param>
+	void Initialize(Player* player, Stage* stage);
 
 	/// <summary>
 	/// オブジェクトの保存・編集設定を終了します。
 	/// </summary>
 	void Finalize();
+
+	/// <summary>
+	/// 敵マネージャーを実行中の編集対象へ登録します。
+	/// </summary>
+	void RegisterEnemy(EnemyManager* enemyManager);
 
 	/// <summary>
 	/// ImGuiでオブジェクト編集画面を表示します。

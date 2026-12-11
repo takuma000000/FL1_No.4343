@@ -33,6 +33,25 @@ namespace {
 		};
 	}
 
+	void WriteMaterialColors(nlohmann::json& object, const TKM::ObjectSave::Values& values) {
+		for (const auto& [name, color] : values.materialColors_) {
+			object["materialColors"][name] = { color.x, color.y, color.z };
+		}
+	}
+
+	void ReadMaterialColors(const nlohmann::json& object, TKM::ObjectSave::Values& values) {
+		if (!object.contains("materialColors")) {
+			return;
+		}
+		const auto& colors = object.at("materialColors");
+		if (!colors.is_object()) {
+			throw std::runtime_error("Invalid material colors");
+		}
+		for (const auto& [name, color] : colors.items()) {
+			values.materialColors_.emplace(name, ReadObjectVector3(color));
+		}
+	}
+
 	// Vector3のすべての数値が正常か確認する
 	bool IsFiniteVector3(const Vector3& value) {
 		return std::isfinite(value.x)
@@ -125,6 +144,7 @@ namespace TKM {
 					objectData["visible"] = values.visible_.value();
 				}
 
+				WriteMaterialColors(objectData, values);
 				objects[id] = std::move(objectData);
 			}
 
@@ -236,6 +256,7 @@ namespace TKM {
 				objectData["visible"] = values.visible_.value();
 			}
 
+			WriteMaterialColors(objectData, values);
 			data["objects"][id] = std::move(objectData);
 
 			const std::filesystem::path path(settingsPath_);
@@ -354,6 +375,7 @@ namespace TKM {
 				}
 
 				ValidateObjectValues(values);
+				ReadMaterialColors(objectData, values);
 				loadedValues.emplace(id, values);
 			}
 
@@ -431,6 +453,7 @@ namespace TKM {
 			}
 
 			ValidateObjectValues(values);
+			ReadMaterialColors(objectData, values);
 			entryIterator->second.setter_(values);
 
 			settingsMessage_ =

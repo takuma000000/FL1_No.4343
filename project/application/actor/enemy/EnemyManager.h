@@ -89,7 +89,7 @@ public:
 
 #ifdef USE_IMGUI
     /// <summary>
-    /// 実行中の敵を確認・操作するデバッグ画面を表示する。
+    /// 呼び出し元のImGuiウィンドウ内に実行中の敵を確認・操作する項目を表示する。
     /// </summary>
     void ImGuiDebug();
 
@@ -108,6 +108,9 @@ public:
     /// </summary>
     /// <returns>管理中の敵の数</returns>
     std::size_t GetEnemyCount() const { return enemies_.size(); }
+
+    /// <summary>今回のプレイでHPが0になった敵の数を取得する。</summary>
+    std::size_t GetDefeatedCount() const;
 
     /// <summary>
     /// 現在管理している敵の一覧を取得する。
@@ -141,6 +144,7 @@ private:
 
     // unique_ptrにより、敵の破棄を自動化する。
     std::vector<std::unique_ptr<Enemy>> enemies_;
+    std::size_t removedDefeatedCount_ = 0;
 
     // このフレームに発生した攻撃イベント。
     // Updateの開始時に毎フレーム空にする。

@@ -58,20 +58,28 @@ namespace TKM {
 	}
 
 	void SceneManager::ChangeScene(const std::string& sceneName) {
+		ChangeScene(sceneName, defaultTransitionType_);
+	}
+
+	void SceneManager::ChangeScene(const std::string& sceneName, SceneTransition::Type transitionType) {
 		if (!sceneFactory_
 			|| nextScene_
 			|| sceneTransition_.IsActive()) {
 			return;
 		}
 
-		auto nextScene = sceneFactory_->CreateScene(sceneName);
-		if (!nextScene) {
+		ChangeScene(sceneFactory_->CreateScene(sceneName), transitionType);
+	}
+
+	void SceneManager::ChangeScene(std::unique_ptr<BaseScene> nextScene, SceneTransition::Type transitionType) {
+		if (!nextScene || nextScene_ || sceneTransition_.IsActive()) {
 			return;
 		}
 
 		nextScene_ = std::move(nextScene);
 
 		if (scene_) {
+			sceneTransition_.SetType(transitionType);
 			sceneTransition_.StartFadeOut();
 		}
 	}

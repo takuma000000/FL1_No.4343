@@ -1,9 +1,11 @@
 #pragma once
 #include "CollisionCategory.h"
-#include "Object3d.h"
 #include "Player.h"
+#include <cstdint>
+#include <map>
+#include <string>
 
-class Enemy;
+class EnemyManager;
 
 //=============================================================
 // CollisionSettingsクラス
@@ -15,15 +17,18 @@ public:
 	/// <summary>
 	/// ゲーム内オブジェクトのコライダーを登録します。
 	/// </summary>
-	/// <param name="plane">テスト用Plane</param>
 	/// <param name="player">Player</param>
-	void Initialize(
-		TKM::Object3d* plane,
-		Player* player,
-		const Enemy* enemy
-	);
+	void Initialize(Player* player);
 
-	void UnregisterEnemy();
+	/// <summary>
+	/// 生存中の敵を登録し、消滅した敵のコライダーを解除します。
+	/// </summary>
+	void SyncEnemies(const EnemyManager* enemyManager);
+
+	/// <summary>
+	/// プレイヤーが生存中の敵に接触しているか調べます。
+	/// </summary>
+	bool HasPlayerEnemyContact() const;
 
 	/// <summary>
 	/// 登録したコライダーを解除します。
@@ -31,26 +36,6 @@ public:
 	void Finalize();
 
 private:
-	/// <summary>
-	/// ゲーム内で使用するコライダーをまとめて登録します。
-	/// </summary>
-	void RegisterColliders(
-		TKM::Object3d* plane,
-		Player* player,
-		const Enemy* enemy
-	);
-
-	/// <summary>
-	/// 当たり判定を行うCategoryの組み合わせを登録します。
-	/// </summary>
-	void RegisterCollisionPairs();
-
-	/// <summary>
-	/// 指定した2種類の当たり判定を有効にします。
-	/// 順番を入れ替えて追加登録する必要はありません。
-	/// </summary>
-	void RegisterPair(
-		TKM::CollisionCategory first,
-		TKM::CollisionCategory second
-	);
+	// 個体IDと登録名を保持し、敵モデルの所有権はEnemyManagerに任せる。
+	std::map<std::uint64_t, std::string> enemyColliderNames_;
 };

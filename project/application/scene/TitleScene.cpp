@@ -1,4 +1,6 @@
 #include "TitleScene.h"
+#include "SceneManager.h"
+#include "Input.h"
 
 
 #include "AudioManager.h"
@@ -47,6 +49,11 @@ void TitleScene::Finalize() {
 }
 
 void TitleScene::Update() {
+	// 押した瞬間だけ遷移し、キーを押しっぱなしにしても次の画面に持ち越さない。
+	if (sceneManager_ && TKM::Input::GetInstance()->TriggerKey(DIK_SPACE)) {
+		sceneManager_->ChangeScene("GAME", TKM::SceneTransition::Type::DiagonalWipe);
+	}
+
 	spriteSettings_.Update();
 
 	/// ──────────────── カメラ更新 ───────────────

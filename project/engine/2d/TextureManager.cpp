@@ -136,6 +136,11 @@ namespace TKM {
 		return true;
 	}
 
+	ID3D12Resource* TextureManager::FindTextureResource(const std::string& filePath) const {
+		const auto entry = textureDatas_.find(filePath);
+		return entry == textureDatas_.end() ? nullptr : entry->second.resource_.Get();
+	}
+
 	uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath) {
 		// 未読み込みの場合は指定されたパスから自動で読み込む
 		LoadTexture(filePath);

@@ -5,8 +5,10 @@
 #include "PlayerBullet.h"
 #include <memory>
 #include <list>
+#include <vector>
 
 class Input;
+class Stage;
 
 //=============================================================
 // Playerクラス
@@ -24,11 +26,13 @@ public:
 	/// <summary>
 	/// 操作入力、プレイヤーと弾の状態、追従カメラを更新します。
 	/// </summary>
-	void Update();
+	void Update(const Stage* stage = nullptr, bool allowShooting = true);
 	/// <summary>
 	/// プレイヤーと弾を描画します。
 	/// </summary>
 	void Draw(TKM::DirectXCommon* dxCommon);
+	/// <summary>ゲームの状態を進めず、現在の姿勢を描画へ反映します。</summary>
+	void RefreshDrawPose(float distance = 0.0f, float deltaTime = 0.0f);
 
 #ifdef USE_IMGUI
 	void ImGuiDebug();
@@ -50,7 +54,7 @@ public:
 	void SetPos(const Vector3& pos) { pos_ = pos; }
 
 	const Vector3& GetRotation() const { return rotation_; }
-	void SetRotation(const Vector3& rotation) { rotation_ = rotation; }
+	void SetRotation(const Vector3& rotation) { rotation_ = rotation; targetYaw_ = rotation.y; }
 
 	const Vector3& GetScale() const { return size_; }
 	void SetScale(const Vector3& scale) { size_ = scale; }
@@ -85,7 +89,39 @@ public:
 	// ダメージを受ける処理（無敵時間中は無効）
 	void Damage(int amount = 1);
 
+	// ──────────────── 移動ゲージ（体温）関連 ────────────────
+	// 体温変化のON / OFF切り替え
+	bool IsTempChangeEnabled() const { return isTempChangeEnabled_; }
+	void SetTempChangeEnabled(bool enabled) {
+		isTempChangeEnabled_ = enabled;
+		if (!enabled) {
+			coolDownDelayTimer_ = 0.0f;
+			overheatDamageTimer_ = 0.0f;
+		}
+	}
+
+	// 移動ゲージの割合を取得（0.0f ～ 1.0f：UIバーの長さ計算用）
+	float GetMoveGaugeRatio() const {
+		return (kMaxMoveGauge > 0.0f) ? (moveGauge_ / kMaxMoveGauge) : 0.0f;
+	}
+	// 現在の体温を取得（36.0℃ ～ 42.0℃）
+	float GetBodyTemperature() const {
+		return kMinBodyTemp + (kMaxBodyTemp - kMinBodyTemp) * GetMoveGaugeRatio();
+	}
+	float GetMoveGauge() const { return moveGauge_; }
+	float GetMaxMoveGauge() const { return kMaxMoveGauge; }
+	float GetMinBodyTemp() const { return kMinBodyTemp; }
+	float GetMaxBodyTemp() const { return kMaxBodyTemp; }
+
+	float GetHpRatio() const {
+		return (maxHp_ > 0) ? (static_cast<float>(hp_) / static_cast<float>(maxHp_)) : 0.0f;
+	}
+
 private:
+	// 実移動距離から足運びを進め、停止時は立ち姿に戻す。
+	/// <summary>射撃後の経過時間から冷却と過熱ダメージを更新します。</summary>
+	void UpdateBodyTemperature(float deltaTime);
+	void UpdateVisualPose(float distance, float deltaTime);
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
 	TKM::DirectXCommon* dxCommon_ = nullptr;
@@ -93,13 +129,21 @@ private:
 
 	Vector3 pos_;
 	Vector3 rotation_;
+	float targetYaw_ = 0.0f; // 移動方向に向くための目標角度
 	Vector3 size_;
 
 	float moveSpeed_ = 0.3f;     // 上下左右の移動速度
 	float forwardSpeed_ = 0.5f;  // 奥（+Z方向）へ進む速度
 	bool isVisible_ = true;
 
+	// 判定用の全身モデルをルートにし、描画パーツだけを子として動かす。
 	std::unique_ptr<TKM::Object3d> object_ = nullptr;
+	std::vector<std::unique_ptr<TKM::Object3d>> visualParts_;
+	float walkPhase_ = 0.0f;
+	float walkBlend_ = 0.0f;
+	float shotPoseTime_ = 0.0f;   // 最後の発射からの経過秒
+	float shotPoseStart_ = 0.0f;  // 発射時点の腕の伸び
+	float shotPoseWeight_ = 0.0f; // 歩行中の腕から射撃姿勢への補間率
 
 	// 追従対象カメラと相対オフセット
 	TKM::FollowCamera followCamera_;
@@ -116,10 +160,16 @@ private:
 	int invincibleTimer_ = 0;    // ダメージ後の無敵フレーム残り時間
 	static constexpr int kMaxInvincibleTime = 60; // 被弾後の無敵時間（60フレーム = 約1秒）
 
-	// 10秒経過後の継続ダメージ用タイマー
-	float totalElapsedTime_ = 0.0f;                 // ゲーム開始からの累計経過時間（秒）
-	float damageIntervalTimer_ = 0.0f;              // ダメージ間隔カウント用タイマー（秒）
-	static constexpr float kSafeDuration = 10.0f;   // 安全時間（10秒）
-	static constexpr float kDamageInterval = 3.0f;  // 10秒経過後のダメージ間隔（3秒）
+	// 移動ゲージ（体温：36.0℃ ～ 42.0℃、42.0℃でダメージ）
+	bool isTempChangeEnabled_ = true;                // 体温変化のON / OFFフラグ
+	float moveGauge_ = 0.0f;                         // 現在のゲージ量（0.0 ～ 10.0）
+	float coolDownDelayTimer_ = 0.0f;                // 最後の射撃から冷却が始まるまでの経過時間（秒）
+	float coolDownDelay_ = 0.7f;                     // 最後の射撃から体温が下がり始めるまでの待機時間（秒）
+	static constexpr float kMaxMoveGauge = 10.0f;    // ゲージ最大値（10.0で満タン）
+	static constexpr float kMinBodyTemp = 36.0f;     // 平熱（ゲージ 0% 時）
+	static constexpr float kMaxBodyTemp = 42.0f;     // 限界体温（ゲージ 100% 時）
+
+	float overheatDamageTimer_ = 0.0f;               // 体温マックス時の連続ダメージ間隔タイマー（秒）
+	static constexpr float kOverheatDamageInterval = 1.5f; // マックス到達後、1ダメージ受ける間隔（秒）
 
 };
