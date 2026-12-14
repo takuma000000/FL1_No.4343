@@ -214,7 +214,6 @@ namespace TKM {
 		// 共通描画設定
 		//=============================================================
 		cmd->SetGraphicsRootSignature(rootSignature_.Get());
-		cmd->SetPipelineState(graphicsPipelineState_.Get());
 		cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 		//=============================================================
@@ -228,55 +227,60 @@ namespace TKM {
 		//=============================================================
 		// 全パーティクルグループ描画
 		//=============================================================
-		for (auto it = particleGroups_.begin(); it != particleGroups_.end(); ++it) {
-			ParticleGroup& group = it->second;
+		// 煙を先に描いて、その上に火の粉などの加算エフェクトを重ねる。
+		for (const bool alphaBlend : { true, false }) {
+			cmd->SetPipelineState(alphaBlend ? alphaPipelineState_.Get() : graphicsPipelineState_.Get());
+			for (const auto& entry : particleGroups_) {
+				const ParticleGroup& group = entry.second;
+				if (group.alphaBlend_ != alphaBlend) { continue; }
 
-			// インスタンスがないグループは描画しない
-			if (group.kNumInstance_ == 0) {
-				continue;
-			}
+				// インスタンスがないグループは描画しない
+				if (group.kNumInstance_ == 0) {
+					continue;
+				}
 
-			// 形状ごとの頂点数が0なら描画しない
-			if (group.type_ == ParticleType::NORMAL && vtxCountNormal == 0) { continue; }
-			if (group.type_ == ParticleType::RING && vtxCountRing == 0) { continue; }
-			if (group.type_ == ParticleType::CYLINDER && vtxCountCylinder == 0) { continue; }
-			if (group.type_ == ParticleType::RIBBON && vtxCountRibbon == 0) { continue; }
+				// 形状ごとの頂点数が0なら描画しない
+				if (group.type_ == ParticleType::NORMAL && vtxCountNormal == 0) { continue; }
+				if (group.type_ == ParticleType::RING && vtxCountRing == 0) { continue; }
+				if (group.type_ == ParticleType::CYLINDER && vtxCountCylinder == 0) { continue; }
+				if (group.type_ == ParticleType::RIBBON && vtxCountRibbon == 0) { continue; }
 
-			//=========================================================
-			// マテリアルCB更新
-			//=========================================================
-			// materialCB_はInitialize時に永続Map済みなので、ここでは値だけ書き換える
-			materialCPU_->color_ = Vector4(1, 1, 1, 1);
-			materialCPU_->enableLighting_ = false;
-			materialCPU_->uvTransform_ = MyMath::MakeIdentity4x4();
+				//=========================================================
+				// マテリアルCB更新
+				//=========================================================
+				// materialCB_はInitialize時に永続Map済みなので、ここでは値だけ書き換える
+				materialCPU_->color_ = Vector4(1, 1, 1, 1);
+				materialCPU_->enableLighting_ = false;
+				materialCPU_->uvTransform_ = MyMath::MakeIdentity4x4();
 
-			//=========================================================
-			// RootParameterバインド
-			//=========================================================
-			// マテリアルCBをPixelShaderへ渡す
-			cmd->SetGraphicsRootConstantBufferView(0, materialCB_->GetGPUVirtualAddress());
+				//=========================================================
+				// RootParameterバインド
+				//=========================================================
+				// マテリアルCBをPixelShaderへ渡す
+				cmd->SetGraphicsRootConstantBufferView(0, materialCB_->GetGPUVirtualAddress());
 
-			// インスタンシング用SRVをVertexShaderへ渡す
-			cmd->SetGraphicsRootDescriptorTable(1, srvManager_->GetGPUDescriptorHandle(group.srvIndex_));
+				// インスタンシング用SRVをVertexShaderへ渡す
+				cmd->SetGraphicsRootDescriptorTable(1, srvManager_->GetGPUDescriptorHandle(group.srvIndex_));
 
-			// パーティクルのテクスチャSRVをPixelShaderへ渡す
-			cmd->SetGraphicsRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(group.materialData_.textureIndex_));
+				// パーティクルのテクスチャSRVをPixelShaderへ渡す
+				cmd->SetGraphicsRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(group.materialData_.textureIndex_));
 
-			//=========================================================
-			// 形状ごとの頂点バッファ切り替え・描画
-			//=========================================================
-			if (group.type_ == ParticleType::NORMAL) {
-				cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
-				cmd->DrawInstanced(vtxCountNormal, group.kNumInstance_, 0, 0);
-			} else if (group.type_ == ParticleType::RING) {
-				cmd->IASetVertexBuffers(0, 1, &ringVertexBufferView_);
-				cmd->DrawInstanced(vtxCountRing, group.kNumInstance_, 0, 0);
-			} else if (group.type_ == ParticleType::CYLINDER) {
-				cmd->IASetVertexBuffers(0, 1, &cylinderVertexBufferView_);
-				cmd->DrawInstanced(vtxCountCylinder, group.kNumInstance_, 0, 0);
-			} else if (group.type_ == ParticleType::RIBBON) {
-				cmd->IASetVertexBuffers(0, 1, &ribbonVertexBufferView_);
-				cmd->DrawInstanced(vtxCountRibbon, group.kNumInstance_, 0, 0);
+				//=========================================================
+				// 形状ごとの頂点バッファ切り替え・描画
+				//=========================================================
+				if (group.type_ == ParticleType::NORMAL) {
+					cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
+					cmd->DrawInstanced(vtxCountNormal, group.kNumInstance_, 0, 0);
+				} else if (group.type_ == ParticleType::RING) {
+					cmd->IASetVertexBuffers(0, 1, &ringVertexBufferView_);
+					cmd->DrawInstanced(vtxCountRing, group.kNumInstance_, 0, 0);
+				} else if (group.type_ == ParticleType::CYLINDER) {
+					cmd->IASetVertexBuffers(0, 1, &cylinderVertexBufferView_);
+					cmd->DrawInstanced(vtxCountCylinder, group.kNumInstance_, 0, 0);
+				} else if (group.type_ == ParticleType::RIBBON) {
+					cmd->IASetVertexBuffers(0, 1, &ribbonVertexBufferView_);
+					cmd->DrawInstanced(vtxCountRibbon, group.kNumInstance_, 0, 0);
+				}
 			}
 		}
 	}
@@ -383,6 +387,10 @@ namespace TKM {
 
 		// パイプラインステートを生成する
 		hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicPipelineStateDesc, IID_PPV_ARGS(&graphicsPipelineState_));
+		assert(SUCCEEDED(hr));
+
+		graphicPipelineStateDesc.BlendState.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+		hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicPipelineStateDesc, IID_PPV_ARGS(&alphaPipelineState_));
 		assert(SUCCEEDED(hr));
 	}
 
@@ -679,10 +687,12 @@ namespace TKM {
 		auto& group = particleGroups_.at(name);
 		// 形状とテクスチャはグループ共有なので、変更時だけ古い見た目を消す。
 		if (group.type_ != static_cast<ParticleType>(settings.shape)
+			|| group.alphaBlend_ != settings.alphaBlend
 			|| group.materialData_.textureFilePath_ != settings.texture) {
 			ClearGroup(name);
 		}
 		group.type_ = static_cast<ParticleType>(settings.shape);
+		group.alphaBlend_ = settings.alphaBlend;
 		group.materialData_.textureFilePath_ = settings.texture;
 		group.materialData_.textureIndex_ = TextureManager::GetInstance()->GetTextureIndexByFilePath(settings.texture);
 		return true;

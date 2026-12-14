@@ -1,0 +1,45 @@
+{
+    "version": 1,
+    "texture": "resources/texture/effects/destinationSmoke.png",
+    "shape": 0,
+    "count": 22,
+    "loop": true,
+    "interval": 0.74,
+    "spawnExtent": [
+        26,
+        3,
+        8
+    ],
+    "velocityMin": [
+        -2.0,
+        -0.25,
+        -0.45
+    ],
+    "velocityMax": [
+        2.5,
+        0.95,
+        0.9
+    ],
+    "gravity": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "lifeMin": 2.6,
+    "lifeMax": 4.5,
+    "startSize": 9,
+    "endSize": 14,
+    "startColor": [
+        1,
+        0.65,
+        0.58,
+        0.69
+    ],
+    "endColor": [
+        0.49,
+        0.3,
+        0.3,
+        0
+    ],
+    "alphaBlend": true
+}

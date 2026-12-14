@@ -11,6 +11,7 @@ namespace TKM {
 		std::string texture = "resources/texture/effects/circle.png";
 		int shape = 0; // NORMAL / RING / CYLINDER / RIBBON
 		uint32_t count = 24;
+		bool alphaBlend = false; // 煙など、背景を暗くできる通常のアルファ合成
 		bool loop = false;
 		bool keepParticles = true; // 次の発生時も生存粒子を寿命まで残す
 		float interval = 0.15f;

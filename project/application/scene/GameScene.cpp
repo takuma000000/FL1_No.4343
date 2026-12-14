@@ -22,7 +22,7 @@ namespace {
 	constexpr char kEnemyHitEffect[] = "enemy_hit";
 	constexpr char kEnemyDefeatEffect[] = "enemy_defeat";
 	constexpr char kEnemyDefeatRingEffect[] = "enemy_defeat_ring";
-	constexpr const char* kDestinationEffects[] = { "destinationVirusSwarm", "destinationSpores" };
+	constexpr const char* kDestinationEffects[] = { "destinationSmoke", "destinationEmbers" };
 	constexpr char kGameBgm[] = "playBGM.wav";
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };

@@ -102,6 +102,7 @@ namespace TKM {
 			Require(j.at("count").is_number_integer() && j.at("count").get<int64_t>() >= 1 && j.at("count").get<int64_t>() <= 512, "Invalid count");
 			s.count = j.at("count").get<uint32_t>();
 			s.scale = j.value("scale", 1.0f); // 旧ファイルは元の大きさ
+			s.alphaBlend = j.value("alphaBlend", false);
 			s.keepParticles = j.value("keepParticles", true); // 旧JSONは重ねて発生
 			s.loop = j.at("loop").get<bool>(); s.interval = j.at("interval").get<float>();
 			s.spawnExtent = Read3(j.at("spawnExtent"));
@@ -119,7 +120,7 @@ namespace TKM {
 			const auto path = Path(name);
 			s.Validate(); ValidateTexture(s.texture);
 			Json j = { {"version", 1}, {"texture", s.texture}, {"shape", s.shape}, {"count", s.count},
-				{"scale", s.scale}, {"loop", s.loop}, {"keepParticles", s.keepParticles}, {"interval", s.interval}, {"spawnExtent", ToJson(s.spawnExtent)},
+				{"scale", s.scale}, {"loop", s.loop}, {"alphaBlend", s.alphaBlend}, {"keepParticles", s.keepParticles}, {"interval", s.interval}, {"spawnExtent", ToJson(s.spawnExtent)},
 				{"velocityMin", ToJson(s.velocityMin)}, {"velocityMax", ToJson(s.velocityMax)}, {"gravity", ToJson(s.gravity)},
 				{"lifeMin", s.lifeMin}, {"lifeMax", s.lifeMax}, {"startSize", s.startSize}, {"endSize", s.endSize},
 				{"startColor", ToJson(s.startColor)}, {"endColor", ToJson(s.endColor)} };

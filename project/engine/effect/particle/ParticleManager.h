@@ -89,6 +89,7 @@ namespace TKM {
 			uint32_t kNumInstance_;
 			ParticleForGPU* instancingData_;
 			ParticleType type_;
+			bool alphaBlend_ = false;
 			float effectScale_ = 1.0f; // ゲーム内での演出全体の拡大率（保存設定とは独立）
 		};
 
@@ -276,6 +277,7 @@ namespace TKM {
 		//=============================================================
 
 		Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_ = nullptr;        // ルートシグネチャ
+		Microsoft::WRL::ComPtr<ID3D12PipelineState> alphaPipelineState_;
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_ = nullptr; // パイプラインステート
 
 		//=============================================================

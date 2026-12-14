@@ -250,7 +250,7 @@ std::optional<Vector3> Stage::GetDestinationSwarmPosition() const {
 		if (section.kind == Kind::Destination) {
 			const auto world = MakeRoadWorld(*routeRoot_);
 			return MyMath::Transform(
-				{ section.x, 2.65f, section.z + StageRoute::kDestinationLength + 2.35f }, world);
+				{ section.x, 1.25f, section.z + StageRoute::kDestinationLength + 2.0f }, world);
 		}
 	}
 	return std::nullopt;
