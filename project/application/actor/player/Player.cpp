@@ -365,6 +365,7 @@ void Player::Draw(TKM::DirectXCommon* dxCommon) {
 void Player::ImGuiDebug() {
 	// 1. 描画切り替え（Visible）
 	ImGui::Checkbox("Visible", &isVisible_);
+	ImGui::SliderFloat("移動速度", &moveSpeed_, 0.05f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 
 	ImGui::Separator();
 

@@ -132,7 +132,7 @@ private:
 	float targetYaw_ = 0.0f; // 移動方向に向くための目標角度
 	Vector3 size_;
 
-	float moveSpeed_ = 0.3f;     // 上下左右の移動速度
+	float moveSpeed_ = 0.45f;     // 上下左右の移動速度
 	float forwardSpeed_ = 0.5f;  // 奥（+Z方向）へ進む速度
 	bool isVisible_ = true;
 
