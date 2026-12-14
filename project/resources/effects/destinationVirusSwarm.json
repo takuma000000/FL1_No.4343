@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "texture": "resources/texture/instructions/virus.png",
+    "shape": 0,
+    "count": 42,
+    "loop": true,
+    "interval": 1.05,
+    "spawnExtent": [32.0, 10.0, 16.0],
+    "velocityMin": [-2.8, -1.1, -1.5],
+    "velocityMax": [2.8, 2.0, 1.5],
+    "gravity": [0.0, 0.0, 0.0],
+    "lifeMin": 1.7,
+    "lifeMax": 3.2,
+    "startSize": 2.9,
+    "endSize": 1.3,
+    "startColor": [0.55, 0.15, 1.0, 0.75],
+    "endColor": [0.30, 0.16, 0.81, 0.0]
+}

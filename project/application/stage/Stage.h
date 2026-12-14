@@ -4,6 +4,7 @@
 #include "StageRoute.h"
 
 #include <memory>
+#include <optional>
 #include <array>
 
 namespace TKM {
@@ -47,6 +48,8 @@ public:
 	/// すべての分岐を選んだ先の目的地に到達したか調べます。
 	/// </summary>
 	bool HasReachedDestination(const Vector3& position) const;
+	/// <summary>目的地が出現していれば、奥の壁より先にある感染粒子の中心を返します。</summary>
+	std::optional<Vector3> GetDestinationSwarmPosition() const;
 	/// <summary>
 	/// 山の壁に当たる移動を制限し、接線方向の移動は残す。
 	/// </summary>

@@ -117,6 +117,7 @@ private:
 	CollisionSettings collisionSettings_; // オブジェクトの当たり判定設定
 	GameUi gameUi_;
 	MissionOverlay missionOverlay_;
+	bool destinationSwarmStarted_ = false;
 	bool showingMission_ = true;
 	bool waitForStartKeyRelease_ = false;
 

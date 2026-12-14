@@ -236,7 +236,24 @@ float Stage::GetRequiredFarClip(const TKM::Camera& camera) const {
 			+ size.y * std::abs(sectionView.m[1][2]) + size.z * std::abs(sectionView.m[2][2]));
 		farClip = (std::max)(farClip, center.z + depth + 16.0f);
 	}
+	// 部屋の奥に漂う粒子まで描画距離に含める。
+	if (const auto swarm = GetDestinationSwarmPosition()) {
+		const auto center = MyMath::Transform(*swarm, camera.GetViewMatrix());
+		farClip = (std::max)(farClip, center.z + 96.0f);
+	}
 	return farClip;
+}
+
+std::optional<Vector3> Stage::GetDestinationSwarmPosition() const {
+	for (std::size_t i = 0; i < route_.Count(); ++i) {
+		const auto& section = route_.Sections()[i];
+		if (section.kind == Kind::Destination) {
+			const auto world = MakeRoadWorld(*routeRoot_);
+			return MyMath::Transform(
+				{ section.x, 2.65f, section.z + StageRoute::kDestinationLength + 2.35f }, world);
+		}
+	}
+	return std::nullopt;
 }
 
 bool Stage::HasReachedDestination(const Vector3& position) const {

@@ -22,6 +22,7 @@ namespace {
 	constexpr char kEnemyHitEffect[] = "enemy_hit";
 	constexpr char kEnemyDefeatEffect[] = "enemy_defeat";
 	constexpr char kEnemyDefeatRingEffect[] = "enemy_defeat_ring";
+	constexpr const char* kDestinationEffects[] = { "destinationVirusSwarm", "destinationSpores" };
 	constexpr char kGameBgm[] = "playBGM.wav";
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
@@ -60,7 +61,7 @@ void GameScene::Initialize() {
 	auto* audio = AudioManager::GetInstance();
 	audio->LoadSound(kGameBgm);
 
-	// 初回命中でテクスチャの読み込みや描画用バッファの確保を行わない。
+	// 初回の演出中にテクスチャの読み込みや描画用バッファの確保を行わない。
 	auto* effects = ParticleEffects::GetInstance();
 	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect }) {
 		if (!effects->Preload(name)) {
@@ -69,6 +70,13 @@ void GameScene::Initialize() {
 		}
 	}
 
+	for (const auto* name : kDestinationEffects) {
+		if (!effects->Preload(name)) {
+			Logger::Log(std::string("[Game] Could not preload particle effect ") + name
+				+ ": " + effects->GetLastError() + "\n");
+		}
+	}
+	destinationSwarmStarted_ = false;
 	showingMission_ = true;
 	waitForStartKeyRelease_ = false;
 	missionOverlay_.Initialize(dxCommon_);
@@ -142,6 +150,20 @@ void GameScene::Update() {
 		if (!enemiesRemain) {
 			stage_->AdvanceRoute(player_->GetPos(), player_->GetObject3d()->GetWorldBoundsSize());
 		}
+	}
+
+	// 目的地がルートに追加されたフレームに、壁の向こうで放出を始める。
+	if (const auto swarm = stage_->GetDestinationSwarmPosition()) {
+		auto* effects = ParticleEffects::GetInstance();
+		for (const auto* name : kDestinationEffects) {
+			if (destinationSwarmStarted_) {
+				effects->SetPosition(name, *swarm);
+			} else if (!effects->Play(name, *swarm)) {
+				Logger::Log(std::string("[Game] Could not play particle effect ") + name
+					+ ": " + effects->GetLastError() + "\n");
+			}
+		}
+		destinationSwarmStarted_ = true;
 	}
 
 	/// ──────────────── カメラ更新 ───────────────

@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "texture": "resources/texture/effects/circle.png",
+    "shape": 0,
+    "count": 55,
+    "loop": true,
+    "interval": 0.85,
+    "spawnExtent": [38.0, 12.0, 20.0],
+    "velocityMin": [-3.2, -0.8, -1.8],
+    "velocityMax": [3.2, 1.4, 1.8],
+    "gravity": [0.0, 0.0, 0.0],
+    "lifeMin": 1.8,
+    "lifeMax": 3.0,
+    "startSize": 0.95,
+    "endSize": 0.35,
+    "startColor": [0.68, 0.30, 1.0, 0.46],
+    "endColor": [0.34, 0.18, 1.0, 0.0]
+}
