@@ -4,6 +4,7 @@
 #include "EnemyManager.h"
 
 #include <set>
+#include <cmath>
 
 using namespace TKM;
 
@@ -65,20 +66,24 @@ void CollisionSettings::SyncEnemies(const EnemyManager* enemyManager) {
 	});
 }
 
-bool CollisionSettings::HasPlayerEnemyContact() const {
+int CollisionSettings::GetContactDamage(const EnemyManager& enemies) const {
 	auto* collisionManager = CollisionManager::GetInstance();
 	const auto* player = collisionManager->GetAABBCollider("Player");
 	if (!player) {
-		return false;
+		return 0;
 	}
 
-	for (const auto& entry : enemyColliderNames_) {
-		const auto* enemy = collisionManager->GetAABBCollider(entry.second);
-		if (enemy && player->IsColliding(*enemy)) {
-			return true;
+	float damage = 0;
+	for (const auto& enemy : enemies.GetEnemies()) {
+		if (!enemy || !enemy->IsAlive()) { continue; }
+		const auto entry = enemyColliderNames_.find(enemy->GetInstanceId());
+		if (entry == enemyColliderNames_.end()) { continue; }
+		const auto* collider = collisionManager->GetAABBCollider(entry->second);
+		if (collider && player->IsColliding(*collider)) {
+			damage = (std::max)(damage, enemy->GetData().attackPower);
 		}
 	}
-	return false;
+	return static_cast<int>(std::ceil(damage));
 }
 
 void CollisionSettings::Finalize() {

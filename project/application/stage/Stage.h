@@ -37,7 +37,8 @@ public:
 	/// </summary>
 	TKM::Object3d* GetRoadObject() const { return routeRoot_.get(); }
 	/// <summary>分岐口を通過したら、その先の描画区間へ入れ替えます。</summary>
-	void AdvanceRoute(const Vector3& position, const Vector3& playerSize);
+	bool AdvanceRoute(const Vector3& position, const Vector3& playerSize);
+	const StageRoute::Route& GetRoute() const { return route_; }
 
 	/// <summary>
 	/// 道路全体が奥のクリップ面に収まる描画距離を取得する。

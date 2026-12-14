@@ -1,0 +1,312 @@
+{
+  "initial": [
+    {
+      "id": "BasicVirus",
+      "count": 3,
+      "x": 0.26,
+      "zStart": -3.6,
+      "zEnd": 3.2
+    },
+    {
+      "id": "BasicVirus",
+      "count": 4,
+      "x": 0.5,
+      "zStart": -3.32,
+      "zEnd": 3.48
+    },
+    {
+      "id": "BasicVirus",
+      "count": 3,
+      "x": 0.74,
+      "zStart": -3.04,
+      "zEnd": 3.76
+    }
+  ],
+  "choices": [
+    {
+      "left": {
+        "path": [
+          {
+            "id": "BasicVirus",
+            "count": 2,
+            "x": 0.26,
+            "zStart": 2.0,
+            "zEnd": 16.0
+          },
+          {
+            "id": "SpeedVirus",
+            "count": 1,
+            "x": 0.5,
+            "zStart": 6.67,
+            "zEnd": 6.67
+          },
+          {
+            "id": "BasicVirus",
+            "count": 1,
+            "x": 0.74,
+            "zStart": 11.33,
+            "zEnd": 11.33
+          }
+        ],
+        "junction": [
+          {
+            "id": "BasicVirus",
+            "count": 3,
+            "x": 0.26,
+            "zStart": -7.5,
+            "zEnd": 3.2
+          },
+          {
+            "id": "SpeedVirus",
+            "count": 4,
+            "x": 0.5,
+            "zStart": -7.22,
+            "zEnd": 3.48
+          },
+          {
+            "id": "BasicVirus",
+            "count": 3,
+            "x": 0.74,
+            "zStart": -6.94,
+            "zEnd": 3.76
+          }
+        ]
+      },
+      "right": {
+        "path": [
+          {
+            "id": "TankVirus",
+            "count": 2,
+            "x": 0.26,
+            "zStart": 2.0,
+            "zEnd": 16.0
+          },
+          {
+            "id": "BasicVirus",
+            "count": 1,
+            "x": 0.5,
+            "zStart": 6.67,
+            "zEnd": 6.67
+          },
+          {
+            "id": "TankVirus",
+            "count": 1,
+            "x": 0.74,
+            "zStart": 11.33,
+            "zEnd": 11.33
+          }
+        ],
+        "junction": [
+          {
+            "id": "TankVirus",
+            "count": 3,
+            "x": 0.26,
+            "zStart": -7.5,
+            "zEnd": 3.2
+          },
+          {
+            "id": "BasicVirus",
+            "count": 4,
+            "x": 0.5,
+            "zStart": -7.22,
+            "zEnd": 3.48
+          },
+          {
+            "id": "TankVirus",
+            "count": 3,
+            "x": 0.74,
+            "zStart": -6.94,
+            "zEnd": 3.76
+          }
+        ]
+      }
+    },
+    {
+      "left": {
+        "path": [
+          {
+            "id": "SpeedVirus",
+            "count": 2,
+            "x": 0.26,
+            "zStart": 2.0,
+            "zEnd": 10.4
+          },
+          {
+            "id": "StrongVirus",
+            "count": 2,
+            "x": 0.5,
+            "zStart": 4.8,
+            "zEnd": 13.2
+          },
+          {
+            "id": "SpeedVirus",
+            "count": 2,
+            "x": 0.74,
+            "zStart": 7.6,
+            "zEnd": 16.0
+          }
+        ],
+        "junction": [
+          {
+            "id": "SpeedVirus",
+            "count": 4,
+            "x": 0.26,
+            "zStart": -7.5,
+            "zEnd": 3.2
+          },
+          {
+            "id": "StrongVirus",
+            "count": 3,
+            "x": 0.5,
+            "zStart": -7.22,
+            "zEnd": 3.48
+          },
+          {
+            "id": "SpeedVirus",
+            "count": 3,
+            "x": 0.74,
+            "zStart": -6.94,
+            "zEnd": 3.76
+          }
+        ]
+      },
+      "right": {
+        "path": [
+          {
+            "id": "TankVirus",
+            "count": 2,
+            "x": 0.26,
+            "zStart": 2.0,
+            "zEnd": 10.4
+          },
+          {
+            "id": "StrongVirus",
+            "count": 2,
+            "x": 0.5,
+            "zStart": 4.8,
+            "zEnd": 13.2
+          },
+          {
+            "id": "TankVirus",
+            "count": 2,
+            "x": 0.74,
+            "zStart": 7.6,
+            "zEnd": 16.0
+          }
+        ],
+        "junction": [
+          {
+            "id": "TankVirus",
+            "count": 4,
+            "x": 0.26,
+            "zStart": -7.5,
+            "zEnd": 3.2
+          },
+          {
+            "id": "StrongVirus",
+            "count": 3,
+            "x": 0.5,
+            "zStart": -7.22,
+            "zEnd": 3.48
+          },
+          {
+            "id": "TankVirus",
+            "count": 3,
+            "x": 0.74,
+            "zStart": -6.94,
+            "zEnd": 3.76
+          }
+        ]
+      }
+    },
+    {
+      "left": {
+        "path": [
+          {
+            "id": "SpeedVirus",
+            "count": 3,
+            "x": 0.26,
+            "zStart": 2.0,
+            "zEnd": 14.0
+          },
+          {
+            "id": "EliteVirus",
+            "count": 3,
+            "x": 0.5,
+            "zStart": 4.0,
+            "zEnd": 16.0
+          },
+          {
+            "id": "StrongVirus",
+            "count": 2,
+            "x": 0.74,
+            "zStart": 6.0,
+            "zEnd": 12.0
+          }
+        ]
+      },
+      "right": {
+        "path": [
+          {
+            "id": "StrongVirus",
+            "count": 3,
+            "x": 0.26,
+            "zStart": 2.0,
+            "zEnd": 14.0
+          },
+          {
+            "id": "TankVirus",
+            "count": 3,
+            "x": 0.5,
+            "zStart": 4.0,
+            "zEnd": 16.0
+          },
+          {
+            "id": "EliteVirus",
+            "count": 2,
+            "x": 0.74,
+            "zStart": 6.0,
+            "zEnd": 12.0
+          }
+        ]
+      }
+    }
+  ],
+  "destination": [
+    {
+      "id": "SpeedVirus",
+      "count": 2,
+      "x": 0.18,
+      "zStart": 1.0,
+      "zEnd": 3.2
+    },
+    {
+      "id": "StrongVirus",
+      "count": 2,
+      "x": 0.34,
+      "zStart": 1.45,
+      "zEnd": 3.65
+    },
+    {
+      "id": "EliteVirus",
+      "count": 2,
+      "x": 0.50,
+      "zStart": 1.0,
+      "zEnd": 3.2
+    },
+    {
+      "id": "TankVirus",
+      "count": 2,
+      "x": 0.66,
+      "zStart": 1.45,
+      "zEnd": 3.65
+    },
+    {
+      "id": "BasicVirus",
+      "count": 2,
+      "x": 0.82,
+      "zStart": 1.0,
+      "zEnd": 3.2
+    }
+  ]
+}

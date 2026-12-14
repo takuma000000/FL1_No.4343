@@ -26,9 +26,9 @@ public:
 	void SyncEnemies(const EnemyManager* enemyManager);
 
 	/// <summary>
-	/// プレイヤーが生存中の敵に接触しているか調べます。
+	/// 同時接触時は最も高い攻撃力を一度だけ適用します。
 	/// </summary>
-	bool HasPlayerEnemyContact() const;
+	int GetContactDamage(const EnemyManager& enemies) const;
 
 	/// <summary>
 	/// 登録したコライダーを解除します。

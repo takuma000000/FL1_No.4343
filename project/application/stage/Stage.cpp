@@ -140,14 +140,16 @@ void Stage::ResetRoadTransforms() {
 	routeRoot_->SetScale({ 7.792f, 9.1f, 22.0f });
 }
 
-void Stage::AdvanceRoute(const Vector3& position, const Vector3& playerSize) {
-	if (!HasUsableScale(routeRoot_->GetScale())) { return; }
+bool Stage::AdvanceRoute(const Vector3& position, const Vector3& playerSize) {
+	if (!HasUsableScale(routeRoot_->GetScale())) { return false; }
 	auto world = MakeRoadWorld(*routeRoot_);
 	const auto inverse = MyMath::Inverse4x4(world);
 	const auto local = MyMath::Transform(position, inverse);
 	if (route_.Advance(local.x, local.z, LocalHalfSize(inverse, playerSize).y)) {
 		ApplyRoute(true);
+		return true;
 	}
+	return false;
 }
 
 void Stage::Update(float deltaTime) {

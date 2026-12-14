@@ -59,6 +59,9 @@ public:
     /// </summary>
     void SetCamera(TKM::Camera* camera);
 
+    /// <summary>敵を生成せずにモデルと付属テクスチャを読み込む。</summary>
+    void PreloadModel(const std::string& enemyId) const;
+
     /// <summary>
     /// 指定した敵IDのEnemyを生成する。
     /// </summary>

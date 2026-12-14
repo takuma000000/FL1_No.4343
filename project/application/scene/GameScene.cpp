@@ -15,6 +15,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include "json.hpp"
 
 using namespace TKM;
 
@@ -135,12 +137,12 @@ void GameScene::Update() {
 
 	// 前フレームの移動で分岐口を抜けていたら、カメラの描画距離を決める前に入れ替える。
 	if (stage_ && player_ && player_->GetObject3d()) {
-		// 生きている敵を消した区間に取り残さないよう、最初の戦闘を終えてから入れ替える。
+		// 前の区間に敵を取り残さないよう、全滅後に次の区間へ進む。
 		const bool enemiesRemain = enemyManager_ && std::any_of(
 			enemyManager_->GetEnemies().begin(), enemyManager_->GetEnemies().end(),
 			[](const auto& enemy) { return enemy && enemy->IsAlive(); });
-		if (!enemiesRemain) {
-			stage_->AdvanceRoute(player_->GetPos(), player_->GetObject3d()->GetWorldBoundsSize());
+		if (!enemiesRemain && stage_->AdvanceRoute(player_->GetPos(), player_->GetObject3d()->GetWorldBoundsSize())) {
+			SpawnCurrentWave();
 		}
 	}
 
@@ -171,9 +173,7 @@ void GameScene::Update() {
 	collisionManager->Update();
 
 	if (player_ && enemyManager_ && !enemyManager_->GetEnemies().empty()) {
-		if (collisionSettings_.HasPlayerEnemyContact()) {
-			player_->Damage(1);
-		}
+		player_->Damage(collisionSettings_.GetContactDamage(*enemyManager_));
 
 		// 2. プレイヤーの弾 vs 敵の当たり判定
 		const auto& bullets = player_->GetBullets();
@@ -426,27 +426,87 @@ void GameScene::InitializeEnemies() {
 		return;
 	}
 
+	LoadEnemyWaves();
+	SpawnCurrentWave();
+}
+
+void GameScene::LoadEnemyWaves() {
+	using namespace StageRoute;
+	constexpr char file[] = "resources/data/enemySpawns.json";
+	try {
+		std::ifstream input(file);
+		const auto config = nlohmann::json::parse(input);
+		auto load = [this](const nlohmann::json& groups, Kind kind) {
+			Wave wave;
+			for (const auto& group : groups.get_ref<const nlohmann::json::array_t&>()) {
+				const auto id = group.at("id").get<std::string>();
+				const auto count = group.at("count").get<double>();
+				const float x = group.at("x").get<float>();
+				const float start = group.at("zStart").get<float>();
+				const float end = group.at("zEnd").get<float>();
+				if (count < 0 || count > 256 || count != std::floor(count) || !(x >= 0 && x <= 1)
+					|| !std::isfinite(start) || !std::isfinite(end)) {
+					throw std::runtime_error("Invalid spawn group: " + group.dump());
+				}
+				// 左右どちらを選んでも初回スポーン時にファイルを読み込まずに済むようにする。
+				if (count > 0) {
+					enemyManager_->PreloadModel(id);
+				}
+				for (int i = 0; i < count; ++i) {
+					const float z = std::lerp(start, end, count == 1 ? 0.0f : i / (static_cast<float>(count) - 1));
+					const auto cross = GetCrossSection(kind, z);
+					// 二股の手前までに限定し、未選択の道に敵を残さない。
+					if (cross.count != 1) {
+						throw std::runtime_error("Invalid spawn depth: " + group.dump());
+					}
+					const auto lane = cross.lanes[0];
+					wave.push_back({ id, std::lerp(lane.left, lane.right, x), z });
+				}
+			}
+			return wave;
+		};
+		initialWave_ = load(config.at("initial"), Kind::Junction);
+		destinationWave_ = load(config.at("destination"), Kind::Destination);
+		for (size_t i = 0; i < branchWaves_.size(); ++i) {
+			const auto& choice = config.at("choices").at(i);
+			for (int side = 0; side < 2; ++side) {
+				const auto& branch = choice.at(side ? "right" : "left");
+				auto& waves = branchWaves_[i][side];
+				waves.path = load(branch.at("path"), side ? Kind::Right : Kind::Left);
+				if (i + 1 < branchWaves_.size()) {
+					waves.junction = load(branch.at("junction"), Kind::Junction);
+				}
+			}
+		}
+	} catch (const std::exception& e) {
+		Logger::Log(std::string("[Enemy] ") + file + ": " + e.what() + "\n");
+	}
+}
+
+void GameScene::SpawnCurrentWave() {
 	const auto* road = stage_ ? stage_->GetRoadObject() : nullptr;
-	if (!road || !player_) {
+	if (!road || !player_ || !enemyManager_) {
 		return;
 	}
 
 	// 道路のローカル座標で配置し、保存したステージの変形を反映する。
 	const auto roadWorld = MyMath::MakeAffineMatrix(road->GetScale(), road->GetRotate(), road->GetTranslate());
-	constexpr Vector3 kVirusSpawns[] = {
-		{ -1.65f, 0.0f, -2.10f },
-		{ 1.32f, 0.0f, -0.95f },
-		{ -0.72f, 0.0f, 0.35f },
-		{ 1.05f, 0.0f, 1.90f },
-		{ -1.35f, 0.0f, 3.50f },
-	};
-
-	for (const auto& spawn : kVirusSpawns) {
-		Vector3 position = MyMath::Transform(spawn, roadWorld);
+	const auto& route = stage_->GetRoute();
+	const auto& section = route.CurrentSection();
+	const Wave* wave = &initialWave_;
+	if (section.kind == StageRoute::Kind::Destination) {
+		wave = &destinationWave_;
+	} else if (route.Choices() > 0) {
+		const auto& branch = branchWaves_[route.Choices() - 1][route.Sections()[0].kind == StageRoute::Kind::Right];
+		wave = section.kind == StageRoute::Kind::Junction ? &branch.junction : &branch.path;
+	}
+	std::string errorMessage;
+	for (const auto& spawn : *wave) {
+		Vector3 position = MyMath::Transform(Vector3{section.x + spawn.x, 0.0f, section.z + spawn.z}, roadWorld);
 		// 浮遊する敵はプレイヤーの射撃と同じ高さを基準にする。
 		position.y = player_->GetPos().y;
-		if (!enemyManager_->Spawn("BasicVirus", position, errorMessage)) {
-			Logger::Log("[Enemy] Failed to spawn BasicVirus.\n" + errorMessage + "\n");
+		if (!enemyManager_->Spawn(spawn.id, position, errorMessage)) {
+			Logger::Log("[Enemy] Failed to spawn " + spawn.id + ": " + errorMessage + "\n");
 		}
 	}
 }

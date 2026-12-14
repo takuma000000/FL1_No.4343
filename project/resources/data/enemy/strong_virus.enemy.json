@@ -1,0 +1,33 @@
+{
+  "id": "StrongVirus",
+  "type": "Normal",
+  "displayName": "強化型ウイルス",
+  "modelName": "2ndEnemy/2ndEnemy.obj",
+
+  "status": {
+    "maxHp": 5,
+    "moveSpeed": 3.5,
+    "attackPower": 2
+  },
+
+  "combat": {
+    "detectionRange": 17,
+    "attackRange": 1.5,
+    "attackInterval": 1.5,
+    "collisionRadius": 1.43
+  },
+
+  "attribute": {
+    "type": "Natural",
+    "weakness": "None",
+    "resistance": "None"
+  },
+
+  "reward": { "antibodyPoint": 1 },
+  "transform": { "scale": [ 1.1, 1.1, 1.1 ] },
+  "visualMotion": {
+    "bobAmplitude": 0.3,
+    "bobFrequency": 0.875,
+    "rotationSpeed": 0.5833333333333334
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "TankVirus",
+  "type": "Tank",
+  "displayName": "耐久型ウイルス",
+  "modelName": "3rdEnemy/3rdEnemy.obj",
+
+  "status": {
+    "maxHp": 7,
+    "moveSpeed": 2,
+    "attackPower": 1
+  },
+
+  "combat": {
+    "detectionRange": 15,
+    "attackRange": 1.5,
+    "attackInterval": 1.5,
+    "collisionRadius": 1.56
+  },
+
+  "attribute": {
+    "type": "Natural",
+    "weakness": "None",
+    "resistance": "None"
+  },
+
+  "reward": { "antibodyPoint": 1 },
+  "transform": { "scale": [ 1.2, 1.2, 1.2 ] },
+  "visualMotion": {
+    "bobAmplitude": 0.3,
+    "bobFrequency": 0.5,
+    "rotationSpeed": 0.3333333333333333
+  }
+}

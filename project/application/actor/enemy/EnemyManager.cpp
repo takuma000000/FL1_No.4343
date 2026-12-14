@@ -6,6 +6,7 @@
 
 #include "Enemy.h"
 #include "EnemyFactory.h"
+#include "ModelManager.h"
 #include "data/EnemyDataCatalog.h"
 
 #ifdef USE_IMGUI
@@ -47,6 +48,13 @@ bool EnemyManager::Initialize(
     removedDefeatedCount_ = 0;
 
     return true;
+}
+
+void EnemyManager::PreloadModel(const std::string& enemyId) const {
+    if (const auto* data = dataCatalog_->FindById(enemyId)) {
+        // 同じモデルを使う別の敵や区間では、既存のキャッシュを再利用する。
+        TKM::ModelManager::GetInstance()->LoadModel(data->modelName, dxCommon_);
+    }
 }
 
 void EnemyManager::SetCamera(TKM::Camera* camera) {

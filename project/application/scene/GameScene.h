@@ -84,7 +84,7 @@ public:
 	TKM::Camera* UpdateActiveCamera();
 
 	/// <summary>
-	/// 敵データを読み込み、動作確認用の敵を生成します。
+	/// 敵データと区間別の配置を読み込み、初期区間の敵を生成します。
 	/// </summary>
 	void InitializeEnemies();
 
@@ -94,6 +94,19 @@ public:
 	void CheckGameResult();
 
 private:
+	struct SpawnPoint {
+		std::string id;
+		float x, z;
+	};
+	using Wave = std::vector<SpawnPoint>;
+	struct BranchWaves {
+		Wave path;
+		Wave junction;
+	};
+	Wave initialWave_, destinationWave_;
+	std::array<std::array<BranchWaves, 2>, StageRoute::kChoiceCount> branchWaves_;
+	void LoadEnemyWaves();
+	void SpawnCurrentWave();
 	//======================================================================
 	// 基本システム
 	//======================================================================

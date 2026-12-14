@@ -1,0 +1,33 @@
+{
+  "id": "SpeedVirus",
+  "type": "Normal",
+  "displayName": "高速型ウイルス",
+  "modelName": "2ndEnemy/2ndEnemy.obj",
+
+  "status": {
+    "maxHp": 2,
+    "moveSpeed": 5,
+    "attackPower": 1
+  },
+
+  "combat": {
+    "detectionRange": 16,
+    "attackRange": 1.5,
+    "attackInterval": 1.5,
+    "collisionRadius": 1.04
+  },
+
+  "attribute": {
+    "type": "Natural",
+    "weakness": "None",
+    "resistance": "None"
+  },
+
+  "reward": { "antibodyPoint": 1 },
+  "transform": { "scale": [ 0.8, 0.8, 0.8 ] },
+  "visualMotion": {
+    "bobAmplitude": 0.3,
+    "bobFrequency": 1.25,
+    "rotationSpeed": 0.8333333333333334
+  }
+}

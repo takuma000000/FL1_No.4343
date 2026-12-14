@@ -33,5 +33,3 @@ std::optional<EnemyAttribute> EnemyAttributeFromString(
 std::string_view EnemyAttributeToString(
     EnemyAttribute attribute
 );
-
-

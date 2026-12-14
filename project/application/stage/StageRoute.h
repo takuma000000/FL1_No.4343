@@ -124,6 +124,9 @@ namespace StageRoute {
 		const auto& Sections() const { return sections_; }
 		std::size_t Count() const { return count_; }
 		int Choices() const { return choices_; }
+		const Section& CurrentSection() const {
+			return sections_[choices_ == 0 || retainingPreviousJunction_ ? 0 : 1];
+		}
 
 		bool Advance(float x, float z, float halfDepth) {
 			// 選択済みの通路を抜けるまでは、背後のY字も描画・当たり判定に残す。
