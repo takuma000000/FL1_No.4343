@@ -174,7 +174,7 @@ namespace TKM {
 		/// <param name="color"></param>
 		void SetColor(const Vector4& color);
 
-		enum class CoverageMask : int32_t { None, Solid, Diagonal, Iris, Tiles, Purification, Infection, CellMembrane };
+		enum class CoverageMask : int32_t { None, Solid, Diagonal, Iris, Tiles, Purification, Infection, CellMembrane, TexturedPurification };
 		void SetCoverageMask(CoverageMask mask, float coverage, float aspect);
 		/// <summary>
 		/// サイズの設定。
