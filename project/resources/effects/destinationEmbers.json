@@ -2,22 +2,22 @@
     "version": 1,
     "texture": "resources/texture/effects/circle.png",
     "shape": 0,
-    "count": 32,
+    "count": 40,
     "loop": true,
     "interval": 0.49,
     "spawnExtent": [
         28,
-        5,
+        9,
         8
     ],
     "velocityMin": [
         -3,
-        0.4,
+        0.8,
         -0.7
     ],
     "velocityMax": [
         3,
-        3,
+        5.5,
         1
     ],
     "gravity": [
