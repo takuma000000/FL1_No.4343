@@ -17,6 +17,12 @@
 #endif
 
 namespace {
+	constexpr char kHealthFrameTexture[] = "resources/texture/hud/playerHealthFrame.png";
+	constexpr char kHealthFillTexture[] = "resources/texture/hud/playerHealthFill.png";
+	constexpr Vector2 kHealthFillOffset{ 29.0f, 6.0f };
+	constexpr Vector2 kHealthFillSize{ 204.0f, 10.0f };
+	constexpr Vector2 kHealthFillTextureSize{ 612.0f, 30.0f };
+	constexpr Vector4 kHealthNormalColor{ 0.38f, 1.0f, 0.78f, 1.0f };
 	constexpr Vector2 kThermometerSize{ 240.0f, 62.0f };
 	constexpr float kWarningPadding = 14.0f;
 	constexpr char kWarningTexture[] = "resources/texture/hud/thermometerWarning.png";
@@ -54,24 +60,23 @@ void GameUi::Initialize(TKM::DirectXCommon* dxCommon) {
 		}
 	}
 
-	const std::string whiteTex = kWhiteTexture;
-
 	// --- HPバー（上段） ---
 	hpGaugeBg_ = std::make_unique<TKM::Sprite>();
-	hpGaugeBg_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
+	hpGaugeBg_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, kHealthFrameTexture);
 	hpGaugeBg_->SetAutoAdjustTextureSize(false);
 	hpGaugeBg_->SetAnchorPoint({ 0.0f, 0.0f });
 	hpGaugeBg_->SetPosition(hpGaugePos_);
 	hpGaugeBg_->SetSize(hpGaugeSize_);
-	hpGaugeBg_->SetColor({ 0.1f, 0.1f, 0.15f, 0.85f });
+	hpGaugeBg_->SetTextureSize({ 720.0f, 66.0f });
 
 	hpGaugeBar_ = std::make_unique<TKM::Sprite>();
-	hpGaugeBar_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, whiteTex);
+	hpGaugeBar_->Initialize(TKM::SpriteCommon::GetInstance(), dxCommon, kHealthFillTexture);
 	hpGaugeBar_->SetAutoAdjustTextureSize(false);
 	hpGaugeBar_->SetAnchorPoint({ 0.0f, 0.0f });
-	hpGaugeBar_->SetPosition({ hpGaugePos_.x + 2.0f, hpGaugePos_.y + 2.0f });
-	hpGaugeBar_->SetSize({ hpGaugeSize_.x - 4.0f, hpGaugeSize_.y - 4.0f });
-	hpGaugeBar_->SetColor({ 0.2f, 0.9f, 0.3f, 1.0f });
+	hpGaugeBar_->SetPosition({ hpGaugePos_.x + kHealthFillOffset.x, hpGaugePos_.y + kHealthFillOffset.y });
+	hpGaugeBar_->SetSize(kHealthFillSize);
+	hpGaugeBar_->SetTextureSize(kHealthFillTextureSize);
+	hpGaugeBar_->SetColor(kHealthNormalColor);
 
 	InitializeThermometer();
 	hpGaugeBg_->Update();
@@ -290,9 +295,10 @@ void GameUi::UpdateHpGauge() {
 	}
 
 	const float hpRatio = std::clamp<float>(player_->GetHpRatio(), 0.0f, 1.0f);
-	const float maxBarWidth = hpGaugeSize_.x - 4.0f;
 
-	hpGaugeBar_->SetSize({ maxBarWidth * hpRatio, hpGaugeSize_.y - 4.0f });
+	// 残量に合わせて表示幅とUVを揃え、細胞模様を横に縮めずに切り出す。
+	hpGaugeBar_->SetSize({ kHealthFillSize.x * hpRatio, kHealthFillSize.y });
+	hpGaugeBar_->SetTextureSize({ kHealthFillTextureSize.x * hpRatio, kHealthFillTextureSize.y });
 
 	if (hpRatio <= 0.25f) {
 		hpGaugeBar_->SetColor({ 0.95f, 0.2f, 0.2f, 1.0f }); // 残りわずか（赤）
@@ -301,7 +307,7 @@ void GameUi::UpdateHpGauge() {
 		hpGaugeBar_->SetColor({ 0.95f, 0.75f, 0.15f, 1.0f }); // 半分以下（黄）
 	}
 	else {
-		hpGaugeBar_->SetColor({ 0.2f, 0.9f, 0.3f, 1.0f }); // 通常（緑）
+		hpGaugeBar_->SetColor(kHealthNormalColor); // 通常（ミント）
 	}
 
 	hpGaugeBg_->Update();
