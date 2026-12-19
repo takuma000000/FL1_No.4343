@@ -13,6 +13,7 @@
 #include <cmath>
 
 namespace {
+	constexpr float kIrisClosedHold = 0.08f;
 	constexpr const char* kFadeTexturePath =
 		"./resources/texture/others/uvChecker.png";
 }
@@ -76,6 +77,8 @@ namespace TKM {
 			break;
 
 		case State::Covered:
+			coveredTime_ += deltaTime;
+			break;
 		case State::Idle:
 			break;
 		}
@@ -98,6 +101,7 @@ namespace TKM {
 		}
 
 		coverage_ = 0.0f;
+		coveredTime_ = 0.0f;
 		activeType_ = selectedType_;
 		state_ = State::FadeOut;
 		ApplyAppearance();
@@ -117,7 +121,9 @@ namespace TKM {
 	}
 
 	bool SceneTransition::IsCovered() const {
-		return state_ == State::Covered;
+		// 丸い遷移は閉じ切った黒画面を見せてから次のシーンへ進む。
+		return state_ == State::Covered
+			&& (activeType_ != Type::Iris || coveredTime_ >= kIrisClosedHold);
 	}
 
 	bool SceneTransition::IsActive() const {

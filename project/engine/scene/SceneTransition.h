@@ -73,6 +73,7 @@ namespace TKM {
 		Type selectedType_ = Type::Fade;
 		Type activeType_ = Type::Fade;
 		float coverage_ = 0.0f;
+		float coveredTime_ = 0.0f;
 		float aspect_ = 1.0f;
 		float duration_ = 0.5f;
 	};
