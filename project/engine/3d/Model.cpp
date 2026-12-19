@@ -205,10 +205,13 @@ namespace TKM {
 	}
 
 	void Model::Initialize(ModelCommon* modelCommon, DirectXCommon* dxCommon, const std::string& directorypath, const std::string& filename) {
+		Initialize(modelCommon, dxCommon, LoadObjFile(directorypath, filename));
+	}
+
+	void Model::Initialize(ModelCommon* modelCommon, DirectXCommon* dxCommon, ModelData data) {
 		modelCommon_ = modelCommon;
 		dxCommon_ = dxCommon;
-
-		modelData_ = std::move(LoadObjFile(directorypath, filename));
+		modelData_ = std::move(data);
 
 		// 読み込んだモデルの中心とサイズを自動計算する
 		CalculateLocalBounds();

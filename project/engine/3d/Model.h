@@ -69,11 +69,6 @@ namespace TKM {
 		static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
 		/// <summary>
-		/// Objファイルを読み込みます。
-		/// </summary>
-		static ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
-
-		/// <summary>
 		/// マルチマテリアル用テンプレートファイルを読み込みます。
 		/// </summary>
 		static MaterialMap LoadMaterialTemplateFileMulti(const std::string& directoryPath, const std::string& filename);
@@ -151,6 +146,9 @@ namespace TKM {
 		/// モデルを初期化します。
 		/// </summary>
 		void Initialize(ModelCommon* modelCommon, DirectXCommon* dxCommon, const std::string& directorypath, const std::string& filename);
+		/// <summary>GPUに触れずにOBJとMTLを解析します。</summary>
+		static ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
+		void Initialize(ModelCommon* modelCommon, DirectXCommon* dxCommon, ModelData data);
 
 		/// <summary>
 		/// モデルを描画します。

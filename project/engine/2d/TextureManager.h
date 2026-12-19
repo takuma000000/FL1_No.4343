@@ -42,6 +42,10 @@ namespace TKM {
 		/// <param name="filePath">テクスチャファイルのパス</param>
 		void LoadTexture(const std::string& filePath);
 		bool TryLoadTexture(const std::string& filePath);
+		/// <summary>画像の展開とミップ生成を行います。GPUにはアクセスしません。</summary>
+		static bool DecodeTexture(const std::string& filePath, DirectX::ScratchImage& mipImages);
+		/// <summary>展開済みの画像を描画スレッドからGPUに登録します。</summary>
+		bool RegisterPreparedTexture(const std::string& filePath, const DirectX::ScratchImage& mipImages);
 
 		/// <summary>
 		/// 読み込み済みのテクスチャを返します。未読み込みの場合はnullptrを返します。

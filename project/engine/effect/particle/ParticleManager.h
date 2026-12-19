@@ -112,7 +112,9 @@ namespace TKM {
 		/// <param name="dxCommon">DirectX共通管理</param>
 		/// <param name="srvManager">SRV管理</param>
 		/// <param name="camera">使用カメラ</param>
-		void Initialize(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager, TKM::Camera* camera);
+		static DirectXCommon::ShaderPair CompileShaders();
+		void Initialize(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager, TKM::Camera* camera,
+			const DirectXCommon::ShaderPair* shaders = nullptr);
 
 		/// <summary>
 		/// ParticleManagerを更新します。
@@ -131,7 +133,7 @@ namespace TKM {
 		/// <summary>
 		/// グラフィックスパイプラインを生成します。
 		/// </summary>
-		void CreatePipeline();
+		void CreatePipeline(const DirectXCommon::ShaderPair& shaders);
 
 		/// <summary>
 		/// ルートシグネチャを生成します。

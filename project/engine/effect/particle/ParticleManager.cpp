@@ -16,7 +16,15 @@ namespace TKM {
 		return &instance;
 	}
 
-	void ParticleManager::Initialize(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager, TKM::Camera* camera) {
+	DirectXCommon::ShaderPair ParticleManager::CompileShaders() {
+		return {
+			DirectXCommon::CompileShader(L"resources/shaders/Particle.VS.hlsl", L"vs_6_0"),
+			DirectXCommon::CompileShader(L"resources/shaders/Particle.PS.hlsl", L"ps_6_0")
+		};
+	}
+
+	void ParticleManager::Initialize(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager,
+		TKM::Camera* camera, const DirectXCommon::ShaderPair* shaders) {
 		// 外部から受け取った描画関連の参照を保持する
 		dxCommon_ = dxCommon;
 		srvManager_ = srvManager;
@@ -57,7 +65,7 @@ namespace TKM {
 		//=============================================================
 		// 描画リソース初期化
 		//=============================================================
-		CreatePipeline();   // パーティクル描画用パイプラインを作成
+		CreatePipeline(shaders ? *shaders : CompileShaders());
 		InitializeVD();     // 各形状の頂点データを作成
 		CreateVR();         // 頂点リソースを作成
 		CreateVB();         // 頂点バッファビューを作成
@@ -285,7 +293,7 @@ namespace TKM {
 		}
 	}
 
-	void ParticleManager::CreatePipeline() {
+	void ParticleManager::CreatePipeline(const DirectXCommon::ShaderPair& shaders) {
 		HRESULT hr;
 
 		//=============================================================
@@ -347,11 +355,9 @@ namespace TKM {
 		//=============================================================
 		// シェーダー読み込み
 		//=============================================================
-		Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Particle.VS.hlsl", L"vs_6_0");
-		assert(vertexShaderBlob != nullptr);
-
-		Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Particle.PS.hlsl", L"ps_6_0");
-		assert(pixelShaderBlob != nullptr);
+		const auto& vertexShaderBlob = shaders.vertex;
+		const auto& pixelShaderBlob = shaders.pixel;
+		assert(vertexShaderBlob && pixelShaderBlob);
 
 		//=============================================================
 		// DepthStencilState設定

@@ -9,7 +9,9 @@
 #include "SkyBox.h"
 #include "../stage/Stage.h"
 
+#include <future>
 #include <memory>
+#include "AudioManager.h"
 #include <string>
 #include <vector>
 
@@ -28,7 +30,9 @@ public:
 
 	~GameScene() = default;
 
-	/// <summary>タイトル画面から準備を1段階進め、完了したらtrueを返します。</summary>
+	/// <summary>開始操作を受けたとき、ゲーム用素材のCPU処理を別スレッドで始めます。</summary>
+	void BeginPreload();
+	/// <summary>完了した素材を1フレームに1件ずつGPUへ登録します。</summary>
 	bool PreloadNextResource();
 
 	const char* GetSceneName() const override {
@@ -109,7 +113,16 @@ private:
 	// スカイボックス
 	//======================================================================
 	TKM::Skybox skybox_; // GAMEの体内遠景
-	std::size_t preloadStep_ = 0;
+	struct PreparedResources {
+		std::vector<std::pair<std::string, ModelData>> models;
+		std::vector<std::pair<std::string, DirectX::ScratchImage>> textures;
+		TKM::DirectXCommon::ShaderPair skyboxShaders;
+		TKM::DirectXCommon::ShaderPair particleShaders;
+		SoundData bgm{};
+	};
+	std::future<PreparedResources> preloadJob_;
+	PreparedResources preparedResources_;
+	std::size_t pipelineStep_ = 0;
 	bool skyboxPrepared_ = false;
 	//======================================================================
 	// プレイヤー

@@ -312,10 +312,6 @@ namespace TKM {
 		/// デスクリプタヒープの生成を行う関数
 		/// </summary>
 		void GenerateDescpitorHeap();
-		/// <summary>
-		/// DXCの初期化を行う関数
-		/// </summary>
-		void GenerateDXC();
 		// -------------------- リソース生成 --------------------
 		/// <summary>
 		/// バッファリソースの生成を行う関数
@@ -693,13 +689,18 @@ namespace TKM {
 			uint32_t        inputSrvIndex,
 			ID3D12Resource* outputTex,
 			D3D12_CPU_DESCRIPTOR_HANDLE outputRtv);
+		struct ShaderPair {
+			Microsoft::WRL::ComPtr<IDxcBlob> vertex;
+			Microsoft::WRL::ComPtr<IDxcBlob> pixel;
+		};
+
 		/// <summary>
 		/// シェーダのコンパイルを行う関数
 		/// </summary>
 		/// <param name="filePath"></param>
 		/// <param name="profile"></param>
 		/// <returns></returns>
-		Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(const std::wstring& filePath, const wchar_t* profile);
+		static Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(const std::wstring& filePath, const wchar_t* profile);
 
 		// Getter==================================================================
 		/// <summary>
@@ -992,9 +993,6 @@ namespace TKM {
 		// DXC（シェーダコンパイラ）
 		//======================================================================
 		// -------------------- DXC --------------------
-		Microsoft::WRL::ComPtr<IDxcUtils>          dxcUtils_;
-		Microsoft::WRL::ComPtr<IDxcCompiler3>      dxcCompiler_;
-		Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler_;
 		//======================================================================
 		// RootSignature / PipelineState
 		//======================================================================

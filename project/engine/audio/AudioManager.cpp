@@ -127,9 +127,12 @@ namespace TKM {
 			OutputDebugStringA(message.c_str());
 			return false;
 		}
-		soundMap_.emplace(key, std::move(soundData));
+		return RegisterPreparedSound(key, std::move(soundData));
+	}
 
-		return true;
+	bool AudioManager::RegisterPreparedSound(const std::string& key, SoundData soundData) {
+		if (soundData.buffer_.empty()) { return false; }
+		return soundMap_.try_emplace(key, std::move(soundData)).second;
 	}
 
 	//============================

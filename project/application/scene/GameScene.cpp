@@ -12,12 +12,15 @@
 #include "CollisionManager.h"
 #include "Enemy.h"
 #include "AudioManager.h"
+#include "Model.h"
 #include "ModelManager.h"
 #include "TextureManager.h"
 #include "../actor/enemy/data/EnemyDataLoader.h"
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
+#include <unordered_set>
 
 using namespace TKM;
 
@@ -42,40 +45,98 @@ namespace {
 #endif
 }
 
-bool GameScene::PreloadNextResource() {
-	// GPUのアップロードに使うコマンドリストを共有するため、描画と同じスレッドで進める。
-	switch (preloadStep_++) {
-	case 0:
-		TextureManager::GetInstance()->LoadTexture(kGameSkybox);
-		return false;
-	case 1:
-		skybox_.Initialize(dxCommon_, srvManager_, kGameSkybox, true);
-		skyboxPrepared_ = true;
-		return false;
-	case 2:
-		ParticleManager::GetInstance()->Initialize(dxCommon_, srvManager_, nullptr);
-		return false;
-	case 3:
-		AudioManager::GetInstance()->LoadSound(kGameBgm);
-		return false;
-	case 4: {
+void GameScene::BeginPreload() {
+	std::vector<std::string> paths;
+	auto* models = ModelManager::GetInstance();
+	for (std::size_t i = 0; const char* path = Stage::GetModelPath(i); ++i) {
+		if (!models->IsLoaded(path)) { paths.emplace_back(path); }
+	}
+	if (!models->IsLoaded("playerBullet/playerBullet.obj")) {
+		paths.emplace_back("playerBullet/playerBullet.obj");
+	}
+	preloadJob_ = std::async(std::launch::async, [paths = std::move(paths)]() mutable {
+		const auto start = std::chrono::steady_clock::now();
+		// WICを使う画像もあるため、このスレッドでCOMを初期化する。
+		struct ComScope {
+			HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+			~ComScope() { if (SUCCEEDED(result)) { CoUninitialize(); } }
+		} com;
+
+		PreparedResources ready;
 		EnemyData data;
 		std::string error;
 		if (EnemyDataLoader::LoadFromFile("resources/data/enemy/basic_virus.enemy.json", data, error)) {
-			ModelManager::GetInstance()->LoadModel(data.modelName, dxCommon_);
+			paths.push_back(data.modelName);
 		}
+		std::unordered_set<std::string> decodedTextures;
+		const auto decode = [&](const std::string& path) {
+			if (path.empty() || !decodedTextures.insert(path).second) { return; }
+			DirectX::ScratchImage image;
+			if (TextureManager::DecodeTexture(path, image)) {
+				ready.textures.emplace_back(path, std::move(image));
+			}
+		};
+
+		decode(kGameSkybox);
+		for (const auto& path : paths) {
+			auto model = Model::LoadObjFile("resources/obj", path);
+			decode(model.material_.textureFilePath_);
+			for (const auto& mesh : model.submeshes_) { decode(mesh.material_.textureFilePath_); }
+			ready.models.emplace_back(path, std::move(model));
+		}
+		ready.bgm = AudioManager::LoadWaveFile(std::string("resources/audio/") + kGameBgm);
+		ready.skyboxShaders = Skybox::CompileShaders();
+		ready.particleShaders = ParticleManager::CompileShaders();
+		const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
+		Logger::Log("[Game] Background resource preparation: " + std::to_string(ms.count()) + " ms\n");
+		return ready;
+	});
+}
+
+bool GameScene::PreloadNextResource() {
+	if (preloadJob_.valid()) {
+		if (preloadJob_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+			return false;
+		}
+		try {
+			preparedResources_ = preloadJob_.get();
+		} catch (const std::exception& error) {
+			// 先読み失敗時は通常のシーン初期化に委ねる。
+			Logger::Log(std::string("[Game] Background preload failed: ") + error.what() + "\n");
+			return true;
+		}
+		AudioManager::GetInstance()->RegisterPreparedSound(kGameBgm, std::move(preparedResources_.bgm));
+	}
+
+	// GPU登録だけはコマンドリストを所有する描画スレッドで行う。
+	if (!preparedResources_.textures.empty()) {
+		auto& [path, image] = preparedResources_.textures.back();
+		TextureManager::GetInstance()->RegisterPreparedTexture(path, image);
+		preparedResources_.textures.pop_back();
 		return false;
 	}
-	case 5:
-		ModelManager::GetInstance()->LoadModel("playerBullet/playerBullet.obj", dxCommon_);
+	if (!preparedResources_.models.empty()) {
+		auto& [path, model] = preparedResources_.models.back();
+		ModelManager::GetInstance()->RegisterPreparedModel(path, std::move(model), dxCommon_);
+		preparedResources_.models.pop_back();
 		return false;
-	default:
-		constexpr std::size_t firstRoadStep = 6;
-		return !Stage::PreloadModel(dxCommon_, preloadStep_ - 1 - firstRoadStep);
 	}
+	if (pipelineStep_ == 0) {
+		skybox_.Initialize(dxCommon_, srvManager_, kGameSkybox, true, &preparedResources_.skyboxShaders);
+		skyboxPrepared_ = true;
+		++pipelineStep_;
+		return false;
+	}
+	if (pipelineStep_ == 1) {
+		ParticleManager::GetInstance()->Initialize(dxCommon_, srvManager_, nullptr, &preparedResources_.particleShaders);
+		preparedResources_ = {};
+		++pipelineStep_;
+	}
+	return true;
 }
 
 void GameScene::Initialize() {
+	const auto start = std::chrono::steady_clock::now();
 	/// ──────────────── NULLチェック ────────────────
 	assert(this != nullptr && "this is nullptr in GameScene::Initialize");
 	assert(dxCommon_ != nullptr && "dxCommon is nullptr in GameScene::Initialize");
@@ -140,6 +201,8 @@ void GameScene::Initialize() {
 		audio->LoadSound(sound);
 	}
 #endif
+	const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
+	Logger::Log("[Game] Scene initialization at transition: " + std::to_string(ms.count()) + " ms\n");
 }
 
 void GameScene::Finalize() {

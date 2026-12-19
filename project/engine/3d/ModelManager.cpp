@@ -24,11 +24,12 @@ namespace TKM {
 	}
 
 	void ModelManager::LoadModel(const std::string& filePath, TKM::DirectXCommon* dxCommon) {
-		//読み込み済みモデルを検索
-		if (models_.contains(filePath)) {
-			//読み込み済みなら早期return
-			return;
-		}
+		if (IsLoaded(filePath)) { return; }
+		RegisterPreparedModel(filePath, TKM::Model::LoadObjFile("resources/obj", filePath), dxCommon);
+	}
+
+	void ModelManager::RegisterPreparedModel(const std::string& filePath, ModelData data, TKM::DirectXCommon* dxCommon) {
+		if (IsLoaded(filePath)) { return; }
 		if (!dxCommon) {
 			throw std::runtime_error("ModelManager must be initialized before loading models");
 		}
@@ -37,7 +38,7 @@ namespace TKM {
 		}
 		//モデルの生成とファイル読み込み、初期化
 		std::unique_ptr<TKM::Model> model = std::make_unique<TKM::Model>();
-		model->Initialize(modelCommon_.get(), dxCommon, "resources/obj", filePath);
+		model->Initialize(modelCommon_.get(), dxCommon, std::move(data));
 		//モデルをmapコンテナに格納する
 		models_.insert(std::make_pair(filePath, std::move(model)));
 	}

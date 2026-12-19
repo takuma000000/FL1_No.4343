@@ -26,7 +26,15 @@ namespace {
 }
 
 namespace TKM {
-	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow) {
+	Skybox::Shaders Skybox::CompileShaders() {
+		return {
+			DirectXCommon::CompileShader(L"resources/shaders/SkyBox.VS.hlsl", L"vs_6_0"),
+			DirectXCommon::CompileShader(L"resources/shaders/SkyBox.PS.hlsl", L"ps_6_0")
+		};
+	}
+
+	void Skybox::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath,
+		bool animateFlow, const Shaders* shaders) {
 		dxCommon_ = dxCommon;
 		animateFlow_ = animateFlow;
 		SetDefaultFlowSpeed(animateFlow_ ? kDefaultBloodFlowSpeed : kDefaultFlowSpeed);
@@ -45,7 +53,7 @@ namespace TKM {
 
 		CreateVertexBuffer(); // 頂点バッファ生成
 		CreateRootSignature(); // RootSignature生成
-		CreatePipelineState(); // PSO生成
+		CreatePipelineState(shaders ? *shaders : CompileShaders());
 	}
 
 
@@ -158,18 +166,11 @@ namespace TKM {
 	}
 
 
-	void Skybox::CreatePipelineState() {
+	void Skybox::CreatePipelineState(const Shaders& shaders) {
 		HRESULT hr;
-
-		Microsoft::WRL::ComPtr<ID3DBlob> errorBlob; // エラーブロブ
-
-		Microsoft::WRL::ComPtr<IDxcBlob> vsBlob; // 頂点シェーダ
-		vsBlob = dxCommon_->CompileShader(L"resources/shaders/SkyBox.VS.hlsl", L"vs_6_0"); // コンパイル
-		Microsoft::WRL::ComPtr<IDxcBlob> psBlob; // ピクセルシェーダ
-		psBlob = dxCommon_->CompileShader(L"resources/shaders/SkyBox.PS.hlsl", L"ps_6_0"); // コンパイル
-
-		assert(vsBlob != nullptr);
-		assert(psBlob != nullptr);
+		const auto& vsBlob = shaders.vertex;
+		const auto& psBlob = shaders.pixel;
+		assert(vsBlob && psBlob);
 
 		D3D12_INPUT_ELEMENT_DESC inputLayout[] = { // 入力レイアウト
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,

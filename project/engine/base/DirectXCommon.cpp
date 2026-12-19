@@ -3,6 +3,7 @@
 #include "SrvManager.h"
 #include <cassert>
 #include <format>
+#include <stdexcept>
 #include "Logger.h"
 #include "StringUtility.h"
 #include "thread"
@@ -1812,7 +1813,6 @@ namespace TKM {
 		GenerateSwapChain(); // スワップチェーン生成
 		GenerateZBuffer(); // Zバッファ生成
 		GenerateDescpitorHeap(); // デスクリプタヒープ生成
-		GenerateDXC(); // DXC生成
 		InitializeRTV(); // RTV初期化
 		InitializeDSV(); // DSV初期化
 		InitializeFence(); // フェンス初期化
@@ -1981,21 +1981,6 @@ namespace TKM {
 		rtvDescriptorHeap_ = this->CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
 
 #pragma endregion
-	}
-
-	void DirectXCommon::GenerateDXC() {
-		HRESULT hr;
-
-		// DXCのユーティリティとコンパイラのインスタンスを生成
-		hr = DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&dxcUtils_));
-		assert(SUCCEEDED(hr));
-		// DXCコンパイラのインスタンスを生成
-		hr = DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&dxcCompiler_));
-		assert(SUCCEEDED(hr));
-		// インクルードハンドラの生成
-		hr = dxcUtils_->CreateDefaultIncludeHandler(&includeHandler_);
-		assert(SUCCEEDED(hr));
-
 	}
 
 	void DirectXCommon::ApplyAura(
@@ -2543,11 +2528,26 @@ namespace TKM {
 
 
 	Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(const std::wstring& filePath, const wchar_t* profile) {
+		using Microsoft::WRL::ComPtr;
+		struct CompilerContext {
+			ComPtr<IDxcUtils> utils;
+			ComPtr<IDxcCompiler3> compiler;
+			ComPtr<IDxcIncludeHandler> includes;
+		};
+		thread_local CompilerContext context = [] {
+			CompilerContext result;
+			if (FAILED(DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&result.utils)))
+				|| FAILED(DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&result.compiler)))
+				|| FAILED(result.utils->CreateDefaultIncludeHandler(&result.includes))) {
+				throw std::runtime_error("Could not initialize DXC");
+			}
+			return result;
+		}();
 		Log(ConvertString(std::format(L"Begin CompileShader, path:{}, profile:{}\n", filePath, profile)));
 
 		// シェーダソースコードを読み込む
 		Microsoft::WRL::ComPtr<IDxcBlobEncoding> shaderSource = nullptr;
-		HRESULT hr = dxcUtils_->LoadFile(filePath.c_str(), nullptr, &shaderSource);
+		HRESULT hr = context.utils->LoadFile(filePath.c_str(), nullptr, &shaderSource);
 		assert(SUCCEEDED(hr));
 		// シェーダソースコードをコンパイルする
 		DxcBuffer shaderSourceBuffer;
@@ -2568,11 +2568,11 @@ namespace TKM {
 		// コンパイル実行
 		Microsoft::WRL::ComPtr<IDxcResult> shaderResult = nullptr;
 		// includeHandlerから生のポインタを取得
-		hr = dxcCompiler_->Compile(
+		hr = context.compiler->Compile(
 			&shaderSourceBuffer,
 			arguments,
 			_countof(arguments),
-			includeHandler_.Get(), // ここを修正
+			context.includes.Get(),
 			IID_PPV_ARGS(&shaderResult)
 		);
 

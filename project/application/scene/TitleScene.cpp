@@ -59,7 +59,6 @@ void TitleScene::Initialize() {
 	introTime_ = 0.0f;
 	nextGame_ = std::make_unique<GameScene>(dxCommon_, srvManager_);
 	gamePrepared_ = false;
-	startRequested_ = false;
 	introStarted_ = false;
 	transitionRequested_ = false;
 	spriteSettings_.Initialize(dxCommon_, GetSceneName());
@@ -121,13 +120,11 @@ void TitleScene::Finalize() {
 void TitleScene::Update() {
 	if (!introStarted_ && sceneManager_ && !sceneManager_->IsTransitioning()
 		&& TKM::Input::GetInstance()->TriggerKey(DIK_SPACE)) {
-		startRequested_ = true;
-	}
-	if (!gamePrepared_) {
-		gamePrepared_ = nextGame_->PreloadNextResource();
-	}
-	if (startRequested_ && gamePrepared_ && !sceneManager_->IsTransitioning()) {
 		introStarted_ = true;
+		nextGame_->BeginPreload();
+	}
+	if (introStarted_ && !gamePrepared_) {
+		gamePrepared_ = nextGame_->PreloadNextResource();
 	}
 
 	if (introStarted_ && !transitionRequested_) {
@@ -137,7 +134,7 @@ void TitleScene::Update() {
 	UpdateIntroPose();
 	spriteSettings_.Update();
 
-	if (introStarted_ && !transitionRequested_ && introTime_ >= kIntroEnd
+	if (introStarted_ && gamePrepared_ && !transitionRequested_ && introTime_ >= kIntroEnd
 		&& !sceneManager_->IsTransitioning()) {
 		transitionRequested_ = true;
 		sceneManager_->ChangeScene(std::move(nextGame_), TKM::SceneTransition::Type::Iris);

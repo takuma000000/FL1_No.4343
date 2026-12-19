@@ -39,6 +39,11 @@ namespace TKM {
 			return false;
 		}
 
+		DirectX::ScratchImage mipImages{};
+		return DecodeTexture(filePath, mipImages) && RegisterPreparedTexture(filePath, mipImages);
+	}
+
+	bool TextureManager::DecodeTexture(const std::string& filePath, DirectX::ScratchImage& mipImages) {
 		// 画像読み込み
 		DirectX::ScratchImage image{};
 		std::wstring filePathW = ConvertString(filePath);
@@ -60,7 +65,6 @@ namespace TKM {
 		}
 
 		// MipMap生成用
-		DirectX::ScratchImage mipImages{};
 
 		// 圧縮フォーマットなら一旦解凍
 		if (DirectX::IsCompressed(image.GetMetadata().format)) { // 圧縮フォーマット
@@ -100,6 +104,13 @@ namespace TKM {
 			reportFailure(L"GenerateMipMaps", hr);
 			return false;
 		}
+
+		return true;
+	}
+
+	bool TextureManager::RegisterPreparedTexture(const std::string& filePath, const DirectX::ScratchImage& mipImages) {
+		if (textureDatas_.contains(filePath)) { return true; }
+		if (!mipImages.GetImageCount() || !srvManager_->Available()) { return false; }
 
 		// テクスチャ情報作成
 		TextureData textureData{};

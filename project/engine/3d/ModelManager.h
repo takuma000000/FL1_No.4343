@@ -3,6 +3,8 @@
 #include <string>
 #include <memory>
 
+struct ModelData;
+
 namespace TKM {
 	class Model;
 	class ModelCommon;
@@ -50,6 +52,8 @@ namespace TKM {
 		/// <param name="filePath"></param>
 		/// <param name="dxCommon"></param>
 		void LoadModel(const std::string& filePath, TKM::DirectXCommon* dxCommon);
+		void RegisterPreparedModel(const std::string& filePath, ModelData data, TKM::DirectXCommon* dxCommon);
+		bool IsLoaded(const std::string& filePath) const { return models_.contains(filePath); }
 		/// <summary>
 		/// モデルを取得します。未読み込みの場合は自動で読み込みます。
 		/// パスはresources/objからの相対パスです。

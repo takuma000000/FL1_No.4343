@@ -74,6 +74,9 @@ namespace TKM {
 		/// resources/audioからの相対パス、またはresources/audio/...を指定します。
 		/// </summary>
 		bool LoadSound(const std::string& filename);
+		/// <summary>音声ファイルを読み込みます。再生状態やXAudioにはアクセスしません。</summary>
+		static SoundData LoadWaveFile(const std::string& filename);
+		bool RegisterPreparedSound(const std::string& key, SoundData soundData);
 
 		/// <summary>
 		/// 音声データを再生します。未読み込みの場合はパスから自動で読み込みます。
@@ -198,7 +201,6 @@ namespace TKM {
 		/// <summary>
 		/// Waveファイルを読み込みます。
 		/// </summary>
-		SoundData LoadWaveFile(const std::string& filename);
 
 		//=============================================================
 		// 禁止事項

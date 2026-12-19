@@ -26,7 +26,10 @@ namespace TKM {
 		/// <summary>
 		/// スカイボックスを初期化します。
 		/// </summary>
-		void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath, bool animateFlow = false);
+		using Shaders = DirectXCommon::ShaderPair;
+		static Shaders CompileShaders();
+		void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath,
+			bool animateFlow = false, const Shaders* shaders = nullptr);
 
 		/// <summary>
 		/// スカイボックスを描画します。
@@ -205,7 +208,7 @@ namespace TKM {
 		/// <summary>
 		/// パイプラインステートを生成します。
 		/// </summary>
-		void CreatePipelineState();
+		void CreatePipelineState(const Shaders& shaders);
 
 		/// <summary>
 		/// カメラリソースを生成します。

@@ -75,7 +75,6 @@ private:
 
 	std::unique_ptr<GameScene> nextGame_;
 	bool gamePrepared_ = false;
-	bool startRequested_ = false;
 	float introTime_ = 0.0f;
 	bool showTransformGlow_ = false;
 	bool introStarted_ = false;

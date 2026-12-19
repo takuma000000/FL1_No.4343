@@ -48,11 +48,10 @@ namespace {
 	}
 }
 
-bool Stage::PreloadModel(TKM::DirectXCommon* dxCommon, std::size_t index) {
-	if (index / 2 >= std::size(kModelPaths)) { return false; }
+const char* Stage::GetModelPath(std::size_t index) {
+	if (index / 2 >= std::size(kModelPaths)) { return nullptr; }
 	const auto& paths = kModelPaths[index / 2];
-	TKM::ModelManager::GetInstance()->LoadModel(index % 2 == 0 ? paths.floor : paths.folds, dxCommon);
-	return true;
+	return index % 2 == 0 ? paths.floor : paths.folds;
 }
 
 void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
@@ -62,7 +61,9 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 	ResetRoadTransforms();
 
 	// 現役の区間と消える途中の区間の描画枠を使い回す。
-	for (std::size_t i = 0; PreloadModel(dxCommon, i); ++i) {}
+	for (std::size_t i = 0; const char* path = GetModelPath(i); ++i) {
+		TKM::ModelManager::GetInstance()->LoadModel(path, dxCommon);
+	}
 	const auto createPart = [&] {
 		auto part = std::make_unique<TKM::Object3d>();
 		part->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
