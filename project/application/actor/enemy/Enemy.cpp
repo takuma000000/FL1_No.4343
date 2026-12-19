@@ -89,6 +89,8 @@ void Enemy::Draw(TKM::DirectXCommon* dxCommon) {
         return;
     }
 
+    // 登場演出などで敵の行動更新が止まっていても、最新のカメラで描画する。
+    object3d_->Update();
     object3d_->Draw(dxCommon);
 }
 
