@@ -91,10 +91,10 @@ float3 NeuralLayer(float3 background, float3 ray, float radius, float columns, f
         }
     }
     float fade = opacity * (1.0f - smoothstep(165.0f, 325.0f, rayDistance));
-    float3 violet = float3(0.47f, 0.20f, 0.53f);
-    float3 pink = float3(0.90f, 0.52f, 0.75f);
-    background = lerp(background, lerp(violet, pink, bodies), fade * max(fibers * 0.64f, bodies));
-    return lerp(background, float3(1.0f, 0.76f, 0.89f), fade * signal * 0.65f);
+    float3 violet = float3(0.15f, 0.025f, 0.65f);
+    float3 lavender = float3(0.48f, 0.22f, 1.0f);
+    background = lerp(background, lerp(violet, lavender, bodies), fade * max(fibers * 0.88f, bodies));
+    return lerp(background, float3(0.62f, 0.53f, 1.0f), fade * signal * 0.85f);
 }
 
 PixelShaderOutput main(VertexShaderOutput input)
@@ -114,8 +114,8 @@ PixelShaderOutput main(VertexShaderOutput input)
    if (gMaterial.neuralEnabled > 0.0f)
    {
        float3 ray = normalize(input.viewRayWS);
-       textureColor.rgb = NeuralLayer(textureColor.rgb, ray, 127.0f, 36.0f, 0.36f);
-       textureColor.rgb = NeuralLayer(textureColor.rgb, ray, 72.0f, 22.0f, 0.73f);
+       textureColor.rgb = NeuralLayer(textureColor.rgb, ray, 127.0f, 36.0f, 0.57f);
+       textureColor.rgb = NeuralLayer(textureColor.rgb, ray, 72.0f, 22.0f, 0.93f);
    }
    output.color = textureColor * gMaterial.color;
     return output;
