@@ -32,9 +32,9 @@ float2 NeuralNode(float2 cell, float columns)
 
 float NeuralBranch(float2 uv, float2 start, float2 end, float width, float aa)
 {
-    float2 line = end - start;
-    float t = saturate(dot(uv - start, line) / dot(line, line));
-    return 1.0f - smoothstep(width, width + aa, length(uv - start - t * line));
+    float2 segment = end - start;
+    float t = saturate(dot(uv - start, segment) / dot(segment, segment));
+    return 1.0f - smoothstep(width, width + aa, length(uv - start - t * segment));
 }
 
 float3 NeuralLayer(float3 background, float3 ray, float radius, float columns, float opacity)
@@ -74,16 +74,16 @@ float3 NeuralLayer(float3 background, float3 ray, float radius, float columns, f
             [unroll] for (int axis = 0; axis < 2; ++axis)
             {
                 float2 next = NeuralNode(cell + (axis == 0 ? float2(1, 0) : float2(0, 1)), columns);
-                float2 line = next - node;
-                float2 side = float2(-line.y, line.x);
-                float2 bend = node + line * 0.47f + side * 0.13f;
+                float2 segment = next - node;
+                float2 side = float2(-segment.y, segment.x);
+                float2 bend = node + segment * 0.47f + side * 0.13f;
                 float trunk = max(NeuralBranch(uv, node, bend, 0.013f, aa),
                                   NeuralBranch(uv, bend, next, 0.010f, aa));
-                float2 fork = node + line * 0.24f - side * 0.18f;
+                float2 fork = node + segment * 0.24f - side * 0.18f;
                 float branch = max(NeuralBranch(uv, node, fork, 0.008f, aa),
-                                   NeuralBranch(uv, fork, fork + 0.12f * line - 0.11f * side, 0.004f, aa));
+                                   NeuralBranch(uv, fork, fork + 0.12f * segment - 0.11f * side, 0.004f, aa));
                 fibers = max(fibers, max(trunk, branch * 0.67f));
-                float t = saturate(dot(uv - node, line) / dot(line, line));
+                float t = saturate(dot(uv - node, segment) / dot(segment, segment));
                 float pulse = pow(saturate(0.5f + 0.5f * cos(6.2831853f * t - gMaterial.neuralPhase
                                   + 6.2831853f * (node.x - cell.x) + axis * 1.7f)), 14.0f);
                 signal = max(signal, pulse * trunk);
