@@ -45,6 +45,7 @@ void GameScene::Initialize() {
 	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds", true);
 	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	skybox_.SetCameraParallax(true);
+	skybox_.SetNeuralNetworkEnabled(true);
 	skybox_.InitializeSettings("resources/data/gameSkybox.json");
 	UpdateActiveCamera();
 	player_->RefreshDrawPose();

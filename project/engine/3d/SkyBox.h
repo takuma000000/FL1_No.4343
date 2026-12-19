@@ -63,6 +63,9 @@ namespace TKM {
 		/// <summary>カメラの移動に応じた遠景の視差を有効にします。</summary>
 		void SetCameraParallax(bool enabled) { cameraParallax_ = enabled; }
 
+		/// <summary>遠景に神経細胞の網を表示します。</summary>
+		void SetNeuralNetworkEnabled(bool enabled) { neuralNetworkEnabled_ = enabled; }
+
 		/// <summary>
 		/// 回転を設定します。
 		/// </summary>
@@ -103,7 +106,10 @@ namespace TKM {
 			Vector4 color_;
 			float flowPhase_;
 			float flowEnabled_;
-			float padding_[2];
+			float neuralPhase_;
+			float neuralEnabled_;
+			Vector3 cameraPosition_;
+			float padding_;
 		};
 
 		// カメラ情報
@@ -172,6 +178,7 @@ namespace TKM {
 		//=============================================================
 
 		bool cameraParallax_ = false; // カメラの移動による視差
+		bool neuralNetworkEnabled_ = false;
 		bool animateFlow_ = false; // キューブマップのアルファを血流マスクに使う
 		std::string settingsPath_;
 		std::string settingsMessage_;

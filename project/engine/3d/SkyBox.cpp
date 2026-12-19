@@ -41,7 +41,7 @@ namespace TKM {
 		materialBuffer_ = dxCommon_->CreateBufferResource(sizeof(Material));
 		materialBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedMaterial_));
 
-		*mappedMaterial_ = { { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, animateFlow_ ? 1.0f : 0.0f, {} };
+		*mappedMaterial_ = { { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, animateFlow_ ? 1.0f : 0.0f, 0.0f, 0.0f, {}, 0.0f };
 
 		CreateVertexBuffer(); // 頂点バッファ生成
 		CreateRootSignature(); // RootSignature生成
@@ -218,10 +218,13 @@ namespace TKM {
 		view.m[3][2] = 0.0f;
 
 		Matrix4x4 proj = camera_->GetProjectionMatrix(); // プロジェクション行列
+		const auto& cameraWorld = camera_->GetWorldMatrix();
+		const Vector3 position{ cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+		mappedMaterial_->cameraPosition_ = position;
+		mappedMaterial_->neuralEnabled_ = neuralNetworkEnabled_ ? 1.0f : 0.0f;
+
 		Vector3 offset{};
 		if (cameraParallax_) {
-			const auto& cameraWorld = camera_->GetWorldMatrix();
-			const Vector3 position{ cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
 			// 視差を滑らかに抑え、どの位置からも箱の内側を描画できるようにする。
 			const float limit = 0.8f * (std::min)({ scale_.x, scale_.y, scale_.z });
 			if (limit > 0.0f) {
@@ -247,6 +250,10 @@ namespace TKM {
 	void Skybox::UpdateRotation(float deltaTime) {
 		constexpr float kPi = 3.14159265f;
 		// 血流付きの場合は血管を固定し、光の位相だけを時間で進める。
+		if (neuralNetworkEnabled_) {
+			auto& phase = mappedMaterial_->neuralPhase_;
+			phase = std::fmod(phase + 1.6f * deltaTime, 2.0f * kPi);
+		}
 		float& angle = animateFlow_ ? mappedMaterial_->flowPhase_ : rotation_.y;
 		angle = std::fmod(angle + flowSpeed_ * (kPi / 180.0f) * deltaTime, 2.0f * kPi);
 	}

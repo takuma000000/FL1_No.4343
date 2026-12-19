@@ -1,3 +1,5 @@
+#include "SkyBox.hlsli"
+
 cbuffer Transform : register(b0)
 {
     matrix viewProjection;
@@ -9,17 +11,12 @@ struct VSInput
     float3 position : POSITION;
 };
 
-struct VSOutput
+VertexShaderOutput main(VSInput input)
 {
-    float4 position : SV_POSITION;
-    float3 texcoord : TEXCOORD;
-};
-
-VSOutput main(VSInput input)
-{
-    VSOutput output;
+    VertexShaderOutput output;
     float4 pos = mul(float4(input.position, 1), world);
     output.position = mul(pos, viewProjection).xyww; // ここ!!
     output.texcoord = input.position;
+    output.viewRayWS = pos.xyz;
     return output;
 }
