@@ -7,6 +7,7 @@
 
 #include "TextureManager.h"
 #include "DirectXCommon.h"
+#include "ShaderPair.h"
 #include "Camera.h"
 
 class DirectXCommon;
@@ -26,7 +27,7 @@ namespace TKM {
 		/// <summary>
 		/// スカイボックスを初期化します。
 		/// </summary>
-		using Shaders = DirectXCommon::ShaderPair;
+		using Shaders = ShaderPair;
 		static Shaders CompileShaders();
 		void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, const std::string& texturePath,
 			bool animateFlow = false, const Shaders* shaders = nullptr);

@@ -16,7 +16,7 @@ namespace TKM {
 		return &instance;
 	}
 
-	DirectXCommon::ShaderPair ParticleManager::CompileShaders() {
+	ShaderPair ParticleManager::CompileShaders() {
 		return {
 			DirectXCommon::CompileShader(L"resources/shaders/Particle.VS.hlsl", L"vs_6_0"),
 			DirectXCommon::CompileShader(L"resources/shaders/Particle.PS.hlsl", L"ps_6_0")
@@ -24,7 +24,7 @@ namespace TKM {
 	}
 
 	void ParticleManager::Initialize(TKM::DirectXCommon* dxCommon, TKM::SrvManager* srvManager,
-		TKM::Camera* camera, const DirectXCommon::ShaderPair* shaders) {
+		TKM::Camera* camera, const ShaderPair* shaders) {
 		// 外部から受け取った描画関連の参照を保持する
 		dxCommon_ = dxCommon;
 		srvManager_ = srvManager;
@@ -293,7 +293,7 @@ namespace TKM {
 		}
 	}
 
-	void ParticleManager::CreatePipeline(const DirectXCommon::ShaderPair& shaders) {
+	void ParticleManager::CreatePipeline(const ShaderPair& shaders) {
 		HRESULT hr;
 
 		//=============================================================

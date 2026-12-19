@@ -689,11 +689,6 @@ namespace TKM {
 			uint32_t        inputSrvIndex,
 			ID3D12Resource* outputTex,
 			D3D12_CPU_DESCRIPTOR_HANDLE outputRtv);
-		struct ShaderPair {
-			Microsoft::WRL::ComPtr<IDxcBlob> vertex;
-			Microsoft::WRL::ComPtr<IDxcBlob> pixel;
-		};
-
 		/// <summary>
 		/// シェーダのコンパイルを行う関数
 		/// </summary>

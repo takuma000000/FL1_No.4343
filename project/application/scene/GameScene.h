@@ -7,6 +7,7 @@
 #include "CollisionSettings.h"
 #include "GameUi.h"
 #include "SkyBox.h"
+#include "ShaderPair.h"
 #include "../stage/Stage.h"
 
 #include <future>
@@ -116,8 +117,8 @@ private:
 	struct PreparedResources {
 		std::vector<std::pair<std::string, ModelData>> models;
 		std::vector<std::pair<std::string, DirectX::ScratchImage>> textures;
-		TKM::DirectXCommon::ShaderPair skyboxShaders;
-		TKM::DirectXCommon::ShaderPair particleShaders;
+		TKM::ShaderPair skyboxShaders;
+		TKM::ShaderPair particleShaders;
 		SoundData bgm{};
 	};
 	std::future<PreparedResources> preloadJob_;
