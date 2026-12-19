@@ -69,9 +69,10 @@ private:
 	std::unique_ptr<TKM::Object3d> vial_;
 	std::unique_ptr<TKM::Object3d> character_;
 	std::array<std::unique_ptr<TKM::Object3d>, 4> limbs_;
-	std::unique_ptr<TKM::Sprite> blackout_;
+	std::unique_ptr<TKM::Sprite> transformGlow_;
 
 	float introTime_ = 0.0f;
+	bool showTransformGlow_ = false;
 	bool introStarted_ = false;
 	bool transitionRequested_ = false;
 };
