@@ -62,6 +62,7 @@ namespace TKM {
 		/// </summary>
 		/// <param name="horizontal"></param>
 		void SetFovY(float horizontal) { this->fovY_ = horizontal; }
+		float GetFovY() const { return fovY_; }
 		/// <summary>
 		/// アスペクト比の設定。
 		/// </summary>

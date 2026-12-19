@@ -93,6 +93,9 @@ public:
 	/// </summary>
 	void CheckGameResult();
 
+	/// <summary>落下・着地と、追従カメラに戻るまでの演出を更新します。</summary>
+	void UpdateArrival(float deltaTime);
+
 private:
 	//======================================================================
 	// 基本システム
@@ -118,7 +121,17 @@ private:
 	GameUi gameUi_;
 	MissionOverlay missionOverlay_;
 	bool destinationSwarmStarted_ = false;
-	bool showingMission_ = true;
+	struct Arrival {
+		Vector3 spawnPosition{};
+		Vector3 spawnRotation{};
+		Vector3 spawnScale{};
+		Vector3 cameraPosition{};
+		Vector3 cameraRotation{};
+		float cameraFov = 0.0f;
+		float elapsed = 0.0f;
+		bool active = true;
+	} arrival_;
+	bool showingMission_ = false;
 	bool waitForStartKeyRelease_ = false;
 
 	//======================================================================
