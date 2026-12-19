@@ -19,6 +19,8 @@ public:
 	/// </summary>
 	/// <param name="dxCommon"></param>
 	void Initialize(TKM::DirectXCommon* dxCommon);
+	/// <summary>指定した番号の道路モデルを読み込み、番号が範囲外ならfalseを返します。</summary>
+	static bool PreloadModel(TKM::DirectXCommon* dxCommon, std::size_t index);
 	/// <summary>
 	/// ステージの毎フレーム更新
 	/// </summary>

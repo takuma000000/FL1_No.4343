@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <numbers>
 
 #ifdef _DEBUG
@@ -47,6 +48,13 @@ namespace {
 	}
 }
 
+bool Stage::PreloadModel(TKM::DirectXCommon* dxCommon, std::size_t index) {
+	if (index / 2 >= std::size(kModelPaths)) { return false; }
+	const auto& paths = kModelPaths[index / 2];
+	TKM::ModelManager::GetInstance()->LoadModel(index % 2 == 0 ? paths.floor : paths.folds, dxCommon);
+	return true;
+}
+
 void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 	route_ = {};
 	routeRoot_ = std::make_unique<TKM::Object3d>();
@@ -54,10 +62,7 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 	ResetRoadTransforms();
 
 	// 現役の区間と消える途中の区間の描画枠を使い回す。
-	for (const auto& paths : kModelPaths) {
-		TKM::ModelManager::GetInstance()->LoadModel(paths.floor, dxCommon);
-		TKM::ModelManager::GetInstance()->LoadModel(paths.folds, dxCommon);
-	}
+	for (std::size_t i = 0; PreloadModel(dxCommon, i); ++i) {}
 	const auto createPart = [&] {
 		auto part = std::make_unique<TKM::Object3d>();
 		part->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);

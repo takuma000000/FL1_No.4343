@@ -57,6 +57,9 @@ void TitleScene::Initialize() {
 	assert(dxCommon_ && srvManager_);
 
 	introTime_ = 0.0f;
+	nextGame_ = std::make_unique<GameScene>(dxCommon_, srvManager_);
+	gamePrepared_ = false;
+	startRequested_ = false;
 	introStarted_ = false;
 	transitionRequested_ = false;
 	spriteSettings_.Initialize(dxCommon_, GetSceneName());
@@ -110,13 +113,20 @@ void TitleScene::Finalize() {
 	patient_.reset();
 	room_.reset();
 	TKM::TextureManager::GetInstance()->Finalize();
-	TKM::AudioManager::GetInstance()->Finalize();
+	// タイトル上で先読みしたBGMは引き継ぎ、プレビューなどの再生だけを止める。
+	TKM::AudioManager::GetInstance()->StopAllSounds();
 	TKM::ModelManager::GetInstance()->Finalize();
 }
 
 void TitleScene::Update() {
 	if (!introStarted_ && sceneManager_ && !sceneManager_->IsTransitioning()
 		&& TKM::Input::GetInstance()->TriggerKey(DIK_SPACE)) {
+		startRequested_ = true;
+	}
+	if (!gamePrepared_) {
+		gamePrepared_ = nextGame_->PreloadNextResource();
+	}
+	if (startRequested_ && gamePrepared_ && !sceneManager_->IsTransitioning()) {
 		introStarted_ = true;
 	}
 
@@ -130,7 +140,7 @@ void TitleScene::Update() {
 	if (introStarted_ && !transitionRequested_ && introTime_ >= kIntroEnd
 		&& !sceneManager_->IsTransitioning()) {
 		transitionRequested_ = true;
-		sceneManager_->ChangeScene("GAME", TKM::SceneTransition::Type::Iris);
+		sceneManager_->ChangeScene(std::move(nextGame_), TKM::SceneTransition::Type::Iris);
 	}
 }
 

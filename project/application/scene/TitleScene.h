@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BaseScene.h"
+#include "GameScene.h"
 #include "SpriteSettings.h"
 #include "CameraManager.h"
 #include "Object3d.h"
@@ -72,6 +73,9 @@ private:
 	std::array<std::unique_ptr<TKM::Object3d>, 4> limbs_;
 	std::unique_ptr<TKM::Sprite> transformGlow_;
 
+	std::unique_ptr<GameScene> nextGame_;
+	bool gamePrepared_ = false;
+	bool startRequested_ = false;
 	float introTime_ = 0.0f;
 	bool showTransformGlow_ = false;
 	bool introStarted_ = false;

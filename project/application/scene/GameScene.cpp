@@ -12,6 +12,9 @@
 #include "CollisionManager.h"
 #include "Enemy.h"
 #include "AudioManager.h"
+#include "ModelManager.h"
+#include "TextureManager.h"
+#include "../actor/enemy/data/EnemyDataLoader.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +27,7 @@ namespace {
 	constexpr char kEnemyDefeatRingEffect[] = "enemy_defeat_ring";
 	constexpr const char* kDestinationEffects[] = { "destinationSmoke", "destinationEmbers" };
 	constexpr char kGameBgm[] = "playBGM.wav";
+	constexpr char kGameSkybox[] = "resources/skybox/bloodstream.dds";
 	constexpr char kArrivalImpactEffect[] = "player_arrival";
 	constexpr float kTouchdownTime = 1.38f;
 	constexpr float kArrivalDuration = 2.55f;
@@ -36,6 +40,39 @@ namespace {
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
 #endif
+}
+
+bool GameScene::PreloadNextResource() {
+	// GPUのアップロードに使うコマンドリストを共有するため、描画と同じスレッドで進める。
+	switch (preloadStep_++) {
+	case 0:
+		TextureManager::GetInstance()->LoadTexture(kGameSkybox);
+		return false;
+	case 1:
+		skybox_.Initialize(dxCommon_, srvManager_, kGameSkybox, true);
+		skyboxPrepared_ = true;
+		return false;
+	case 2:
+		ParticleManager::GetInstance()->Initialize(dxCommon_, srvManager_, nullptr);
+		return false;
+	case 3:
+		AudioManager::GetInstance()->LoadSound(kGameBgm);
+		return false;
+	case 4: {
+		EnemyData data;
+		std::string error;
+		if (EnemyDataLoader::LoadFromFile("resources/data/enemy/basic_virus.enemy.json", data, error)) {
+			ModelManager::GetInstance()->LoadModel(data.modelName, dxCommon_);
+		}
+		return false;
+	}
+	case 5:
+		ModelManager::GetInstance()->LoadModel("playerBullet/playerBullet.obj", dxCommon_);
+		return false;
+	default:
+		constexpr std::size_t firstRoadStep = 6;
+		return !Stage::PreloadModel(dxCommon_, preloadStep_ - 1 - firstRoadStep);
+	}
 }
 
 void GameScene::Initialize() {
@@ -51,7 +88,9 @@ void GameScene::Initialize() {
 	InitializeCamera();
 
 	// 体内の遠景を読み込み、シーンのカメラに合わせて描画する。
-	skybox_.Initialize(dxCommon_, srvManager_, "resources/skybox/bloodstream.dds", true);
+	if (!skyboxPrepared_) {
+		skybox_.Initialize(dxCommon_, srvManager_, kGameSkybox, true);
+	}
 	skybox_.SetCamera(TKM::CameraManager::GetInstance()->GetMainCamera());
 	skybox_.SetCameraParallax(true);
 	skybox_.SetNeuralNetworkEnabled(true);

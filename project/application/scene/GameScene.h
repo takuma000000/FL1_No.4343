@@ -28,6 +28,9 @@ public:
 
 	~GameScene() = default;
 
+	/// <summary>タイトル画面から準備を1段階進め、完了したらtrueを返します。</summary>
+	bool PreloadNextResource();
+
 	const char* GetSceneName() const override {
 		return "GAME";
 	}
@@ -106,6 +109,8 @@ private:
 	// スカイボックス
 	//======================================================================
 	TKM::Skybox skybox_; // GAMEの体内遠景
+	std::size_t preloadStep_ = 0;
+	bool skyboxPrepared_ = false;
 	//======================================================================
 	// プレイヤー
 	//======================================================================
