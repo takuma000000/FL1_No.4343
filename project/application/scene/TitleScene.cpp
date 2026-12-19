@@ -25,8 +25,12 @@ namespace {
 	constexpr float kTransformEnd = 1.27f;
 	constexpr float kLeapStart = 1.63f;
 	constexpr float kMouthApproachEnd = 2.46f;
-	constexpr float kLeapEnd = 3.05f;
-	constexpr float kIntroEnd = 3.30f;
+	constexpr float kPassageEntryTime = 2.79f;
+	constexpr float kThroatTurnTime = 3.44f;
+	constexpr float kIntroEnd = 4.25f;
+	constexpr float kThroatBendStart = 0.30f;
+	constexpr float kThroatBendRadius = 0.18f;
+	constexpr float kThroatArcLength = kThroatBendRadius * std::numbers::pi_v<float> * 0.5f;
 	constexpr float kCharacterScale = 0.105f;
 	// 手足込みで約8.6ユニット。口の内側に入る直前の全高を約0.11に収める。
 	constexpr float kMouthEntryScale = 0.013f;
@@ -46,6 +50,22 @@ namespace {
 		{ "player/walk_left_boot.obj",  { -0.94f, -2.57f, 0.49f } },
 		{ "player/walk_right_boot.obj", {  0.94f, -2.57f, 0.49f } },
 	}};
+
+	// 口腔モデルと同じ中心線。舌の上を前進し、咽頭の曲がり角から下へ向かう。
+	float ThroatPitch(float distance) {
+		return std::clamp((distance - kThroatBendStart) / kThroatBendRadius,
+			0.0f, std::numbers::pi_v<float> * 0.5f);
+	}
+
+	Vector3 ThroatPosition(float distance) {
+		const float pitch = ThroatPitch(distance);
+		return kMouthEntry + Vector3{
+			0.0f,
+			-kThroatBendRadius * (1.0f - std::cos(pitch))
+				- (std::max)(0.0f, distance - kThroatBendStart - kThroatArcLength),
+			(std::min)(distance, kThroatBendStart) + kThroatBendRadius * std::sin(pitch)
+		};
+	}
 
 	float EaseBetween(float time, float start, float end) {
 		const float t = std::clamp((time - start) / (end - start), 0.0f, 1.0f);
@@ -145,7 +165,11 @@ void TitleScene::UpdateIntroPose() {
 	const float windup = EaseBetween(introTime_, kTransformStart, kRevealBody);
 	const float reveal = EaseBetween(introTime_, kRevealBody, kTransformEnd);
 	const float jump = EaseBetween(introTime_, kLeapStart, kMouthApproachEnd);
-	const float entry = EaseBetween(introTime_, kMouthApproachEnd, kLeapEnd);
+	const float entry = EaseBetween(introTime_, kMouthApproachEnd, kPassageEntryTime);
+	const float oralTravel = EaseBetween(introTime_, kPassageEntryTime, kThroatTurnTime);
+	const float descent = EaseBetween(introTime_, kThroatTurnTime, kIntroEnd);
+	const float passageDistance = MyMath::Lerp(-0.45f, 0.10f, entry) + 0.31f * oralTravel + 0.56f * descent;
+	const float divePitch = ThroatPitch(passageDistance);
 	const float tuck = EaseBetween(introTime_, 1.98f, kMouthApproachEnd);
 	const float approach = EaseBetween(introTime_, 0.0f, 0.72f);
 	const float mouthOpen = EaseBetween(introTime_, kMouthOpenStart, 2.03f);
@@ -158,18 +182,22 @@ void TitleScene::UpdateIntroPose() {
 	vial_->SetRotate({ -0.23f * windup, 0.45f * windup, -0.30f * windup });
 	vial_->SetScale({ 1.0f + 0.16f * windup, 1.0f - 0.18f * windup, 1.0f + 0.16f * windup });
 	constexpr Vector3 mouthApproach{ kMouthEntry.x, kMouthEntry.y, kMouthEntry.z - 0.45f };
-	constexpr Vector3 insideMouth{ kMouthEntry.x, kMouthEntry.y - 0.045f, kMouthEntry.z + 0.46f };
 	Vector3 characterCenter = MyMath::Vector3Lerp(characterStart, mouthApproach, jump) + bottleLift;
 	characterCenter.y += 0.55f * std::sin(jump * std::numbers::pi_v<float>);
-	characterCenter = MyMath::Vector3Lerp(characterCenter, insideMouth, entry);
+	if (introTime_ >= kMouthApproachEnd) {
+		characterCenter = ThroatPosition(passageDistance);
+	}
 	const float size = MyMath::Lerp(kCharacterScale, kMouthEntryScale, tuck);
 	const float stretch = 1.0f + 0.21f * settle;
-	character_->SetTranslate(characterCenter - Vector3{ 0.0f, kCharacterCenterY * size * stretch * tuck, 0.0f });
+	const float centerOffset = kCharacterCenterY * size * stretch * tuck;
+	character_->SetTranslate(characterCenter - Vector3{
+		0.0f, centerOffset * std::cos(divePitch), centerOffset * std::sin(divePitch)
+	});
 	character_->SetScale({ size / stretch, size * stretch, size / stretch });
 	const float turn = EaseBetween(introTime_, 1.17f, kLeapStart);
 	const float launchYaw = std::atan2(mouthApproach.x - characterStart.x, mouthApproach.z - characterStart.z);
 	const float visibleYaw = MyMath::Lerp(std::numbers::pi_v<float> + 0.45f * (1.0f - reveal), launchYaw, turn);
-	character_->SetRotate({ -0.22f * std::sin(jump * std::numbers::pi_v<float>),
+	character_->SetRotate({ divePitch - 0.22f * std::sin(jump * std::numbers::pi_v<float>),
 		MyMath::Lerp(visibleYaw, 0.0f, tuck), -0.30f * (1.0f - reveal) });
 	// 閉じた口元を下あご側に引き、唇の奥の口腔モデルを見せる。
 	mouthClosed_->SetTranslate(kMouthEntry + Vector3{ 0.0f, -0.115f * mouthOpen, 0.045f * mouthOpen });
@@ -191,15 +219,14 @@ void TitleScene::UpdateIntroPose() {
 	const Vector3 chaseCamera = characterCenter + Vector3{ -0.74f, 0.31f, -1.72f };
 	Vector3 eye = MyMath::Vector3Lerp(kRoomCamera, closeCamera, approach);
 	eye = MyMath::Vector3Lerp(eye, chaseCamera, EaseBetween(introTime_, 1.52f, 2.19f));
-	const float closeIn = EaseBetween(introTime_, 2.29f, kIntroEnd);
-	eye = MyMath::Vector3Lerp(eye, kMouthEntry + Vector3{ 0.0f, 0.015f, -0.29f }, closeIn);
+	const float closeIn = EaseBetween(introTime_, 2.17f, kPassageEntryTime);
+	const float cameraDistance = passageDistance - 0.23f;
+	eye = MyMath::Vector3Lerp(eye, ThroatPosition(cameraDistance), closeIn);
 	Vector3 focus = MyMath::Vector3Lerp(kRoomFocus, characterStart, approach);
 	focus = MyMath::Vector3Lerp(focus, characterCenter, jump);
-	focus = MyMath::Vector3Lerp(focus, kMouthEntry, closeIn);
-	// 口元に寄ったあと、歯の間を抜けて喉の手前までカメラを入れる。
-	const float throughMouth = EaseBetween(introTime_, 2.61f, kIntroEnd);
-	eye = MyMath::Vector3Lerp(eye, kMouthEntry + Vector3{ 0.0f, -0.020f, 0.23f }, throughMouth);
-	focus = MyMath::Vector3Lerp(focus, insideMouth, throughMouth);
+	// 自機を追い続け、舌の奥のカーブに沿って視線を下へ回す。
+	focus = MyMath::Vector3Lerp(focus, ThroatPosition(passageDistance + 0.025f), closeIn);
+	const float throughMouth = EaseBetween(introTime_, kPassageEntryTime, kThroatTurnTime);
 	const Vector3 direction = focus - eye;
 	auto* manager = TKM::CameraManager::GetInstance();
 	auto* mainCamera = manager->GetMainCamera();
@@ -254,7 +281,7 @@ void TitleScene::Draw3D() {
 	if (introTime_ < 2.03f) { mouthClosed_->Draw(dxCommon_); }
 	if (introTime_ < kRevealBody) {
 		vial_->Draw(dxCommon_);
-	} else if (introTime_ < kLeapEnd) {
+	} else {
 		character_->Draw(dxCommon_);
 		for (const auto& limb : limbs_) { limb->Draw(dxCommon_); }
 	}
