@@ -25,13 +25,14 @@ namespace {
 	constexpr float kTransformEnd = 1.27f;
 	constexpr float kLeapStart = 1.63f;
 	constexpr float kMouthApproachEnd = 2.46f;
-	constexpr float kLeapEnd = 2.82f;
-	constexpr float kIntroEnd = 2.92f;
+	constexpr float kLeapEnd = 3.05f;
+	constexpr float kIntroEnd = 3.30f;
 	constexpr float kCharacterScale = 0.105f;
 	// 手足込みで約8.6ユニット。口の内側に入る直前の全高を約0.11に収める。
 	constexpr float kMouthEntryScale = 0.013f;
 	constexpr float kCharacterCenterY = 1.25f;
-	constexpr float kGlowEnd = 1.42f;
+	constexpr float kGlowEnd = 1.52f;
+	constexpr float kMouthOpenStart = 1.37f;
 
 	struct Limb {
 		const char* model;
@@ -87,6 +88,8 @@ void TitleScene::InitializeObjects() {
 	patient_ = makeObject("titleClinic/patient.obj");
 	mouth_ = makeObject("titleClinic/mouth.obj");
 	mouth_->SetTranslate(kMouthEntry);
+	mouthClosed_ = makeObject("titleClinic/mouthClosed.obj");
+	mouthClosed_->SetTranslate(kMouthEntry);
 	vial_ = makeObject("titleClinic/vial.obj");
 	vial_->SetTranslate(kVialBase);
 	character_ = makeObject("player/walk_body.obj");
@@ -102,6 +105,7 @@ void TitleScene::Finalize() {
 	for (auto& limb : limbs_) { limb.reset(); }
 	character_.reset();
 	vial_.reset();
+	mouthClosed_.reset();
 	mouth_.reset();
 	patient_.reset();
 	room_.reset();
@@ -137,7 +141,7 @@ void TitleScene::UpdateIntroPose() {
 	const float entry = EaseBetween(introTime_, kMouthApproachEnd, kLeapEnd);
 	const float tuck = EaseBetween(introTime_, 1.98f, kMouthApproachEnd);
 	const float approach = EaseBetween(introTime_, 0.0f, 0.72f);
-	const float mouthOpen = EaseBetween(introTime_, 1.37f, 2.03f);
+	const float mouthOpen = EaseBetween(introTime_, kMouthOpenStart, 2.03f);
 	const Vector3 bottleLift{ 0.0f, 0.28f * windup * (1.0f - reveal), 0.0f };
 	const float settle = std::sin(reveal * std::numbers::pi_v<float>);
 	constexpr Vector3 characterStart{ kVialBase.x, kVialBase.y + 0.34f, kVialBase.z };
@@ -147,7 +151,7 @@ void TitleScene::UpdateIntroPose() {
 	vial_->SetRotate({ -0.23f * windup, 0.45f * windup, -0.30f * windup });
 	vial_->SetScale({ 1.0f + 0.16f * windup, 1.0f - 0.18f * windup, 1.0f + 0.16f * windup });
 	constexpr Vector3 mouthApproach{ kMouthEntry.x, kMouthEntry.y, kMouthEntry.z - 0.45f };
-	constexpr Vector3 insideMouth{ kMouthEntry.x, kMouthEntry.y, kMouthEntry.z + 0.085f };
+	constexpr Vector3 insideMouth{ kMouthEntry.x, kMouthEntry.y - 0.045f, kMouthEntry.z + 0.46f };
 	Vector3 characterCenter = MyMath::Vector3Lerp(characterStart, mouthApproach, jump) + bottleLift;
 	characterCenter.y += 0.55f * std::sin(jump * std::numbers::pi_v<float>);
 	characterCenter = MyMath::Vector3Lerp(characterCenter, insideMouth, entry);
@@ -160,7 +164,9 @@ void TitleScene::UpdateIntroPose() {
 	const float visibleYaw = MyMath::Lerp(std::numbers::pi_v<float> + 0.45f * (1.0f - reveal), launchYaw, turn);
 	character_->SetRotate({ -0.22f * std::sin(jump * std::numbers::pi_v<float>),
 		MyMath::Lerp(visibleYaw, 0.0f, tuck), -0.30f * (1.0f - reveal) });
-	mouth_->SetScale({ 1.0f, MyMath::Lerp(0.17f, 1.18f, mouthOpen), 1.0f });
+	// 閉じた口元を下あご側に引き、唇の奥の口腔モデルを見せる。
+	mouthClosed_->SetTranslate(kMouthEntry + Vector3{ 0.0f, -0.115f * mouthOpen, 0.045f * mouthOpen });
+	mouthClosed_->SetScale({ 1.0f, MyMath::Lerp(1.0f, 0.12f, mouthOpen), 1.0f });
 
 	for (std::size_t i = 0; i < limbs_.size(); ++i) {
 		const float extension = EaseBetween(introTime_, kRevealBody + (i < 2 ? 0.035f : 0.12f),
@@ -179,19 +185,24 @@ void TitleScene::UpdateIntroPose() {
 	Vector3 eye = MyMath::Vector3Lerp(kRoomCamera, closeCamera, approach);
 	eye = MyMath::Vector3Lerp(eye, chaseCamera, EaseBetween(introTime_, 1.52f, 2.19f));
 	const float closeIn = EaseBetween(introTime_, 2.29f, kIntroEnd);
-	eye = MyMath::Vector3Lerp(eye, kMouthEntry + Vector3{ 0.0f, 0.012f, -0.30f }, closeIn);
+	eye = MyMath::Vector3Lerp(eye, kMouthEntry + Vector3{ 0.0f, 0.015f, -0.29f }, closeIn);
 	Vector3 focus = MyMath::Vector3Lerp(kRoomFocus, characterStart, approach);
 	focus = MyMath::Vector3Lerp(focus, characterCenter, jump);
 	focus = MyMath::Vector3Lerp(focus, kMouthEntry, closeIn);
+	// 口元に寄ったあと、歯の間を抜けて喉の手前までカメラを入れる。
+	const float throughMouth = EaseBetween(introTime_, 2.61f, kIntroEnd);
+	eye = MyMath::Vector3Lerp(eye, kMouthEntry + Vector3{ 0.0f, -0.020f, 0.23f }, throughMouth);
+	focus = MyMath::Vector3Lerp(focus, insideMouth, throughMouth);
 	const Vector3 direction = focus - eye;
 	auto* manager = TKM::CameraManager::GetInstance();
 	auto* mainCamera = manager->GetMainCamera();
 	mainCamera->SetTranslate(eye);
 	mainCamera->SetRotate({ -std::atan2(direction.y, std::hypot(direction.x, direction.z)),
 		std::atan2(direction.x, direction.z), 0.0f });
-	mainCamera->SetFovY(MyMath::Lerp(0.65f, 0.57f, approach));
+	mainCamera->SetFovY(MyMath::Lerp(MyMath::Lerp(0.65f, 0.57f, approach), 0.79f, throughMouth));
+	mainCamera->SetNearClip(MyMath::Lerp(0.1f, 0.012f, closeIn));
 	auto* activeCamera = manager->Update();
-	for (auto* object : { room_.get(), patient_.get(), mouth_.get(), vial_.get(), character_.get() }) {
+	for (auto* object : { room_.get(), patient_.get(), mouth_.get(), mouthClosed_.get(), vial_.get(), character_.get() }) {
 		object->SetCamera(activeCamera);
 		object->Update();
 	}
@@ -210,7 +221,7 @@ void TitleScene::UpdateIntroPose() {
 			const float width = static_cast<float>(TKM::WindowsAPI::GetClientWidth());
 			const float height = static_cast<float>(TKM::WindowsAPI::GetClientHeight());
 			const float spread = EaseBetween(introTime_, 0.72f, kGlowEnd);
-			const float glowSize = MyMath::Lerp(115.0f, 375.0f, spread);
+			const float glowSize = MyMath::Lerp(200.0f, height * 1.20f, spread);
 			const float opacity = EaseBetween(introTime_, 0.72f, kRevealBody - 0.045f)
 				* (1.0f - EaseBetween(introTime_, kRevealBody + 0.04f, kGlowEnd));
 			transformGlow_->SetPosition({ (ndc.x * 0.5f + 0.5f) * width, (0.5f - ndc.y * 0.5f) * height });
@@ -233,6 +244,7 @@ void TitleScene::Draw3D() {
 	room_->Draw(dxCommon_);
 	patient_->Draw(dxCommon_);
 	mouth_->Draw(dxCommon_);
+	if (introTime_ < 2.03f) { mouthClosed_->Draw(dxCommon_); }
 	if (introTime_ < kRevealBody) {
 		vial_->Draw(dxCommon_);
 	} else if (introTime_ < kLeapEnd) {

@@ -66,6 +66,7 @@ private:
 	std::unique_ptr<TKM::Object3d> room_;
 	std::unique_ptr<TKM::Object3d> patient_;
 	std::unique_ptr<TKM::Object3d> mouth_;
+	std::unique_ptr<TKM::Object3d> mouthClosed_;
 	std::unique_ptr<TKM::Object3d> vial_;
 	std::unique_ptr<TKM::Object3d> character_;
 	std::array<std::unique_ptr<TKM::Object3d>, 4> limbs_;
