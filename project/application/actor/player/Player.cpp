@@ -142,7 +142,7 @@ void Player::Attack() {
 
 	// 命中の有無にかかわらず、実際に発射した弾だけ体温を上げる。
 	if (isTempChangeEnabled_) {
-		constexpr float kHeatPerShot = 0.10f; // ℃
+		constexpr float kHeatPerShot = 0.50f; // ℃
 		constexpr float kDegreesPerGauge = (kMaxBodyTemp - kMinBodyTemp) / kMaxMoveGauge;
 		moveGauge_ = (std::min)(moveGauge_ + kHeatPerShot / kDegreesPerGauge, kMaxMoveGauge);
 		coolDownDelayTimer_ = 0.0f;
