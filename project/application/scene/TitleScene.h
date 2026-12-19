@@ -3,7 +3,9 @@
 #include "BaseScene.h"
 #include "SpriteSettings.h"
 #include "CameraManager.h"
-#include "DirectionalLight.h"
+#include "Object3d.h"
+
+#include <array>
 
 #include <memory>
 
@@ -51,39 +53,25 @@ public:
 	/// 背景を描画します。
 	/// </summary>
 	void DrawBack() override;
-	/// <summary>
-	/// ImGuiでデバッグ表示を行います。
-	/// </summary>
-	void ImGuiDebug();
-
-	/// <summary>
-	/// スプライトを初期化します。
-	/// </summary>
-	void InitializeSprite();
-	/// <summary>
-	/// オブジェクトを初期化します。
-	/// </summary>
-	void InitializeObjects();
-	/// <summary>
-	/// カメラを初期化します。
-	/// </summary>
-	void InitializeCamera();
-
-	/// <summary>
-	/// アクティブなカメラを更新します。
-	/// </summary>
-	TKM::Camera* UpdateActiveCamera();
-
 private:
+	/// <summary>診察室と、変身・飛び込みに使うモデルを読み込みます。</summary>
+	void InitializeObjects();
+	/// <summary>進行時間に合わせて薬瓶、患者の口元、カメラを更新します。</summary>
+	void UpdateIntroPose();
+
 	SpriteSettings spriteSettings_;
-	//======================================================================
-	// 基本システム
-	//======================================================================
 	TKM::DirectXCommon* dxCommon_ = nullptr;
 	TKM::SrvManager* srvManager_ = nullptr;
 
-	//======================================================================
-	// ライト
-	//======================================================================
-	std::unique_ptr<TKM::DirectionalLight> directionalLight_ = nullptr;
+	std::unique_ptr<TKM::Object3d> room_;
+	std::unique_ptr<TKM::Object3d> patient_;
+	std::unique_ptr<TKM::Object3d> mouth_;
+	std::unique_ptr<TKM::Object3d> vial_;
+	std::unique_ptr<TKM::Object3d> character_;
+	std::array<std::unique_ptr<TKM::Object3d>, 4> limbs_;
+	std::unique_ptr<TKM::Sprite> blackout_;
+
+	float introTime_ = 0.0f;
+	bool introStarted_ = false;
+	bool transitionRequested_ = false;
 };
