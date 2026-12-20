@@ -35,7 +35,8 @@ public:
 
 	struct GateImpact {
 		StageRoute::Kind kind;
-		Vector3 position;
+		Vector3 center;
+		Vector3 contact;
 	};
 	/// <summary>移動中の自機に触れたゲートを一度だけ壊し、演出位置を返します。</summary>
 	std::optional<GateImpact> BreakTouchedGate(const Vector3& previousCenter, const Vector3& center, const Vector3& size);

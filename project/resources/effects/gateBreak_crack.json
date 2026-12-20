@@ -1,0 +1,44 @@
+{
+    "version": 1,
+    "shape": 0,
+    "loop": false,
+    "interval": 0.15,
+    "gravity": [
+        0,
+        0,
+        0
+    ],
+    "velocityMin": [
+        0,
+        0,
+        0
+    ],
+    "velocityMax": [
+        0,
+        0,
+        0
+    ],
+    "spawnExtent": [
+        0,
+        0,
+        0
+    ],
+    "texture": "resources/texture/effects/gateCrack.png",
+    "count": 1,
+    "lifeMin": 0.14,
+    "lifeMax": 0.14,
+    "startSize": 5.1,
+    "endSize": 7.8,
+    "startColor": [
+        0.84,
+        0.96,
+        1,
+        1
+    ],
+    "endColor": [
+        0.73,
+        0.92,
+        1,
+        0
+    ]
+}

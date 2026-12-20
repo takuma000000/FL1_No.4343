@@ -280,8 +280,15 @@ std::optional<Stage::GateImpact> Stage::BreakTouchedGate(
 
 		brokenChoiceGates_[i] = entrances[i];
 		showChoiceGates_[i] = false;
+		const Vector3 hit = start + displacement * first;
+		const Vector3 contact{
+			std::clamp(hit.x, position.x - scale.x * 0.5f, position.x + scale.x * 0.5f),
+			std::clamp(hit.y, position.y, position.y + scale.y),
+			position.z
+		};
 		return GateImpact{ entrances[i].kind,
-			MyMath::Transform(position + Vector3{ 0.0f, scale.y * 0.5f, 0.0f }, world) };
+			MyMath::Transform(position + Vector3{ 0.0f, scale.y * 0.5f, 0.0f }, world),
+			MyMath::Transform(contact, world) };
 	}
 	return std::nullopt;
 }

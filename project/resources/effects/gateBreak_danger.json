@@ -2,7 +2,7 @@
     "version": 1,
     "texture": "resources/texture/effects/gateShard.png",
     "shape": 0,
-    "count": 36,
+    "count": 25,
     "loop": false,
     "interval": 0.15,
     "spawnExtent": [
@@ -11,24 +11,24 @@
         0.24
     ],
     "velocityMin": [
-        -17,
+        -21,
         2,
-        -4
+        -9
     ],
     "velocityMax": [
-        17,
-        12,
-        15
+        21,
+        13,
+        20
     ],
     "gravity": [
         0,
-        -30,
+        -35,
         0
     ],
-    "lifeMin": 0.26,
-    "lifeMax": 0.69,
-    "startSize": 0.86,
-    "endSize": 0.14,
+    "lifeMin": 0.34,
+    "lifeMax": 0.74,
+    "startSize": 1.33,
+    "endSize": 0.23,
     "startColor": [
         1,
         0.3,
