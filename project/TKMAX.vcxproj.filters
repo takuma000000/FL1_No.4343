@@ -211,6 +211,7 @@
     <ClCompile Include="application\controller\GameUi.cpp" />
     <ClCompile Include="application\controller\MissionOverlay.cpp" />
     <ClCompile Include="application\stage\Stage.cpp" />
+    <ClCompile Include="application\stage\RouteGateBreak.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\scene\SceneTransition.h">
@@ -469,6 +470,7 @@
     <ClInclude Include="application\actor\player\PlayerBullet.h" />
     <ClInclude Include="application\catalog\AudioCatalog.h" />
     <ClInclude Include="application\stage\Stage.h" />
+    <ClInclude Include="application\stage\RouteGateBreak.h" />
     <ClInclude Include="application\stage\StageRoute.h" />
   </ItemGroup>
   <ItemGroup>

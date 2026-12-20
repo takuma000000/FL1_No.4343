@@ -2,6 +2,7 @@
 
 #include "Object3d.h"
 #include "StageRoute.h"
+#include "RouteGateBreak.h"
 
 #include <memory>
 #include <optional>
@@ -33,13 +34,8 @@ public:
 	/// <summary>不透明なモデルの描画後に分岐ゲートを重ねます。</summary>
 	void DrawChoiceGates(TKM::DirectXCommon* dxCommon);
 
-	struct GateImpact {
-		StageRoute::Kind kind;
-		Vector3 center;
-		Vector3 contact;
-	};
-	/// <summary>移動中の自機に触れたゲートを一度だけ壊し、演出位置を返します。</summary>
-	std::optional<GateImpact> BreakTouchedGate(const Vector3& previousCenter, const Vector3& center, const Vector3& size);
+	/// <summary>移動中の自機に触れたゲートを一度だけ壊します。</summary>
+	bool BreakTouchedGate(const Vector3& previousCenter, const Vector3& center, const Vector3& size);
 	/// <summary>
 	/// ステージにカメラ適用
 	/// </summary>
@@ -89,6 +85,7 @@ private:
 	void ApplyRoute(bool animate);
 	void UpdateChoiceGates();
 	std::array<std::unique_ptr<TKM::Object3d>, 2> choiceGates_;
+	std::array<RouteGateBreak, 2> gateBreaks_;
 	std::array<bool, 2> showChoiceGates_{};
 	std::array<std::optional<StageRoute::Section>, 2> brokenChoiceGates_{};
 	enum class RoadAnimation { Hidden, Appearing, Visible, Disappearing };

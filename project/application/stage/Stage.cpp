@@ -83,6 +83,7 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 	for (std::size_t i = 0; i < choiceGates_.size(); ++i) {
 		choiceGates_[i] = createPart();
 		choiceGates_[i]->SetModel(gateModels[i]);
+		gateBreaks_[i].Initialize(dxCommon, i == 0);
 	}
 	ApplyRoute(false);
 }
@@ -214,6 +215,7 @@ void Stage::Update(float deltaTime) {
 		models.folds->Update();
 	}
 	UpdateChoiceGates();
+	for (auto& gateBreak : gateBreaks_) { gateBreak.Update(deltaTime); }
 }
 
 void Stage::UpdateChoiceGates() {
@@ -241,9 +243,9 @@ void Stage::UpdateChoiceGates() {
 	}
 }
 
-std::optional<Stage::GateImpact> Stage::BreakTouchedGate(
+bool Stage::BreakTouchedGate(
 	const Vector3& previousCenter, const Vector3& center, const Vector3& size) {
-	if (!HasUsableScale(routeRoot_->GetScale())) { return std::nullopt; }
+	if (!HasUsableScale(routeRoot_->GetScale())) { return false; }
 	auto world = MakeRoadWorld(*routeRoot_);
 	const auto inverse = MyMath::Inverse4x4(world);
 	const auto start = MyMath::Transform(previousCenter, inverse);
@@ -286,18 +288,19 @@ std::optional<Stage::GateImpact> Stage::BreakTouchedGate(
 			std::clamp(hit.y, position.y, position.y + scale.y),
 			position.z
 		};
-		return GateImpact{ entrances[i].kind,
-			MyMath::Transform(position + Vector3{ 0.0f, scale.y * 0.5f, 0.0f }, world),
-			MyMath::Transform(contact, world) };
+		gateBreaks_[i].Start(position, scale, *routeRoot_, MyMath::Transform(contact, world), gate.GetColor().w);
+		return true;
 	}
-	return std::nullopt;
+	return false;
 }
 
 void Stage::DrawChoiceGates(TKM::DirectXCommon* dxCommon) {
-	if (!showChoiceGates_[0] && !showChoiceGates_[1]) { return; }
+	if (!showChoiceGates_[0] && !showChoiceGates_[1]
+		&& !gateBreaks_[0].IsActive() && !gateBreaks_[1].IsActive()) { return; }
 	TKM::Object3dCommon::GetInstance()->DrawSetCommon(false);
 	for (std::size_t i = 0; i < choiceGates_.size(); ++i) {
 		if (showChoiceGates_[i]) { choiceGates_[i]->Draw(dxCommon); }
+		gateBreaks_[i].Draw(dxCommon);
 	}
 }
 
@@ -314,6 +317,7 @@ void Stage::Draw(TKM::DirectXCommon* dxCommon) {
 
 void Stage::SetCamera(TKM::Camera* camera) {
 	routeRoot_->SetCamera(camera);
+	for (auto& gateBreak : gateBreaks_) { gateBreak.SetCamera(camera); }
 	for (auto& gate : choiceGates_) {
 		gate->SetCamera(camera);
 	}
