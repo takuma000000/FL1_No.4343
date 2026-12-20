@@ -422,6 +422,7 @@ void GameScene::Draw3D() {
 
 	/// ──────────────── パーティクル描画 ───────────────
 	ParticleManager::GetInstance()->Draw();
+	if (stage_) { stage_->DrawChoiceGates(dxCommon_); }
 }
 
 void GameScene::DrawSprite() {

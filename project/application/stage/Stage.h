@@ -30,6 +30,8 @@ public:
 	/// </summary>
 	/// <param name="dxCommon"></param>
 	void Draw(TKM::DirectXCommon* dxCommon);
+	/// <summary>不透明なモデルの描画後に分岐ゲートを重ねます。</summary>
+	void DrawChoiceGates(TKM::DirectXCommon* dxCommon);
 	/// <summary>
 	/// ステージにカメラ適用
 	/// </summary>
@@ -77,6 +79,9 @@ private:
 	void ResetRoadTransforms();
 
 	void ApplyRoute(bool animate);
+	void UpdateChoiceGates();
+	std::array<std::unique_ptr<TKM::Object3d>, 2> choiceGates_;
+	std::array<bool, 2> showChoiceGates_{};
 	enum class RoadAnimation { Hidden, Appearing, Visible, Disappearing };
 	struct RoadModels {
 		std::unique_ptr<TKM::Object3d> floor;

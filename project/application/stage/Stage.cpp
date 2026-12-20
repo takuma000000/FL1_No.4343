@@ -77,6 +77,12 @@ void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 		models.floor = createPart();
 		models.folds = createPart();
 	}
+	// 左は安全、右は危険。ゲートは表示専用で当たり判定には登録しない。
+	constexpr const char* gateModels[] = { "routeGate/safe.obj", "routeGate/danger.obj" };
+	for (std::size_t i = 0; i < choiceGates_.size(); ++i) {
+		choiceGates_[i] = createPart();
+		choiceGates_[i]->SetModel(gateModels[i]);
+	}
 	ApplyRoute(false);
 }
 
@@ -206,6 +212,39 @@ void Stage::Update(float deltaTime) {
 		models.folds->SetColor(tinted(mountainColor_));
 		models.folds->Update();
 	}
+	UpdateChoiceGates();
+}
+
+void Stage::UpdateChoiceGates() {
+	showChoiceGates_.fill(false);
+	const auto entrances = route_.ChoiceEntrances();
+	for (std::size_t i = 0; i < entrances.size(); ++i) {
+		const auto& entrance = entrances[i];
+		const auto slot = std::find_if(roadModels_.begin(), roadModels_.end(), [&entrance](const RoadModels& models) {
+			return models.section == entrance &&
+				(models.animation == RoadAnimation::Visible || models.animation == RoadAnimation::Appearing);
+		});
+		if (slot == roadModels_.end()) { continue; }
+
+		const float opacity = slot->floor->GetColor().w;
+		if (opacity <= 0.0f) { continue; }
+		const auto lane = StageRoute::GetCrossSection(entrance.kind, 0.0f).lanes[0];
+		auto& gate = *choiceGates_[i];
+		gate.SetTranslate({ entrance.x + (lane.left + lane.right) * 0.5f,
+			slot->floor->GetTranslate().y + 0.025f, entrance.z });
+		gate.SetScale({ lane.right - lane.left, 0.90f, 1.0f });
+		gate.SetColor({ 1.0f, 1.0f, 1.0f, opacity });
+		gate.Update();
+		showChoiceGates_[i] = true;
+	}
+}
+
+void Stage::DrawChoiceGates(TKM::DirectXCommon* dxCommon) {
+	if (!showChoiceGates_[0] && !showChoiceGates_[1]) { return; }
+	TKM::Object3dCommon::GetInstance()->DrawSetCommon(false);
+	for (std::size_t i = 0; i < choiceGates_.size(); ++i) {
+		if (showChoiceGates_[i]) { choiceGates_[i]->Draw(dxCommon); }
+	}
 }
 
 void Stage::Draw(TKM::DirectXCommon* dxCommon) {
@@ -221,6 +260,9 @@ void Stage::Draw(TKM::DirectXCommon* dxCommon) {
 
 void Stage::SetCamera(TKM::Camera* camera) {
 	routeRoot_->SetCamera(camera);
+	for (auto& gate : choiceGates_) {
+		gate->SetCamera(camera);
+	}
 	for (auto& models : roadModels_) {
 		models.floor->SetCamera(camera);
 		models.folds->SetCamera(camera);

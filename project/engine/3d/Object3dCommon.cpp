@@ -18,9 +18,9 @@ namespace TKM {
 	void Object3dCommon::Finalize() {
 	}
 
-	void Object3dCommon::DrawSetCommon() {
+	void Object3dCommon::DrawSetCommon(bool writeDepth) {
 		dxCommon_->GetCommandList()->SetGraphicsRootSignature(rootSignature_.Get()); //ルートシグネチャセット
-		dxCommon_->GetCommandList()->SetPipelineState(graphicsPipelineState_.Get()); //パイプラインステートセット
+		dxCommon_->GetCommandList()->SetPipelineState(writeDepth ? graphicsPipelineState_.Get() : transparentPipelineState_.Get()); //パイプラインステートセット
 		dxCommon_->GetCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST); //プリミティブトポロジーセット
 	}
 
@@ -188,6 +188,12 @@ namespace TKM {
 		graphicPipelineStateDesc_.DepthStencilState = depthStencilDesc_;
 		graphicPipelineStateDesc_.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 		hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicPipelineStateDesc_, IID_PPV_ARGS(&graphicsPipelineState_));
+		assert(SUCCEEDED(hr));
+
+		auto transparent = graphicPipelineStateDesc_;
+		transparent.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+		transparent.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+		hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&transparent, IID_PPV_ARGS(&transparentPipelineState_));
 		assert(SUCCEEDED(hr));
 	}
 }

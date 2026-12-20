@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cmath>
+#include <span>
 
 namespace StageRoute {
 	enum class Kind { Junction, Left, Right, Destination };
@@ -124,6 +125,12 @@ namespace StageRoute {
 		const auto& Sections() const { return sections_; }
 		std::size_t Count() const { return count_; }
 		int Choices() const { return choices_; }
+
+		// 古いY字を描画のために保持していても、次に選べる2本だけを返す。
+		std::span<const Section> ChoiceEntrances() const {
+			if (choices_ == kChoiceCount) { return {}; }
+			return { sections_.data() + junctionIndex_ + 1, 2 };
+		}
 
 		bool Advance(float x, float z, float halfDepth) {
 			// 選択済みの通路を抜けるまでは、背後のY字も描画・当たり判定に残す。

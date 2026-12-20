@@ -37,7 +37,7 @@ namespace TKM {
 		/// <summary>
 		/// 描画前の共通設定を行います。
 		/// </summary>
-		void DrawSetCommon();
+		void DrawSetCommon(bool writeDepth = true);
 
 		//=============================================================
 		// Getter
@@ -95,6 +95,7 @@ namespace TKM {
 		Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_ = nullptr;      // ルートシグネチャ
 		Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob_ = nullptr;              // 頂点シェーダ
 		Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob_ = nullptr;               // ピクセルシェーダ
+		Microsoft::WRL::ComPtr<ID3D12PipelineState> transparentPipelineState_;
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_ = nullptr; // パイプラインステート
 
 		//=============================================================
