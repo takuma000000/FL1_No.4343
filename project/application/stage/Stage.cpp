@@ -56,6 +56,7 @@ const char* Stage::GetModelPath(std::size_t index) {
 
 void Stage::Initialize(TKM::DirectXCommon* dxCommon) {
 	route_ = {};
+	brokenChoiceGates_ = {};
 	routeRoot_ = std::make_unique<TKM::Object3d>();
 	routeRoot_->Initialize(TKM::Object3dCommon::GetInstance(), dxCommon);
 	ResetRoadTransforms();
@@ -220,6 +221,7 @@ void Stage::UpdateChoiceGates() {
 	const auto entrances = route_.ChoiceEntrances();
 	for (std::size_t i = 0; i < entrances.size(); ++i) {
 		const auto& entrance = entrances[i];
+		if (brokenChoiceGates_[i] == entrance) { continue; }
 		const auto slot = std::find_if(roadModels_.begin(), roadModels_.end(), [&entrance](const RoadModels& models) {
 			return models.section == entrance &&
 				(models.animation == RoadAnimation::Visible || models.animation == RoadAnimation::Appearing);
@@ -237,6 +239,51 @@ void Stage::UpdateChoiceGates() {
 		gate.Update();
 		showChoiceGates_[i] = true;
 	}
+}
+
+std::optional<Stage::GateImpact> Stage::BreakTouchedGate(
+	const Vector3& previousCenter, const Vector3& center, const Vector3& size) {
+	if (!HasUsableScale(routeRoot_->GetScale())) { return std::nullopt; }
+	auto world = MakeRoadWorld(*routeRoot_);
+	const auto inverse = MyMath::Inverse4x4(world);
+	const auto start = MyMath::Transform(previousCenter, inverse);
+	const auto end = MyMath::Transform(center, inverse);
+	const Vector3 displacement = end - start;
+
+	// 自機のワールドAABBをルート空間に移して、ゲートの範囲をその半径だけ広げる。
+	const auto xz = LocalHalfSize(inverse, size);
+	const float halfY = 0.5f * (size.x * std::abs(inverse.m[0][1])
+		+ size.y * std::abs(inverse.m[1][1]) + size.z * std::abs(inverse.m[2][1]));
+	const auto clipAxis = [](float origin, float movement, float min, float max, float& first, float& last) {
+		if (std::abs(movement) < 0.000001f) { return origin >= min && origin <= max; }
+		const float a = (min - origin) / movement;
+		const float b = (max - origin) / movement;
+		first = (std::max)(first, (std::min)(a, b));
+		last = (std::min)(last, (std::max)(a, b));
+		return first <= last;
+	};
+
+	const auto entrances = route_.ChoiceEntrances();
+	for (std::size_t i = 0; i < entrances.size(); ++i) {
+		if (!showChoiceGates_[i]) { continue; }
+		const auto& gate = *choiceGates_[i];
+		const auto& position = gate.GetTranslate();
+		const auto& scale = gate.GetScale();
+		const float halfWidth = scale.x * 0.5f + xz.x;
+		float first = 0.0f;
+		float last = 1.0f;
+		if (!clipAxis(start.x, displacement.x, position.x - halfWidth, position.x + halfWidth, first, last)
+			|| !clipAxis(start.y, displacement.y, position.y - halfY, position.y + scale.y + halfY, first, last)
+			|| !clipAxis(start.z, displacement.z, position.z - xz.y, position.z + xz.y, first, last)) {
+			continue;
+		}
+
+		brokenChoiceGates_[i] = entrances[i];
+		showChoiceGates_[i] = false;
+		return GateImpact{ entrances[i].kind,
+			MyMath::Transform(position + Vector3{ 0.0f, scale.y * 0.5f, 0.0f }, world) };
+	}
+	return std::nullopt;
 }
 
 void Stage::DrawChoiceGates(TKM::DirectXCommon* dxCommon) {

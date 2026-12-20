@@ -28,6 +28,9 @@ namespace {
 	constexpr char kEnemyDefeatEffect[] = "enemy_defeat";
 	constexpr char kEnemyDefeatRingEffect[] = "enemy_defeat_ring";
 	constexpr const char* kDestinationEffects[] = { "destinationSmoke", "destinationEmbers" };
+	constexpr char kSafeGateBreak[] = "gateBreak_safe";
+	constexpr char kDangerGateBreak[] = "gateBreak_danger";
+	constexpr char kGateBreakSound[] = "gateBreak.wav";
 	constexpr char kGameBgm[] = "playBGM.wav";
 	constexpr char kGameSkybox[] = "resources/skybox/bloodstream.dds";
 #ifdef USE_IMGUI
@@ -160,10 +163,11 @@ void GameScene::Initialize() {
 	// ミッション表示中は演出やBGMの再生も開始しない。
 	auto* audio = AudioManager::GetInstance();
 	audio->LoadSound(kGameBgm);
+	audio->LoadSound(kGateBreakSound);
 
 	// 初回の演出中にテクスチャの読み込みや描画用バッファの確保を行わない。
 	auto* effects = ParticleEffects::GetInstance();
-	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect }) {
+	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect, kSafeGateBreak, kDangerGateBreak }) {
 		if (!effects->Preload(name)) {
 			Logger::Log(std::string("[Game] Could not preload particle effect ") + name
 				+ ": " + effects->GetLastError() + "\n");
@@ -286,7 +290,18 @@ void GameScene::Update() {
 	/// ──────────────── 3Dオブジェクト更新 ───────────────
 	// Player内で移動→追従カメラ行列→オブジェクト行列の順に更新する
 	if (player_) {
+		const Vector3 previousPosition = player_->GetPos();
 		player_->Update(stage_.get(), !waitForStartKeyRelease_);
+		if (stage_ && player_->GetObject3d()) {
+			const auto* object = player_->GetObject3d();
+			const Vector3 center = object->GetWorldBoundsCenter();
+			const Vector3 previousCenter = center + (previousPosition - player_->GetPos());
+			if (const auto gate = stage_->BreakTouchedGate(previousCenter, center, object->GetWorldBoundsSize())) {
+				ParticleEffects::GetInstance()->Play(
+					gate->kind == StageRoute::Kind::Left ? kSafeGateBreak : kDangerGateBreak, gate->position);
+				AudioManager::GetInstance()->PlaySound(kGateBreakSound, 0.72f);
+			}
+		}
 		// 移動後の位置を渡し、次に生まれる粒子をPlayerの位置から発生させる。
 		TKM::ParticleEffects::GetInstance()->SetPosition("player_aura", player_->GetPos());
 	}

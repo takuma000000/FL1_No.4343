@@ -32,6 +32,13 @@ public:
 	void Draw(TKM::DirectXCommon* dxCommon);
 	/// <summary>不透明なモデルの描画後に分岐ゲートを重ねます。</summary>
 	void DrawChoiceGates(TKM::DirectXCommon* dxCommon);
+
+	struct GateImpact {
+		StageRoute::Kind kind;
+		Vector3 position;
+	};
+	/// <summary>移動中の自機に触れたゲートを一度だけ壊し、演出位置を返します。</summary>
+	std::optional<GateImpact> BreakTouchedGate(const Vector3& previousCenter, const Vector3& center, const Vector3& size);
 	/// <summary>
 	/// ステージにカメラ適用
 	/// </summary>
@@ -82,6 +89,7 @@ private:
 	void UpdateChoiceGates();
 	std::array<std::unique_ptr<TKM::Object3d>, 2> choiceGates_;
 	std::array<bool, 2> showChoiceGates_{};
+	std::array<std::optional<StageRoute::Section>, 2> brokenChoiceGates_{};
 	enum class RoadAnimation { Hidden, Appearing, Visible, Disappearing };
 	struct RoadModels {
 		std::unique_ptr<TKM::Object3d> floor;
