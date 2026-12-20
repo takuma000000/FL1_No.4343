@@ -92,7 +92,7 @@ void Player::Initialize(TKM::DirectXCommon* dxCommon) {
 		part->SetCamera(camera_);
 		visualParts_.push_back(std::move(part));
 	}
-	UpdateVisualPose(0.0f, 0.0f);
+	UpdateVisualPose(0.0f, 0.0f, nullptr);
 
 	auto warmupBullet = std::make_unique<PlayerBullet>();
 	warmupBullet->Initialize(dxCommon_, { 0.0f, -1000.0f, 0.0f }, { 0.0f, 0.0f, 0.0f });
@@ -283,7 +283,7 @@ void Player::UpdateBodyTemperature(float deltaTime) {
 	moveGauge_ = (std::max)(0.0f, moveGauge_ - coolingRate * coolingTime / kDegreesPerGauge);
 }
 
-void Player::RefreshDrawPose(float distance, float deltaTime) {
+void Player::RefreshDrawPose(float distance, float deltaTime, const ArrivalPose* arrival) {
 	// 位置・回転・スケールの最新値を 3D オブジェクトへセットして行列更新
 	if (object_) {
 		object_->SetTranslate(pos_);
@@ -291,10 +291,10 @@ void Player::RefreshDrawPose(float distance, float deltaTime) {
 		object_->SetScale(size_);
 		object_->Update();
 	}
-	UpdateVisualPose(distance, deltaTime);
+	UpdateVisualPose(distance, deltaTime, arrival);
 }
 
-void Player::UpdateVisualPose(float distance, float deltaTime) {
+void Player::UpdateVisualPose(float distance, float deltaTime, const ArrivalPose* arrival) {
 	constexpr float kCycleDistance = 11.0f; // 左右の足で1周する距離
 	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 	const bool moving = distance > 0.001f;
@@ -339,6 +339,25 @@ void Player::UpdateVisualPose(float distance, float deltaTime) {
 			position.z += setting.side * stride * 0.78f * walkBlend_;
 			position.y += (std::max)(0.0f, setting.side * lift) * 0.52f * walkBlend_;
 			break;
+		}
+		if (arrival) {
+			// 胴と腕で着地の衝撃を受け、接地後はブーツを床に据えたままにする。
+			const float flutter = std::sin(arrival->time * 13.0f + setting.side * 0.9f);
+			if (setting.kind != WalkPart::Boot) {
+				position.y -= 0.97f * arrival->compression;
+				position.z += 0.46f * arrival->compression;
+				rotation.x += 0.24f * arrival->compression;
+			}
+			if (setting.kind == WalkPart::Arm) {
+				rotation.x += (0.43f + 0.16f * flutter) * arrival->airflow
+					- 0.69f * arrival->brace - 0.42f * arrival->compression;
+				rotation.z += setting.side * (0.72f * arrival->airflow + 0.37f * arrival->brace);
+			}
+			if (setting.kind == WalkPart::Boot) {
+				position.y += (0.34f + 0.12f * flutter) * arrival->airflow;
+				position.z += setting.side * 0.45f * arrival->airflow;
+				rotation.x -= 0.30f * arrival->airflow;
+			}
 		}
 		visualParts_[i]->SetTranslate(position);
 		visualParts_[i]->SetRotate(rotation);

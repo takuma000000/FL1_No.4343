@@ -32,9 +32,11 @@ namespace {
 	constexpr char kGameBgm[] = "playBGM.wav";
 	constexpr char kGameSkybox[] = "resources/skybox/bloodstream.dds";
 	constexpr char kArrivalImpactEffect[] = "player_arrival";
-	constexpr float kTouchdownTime = 1.38f;
-	constexpr float kArrivalDuration = 2.55f;
-	constexpr float kFallHeight = 48.0f;
+	constexpr char kArrivalTrailEffect[] = "player_arrival_trail";
+	constexpr float kTouchdownTime = 1.62f;
+	constexpr float kArrivalDuration = 3.50f;
+	constexpr float kFallHeight = 53.0f;
+	constexpr float kTrailInterval = 0.055f;
 
 	float SmoothProgress(float time, float start, float end) {
 		const float t = std::clamp((time - start) / (end - start), 0.0f, 1.0f);
@@ -173,7 +175,7 @@ void GameScene::Initialize() {
 
 	// 初回の演出中にテクスチャの読み込みや描画用バッファの確保を行わない。
 	auto* effects = ParticleEffects::GetInstance();
-	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect, kArrivalImpactEffect }) {
+	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect, kArrivalImpactEffect, kArrivalTrailEffect }) {
 		if (!effects->Preload(name)) {
 			Logger::Log(std::string("[Game] Could not preload particle effect ") + name
 				+ ": " + effects->GetLastError() + "\n");
@@ -364,64 +366,84 @@ void GameScene::UpdateArrival(float deltaTime) {
 	const float previousTime = arrival_.elapsed;
 	arrival_.elapsed = (std::min)(previousTime + deltaTime, kArrivalDuration);
 	const float time = arrival_.elapsed;
-	const float fall = std::clamp(time / kTouchdownTime, 0.0f, 1.0f);
-	const float swoop = SmoothProgress(time, 0.10f, kTouchdownTime);
-	const float settle = SmoothProgress(time, kTouchdownTime + 0.19f, kArrivalDuration);
-	const float impact = SmoothProgress(time, kTouchdownTime, kTouchdownTime + 0.085f)
-		* (1.0f - SmoothProgress(time, kTouchdownTime + 0.10f, kTouchdownTime + 0.43f));
+	const auto fallingPosition = [this](float t) {
+		const float progress = std::clamp(t / kTouchdownTime, 0.0f, 1.0f);
+		const float drop = progress * (0.14f + 0.86f * progress);
+		const float drift = 1.0f - SmoothProgress(t, 0.0f, kTouchdownTime - 0.12f);
+		return arrival_.spawnPosition + Vector3{ -8.0f * drift, kFallHeight * (1.0f - drop), 11.0f * drift };
+	};
+	const float remaining = 1.0f - SmoothProgress(time, 0.45f, kTouchdownTime);
+	const float brace = SmoothProgress(time, 1.08f, 1.47f)
+		* (1.0f - SmoothProgress(time, kTouchdownTime + 0.15f, kTouchdownTime + 0.53f));
+	const float compression = SmoothProgress(time, kTouchdownTime, kTouchdownTime + 0.075f)
+		* (1.0f - SmoothProgress(time, kTouchdownTime + 0.15f, kTouchdownTime + 0.69f));
+	const float relief = SmoothProgress(time, kTouchdownTime + 0.40f, kTouchdownTime + 0.63f)
+		* (1.0f - SmoothProgress(time, kTouchdownTime + 0.65f, kTouchdownTime + 0.91f));
 
-	// 画面上から落下させ、着地で沈み込んだ後に保存された姿勢へ戻す。
-	Vector3 position = arrival_.spawnPosition;
-	position.y += kFallHeight * (1.0f - fall * fall);
+	const Vector3 position = fallingPosition(time);
 	Vector3 rotation = arrival_.spawnRotation;
-	rotation.x += 0.29f * (1.0f - swoop) - 0.16f * impact;
-	rotation.y -= 0.75f * (1.0f - swoop);
-	rotation.z += 0.19f * (1.0f - swoop);
-	Vector3 scale = arrival_.spawnScale;
-	scale.x *= 1.0f + 0.10f * impact;
-	scale.y *= 1.0f - 0.19f * impact;
-	scale.z *= 1.0f + 0.10f * impact;
-	position.y -= 0.55f * impact * arrival_.spawnScale.y;
+	rotation.x += (0.34f + 0.14f * std::sin(time * 5.0f)) * remaining;
+	rotation.y -= 0.87f * remaining;
+	rotation.z += 0.36f * remaining * std::cos(time * 4.8f);
 	player_->SetPos(position);
 	player_->SetRotation(rotation);
-	player_->SetScale(scale);
+	const Player::ArrivalPose pose{ remaining, brace, compression - 0.13f * relief, time };
 
-	// 落下中は斜め前から見上げ、横を回って着地点の後方へ抜ける。
-	const float angle = MyMath::Lerp(0.48f, 2.59f, swoop);
-	const float radius = MyMath::Lerp(25.0f, 32.0f, swoop);
-	const Vector3 eye = position + Vector3{
-		std::sin(angle) * radius,
-		MyMath::Lerp(-5.0f, 8.5f, swoop) - 1.25f * impact,
-		std::cos(angle) * radius
-	};
-	const Vector3 focus = position + Vector3{ 0.0f, 1.40f, 0.0f };
+	// 最初は着地点から見上げ、画面上から入った自機が足を伸ばすところで低い視点へ切り返す。
+	const Vector3 landing = arrival_.spawnPosition;
+	const float tracking = SmoothProgress(time, 0.10f, 0.56f);
+	const float lowerView = SmoothProgress(time, 0.59f, 1.46f);
+	const Vector3 openingEye = landing + Vector3{ 18.0f, 11.0f, -23.0f };
+	const Vector3 trackingEye = position + Vector3{ 17.0f, -5.5f, -22.0f };
+	const Vector3 landingEye = landing + Vector3{ 12.1f, 3.4f, -15.8f };
+	Vector3 eye = MyMath::Vector3Lerp(openingEye, trackingEye, tracking);
+	eye = MyMath::Vector3Lerp(eye, landingEye, lowerView);
+	Vector3 focus = MyMath::Vector3Lerp(landing + Vector3{ -5.0f, 28.0f, 5.5f },
+		position + Vector3{ 0.0f, 1.2f, 0.0f }, tracking);
+	focus = MyMath::Vector3Lerp(focus, landing + Vector3{ 0.0f, 0.65f, 0.0f }, lowerView);
+	const float shakeTime = (std::max)(0.0f, time - kTouchdownTime);
+	const float shake = std::sin(shakeTime * 37.0f) *
+		(1.0f - SmoothProgress(shakeTime, 0.0f, 0.28f));
+	eye.y -= 0.52f * shake;
+	focus.y -= 0.32f * compression;
+
+	// 着地を見せてからカメラを引き、通常視点と同じ位置・向きに接続する。
+	const float settle = SmoothProgress(time, kTouchdownTime + 0.64f, kArrivalDuration);
 	const Vector3 direction = focus - eye;
-	const Vector3 cinematicRotation{
+	Vector3 cameraRotation{
 		-std::atan2(direction.y, std::hypot(direction.x, direction.z)),
 		std::atan2(direction.x, direction.z),
-		-0.13f * (1.0f - swoop) + 0.045f * impact
+		-0.10f * tracking * (1.0f - lowerView) + 0.025f * shake
 	};
-	// 方位角の境界をまたぐ場合も、追従カメラへ最短方向で補間する。
 	constexpr float kFullTurn = 6.28318530718f;
-	Vector3 cameraRotation = MyMath::Vector3Lerp(cinematicRotation, arrival_.cameraRotation, settle);
-	cameraRotation.y = cinematicRotation.y +
-		std::remainder(arrival_.cameraRotation.y - cinematicRotation.y, kFullTurn) * settle;
+	cameraRotation.y += std::remainder(arrival_.cameraRotation.y - cameraRotation.y, kFullTurn) * settle;
+	cameraRotation.x = MyMath::Lerp(cameraRotation.x, arrival_.cameraRotation.x, settle);
+	cameraRotation.z = MyMath::Lerp(cameraRotation.z, arrival_.cameraRotation.z, settle);
 	auto* camera = TKM::CameraManager::GetInstance()->GetMainCamera();
 	camera->SetTranslate(MyMath::Vector3Lerp(eye, arrival_.cameraPosition, settle));
 	camera->SetRotate(time >= kArrivalDuration ? arrival_.cameraRotation : cameraRotation);
-	camera->SetFovY(MyMath::Lerp(MyMath::Lerp(0.67f, 0.57f, swoop), arrival_.cameraFov, settle));
+	camera->SetFovY(MyMath::Lerp(MyMath::Lerp(0.69f, 0.54f, lowerView), arrival_.cameraFov, settle));
 	UpdateActiveCamera();
-	player_->RefreshDrawPose();
+	player_->RefreshDrawPose(0.0f, 0.0f, &pose);
 	stage_->Update(0.0f);
 	skybox_.UpdateRotation(deltaTime);
 
+	// 時間間隔で軌跡を打つので、フレームレートで粒子の密度が変わらない。
+	auto* effects = ParticleEffects::GetInstance();
+	const int trailFirst = static_cast<int>(previousTime / kTrailInterval) + 1;
+	const int trailLast = static_cast<int>((std::min)(time, kTouchdownTime - 0.10f) / kTrailInterval);
+	for (int sample = trailFirst; sample <= trailLast; ++sample) {
+		effects->Play(kArrivalTrailEffect, fallingPosition(sample * kTrailInterval) + Vector3{ 0.0f, 2.6f, 0.0f });
+	}
 	if (previousTime < kTouchdownTime && time >= kTouchdownTime) {
-		const Vector3 impactPosition = arrival_.spawnPosition + Vector3{ 0.0f, -2.7f * scale.y, 0.0f };
-		ParticleEffects::GetInstance()->Play(kArrivalImpactEffect, impactPosition);
+		constexpr float kBootSoleLocalY = -3.0f;
+		const Vector3 impact = landing + Vector3{ 0.0f, kBootSoleLocalY * arrival_.spawnScale.y + 0.12f, 0.0f };
+		effects->Play(kArrivalImpactEffect, impact);
 	}
 	TKM::ParticleManager::GetInstance()->Update(deltaTime);
 
 	if (time >= kArrivalDuration) {
+		player_->RefreshDrawPose();
 		arrival_.active = false;
 		showingMission_ = true;
 	}

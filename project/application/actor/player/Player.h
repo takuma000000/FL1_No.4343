@@ -32,7 +32,13 @@ public:
 	/// </summary>
 	void Draw(TKM::DirectXCommon* dxCommon);
 	/// <summary>ゲームの状態を進めず、現在の姿勢を描画へ反映します。</summary>
-	void RefreshDrawPose(float distance = 0.0f, float deltaTime = 0.0f);
+	struct ArrivalPose {
+		float airflow;
+		float brace;
+		float compression;
+		float time;
+	};
+	void RefreshDrawPose(float distance = 0.0f, float deltaTime = 0.0f, const ArrivalPose* arrival = nullptr);
 
 #ifdef USE_IMGUI
 	void ImGuiDebug();
@@ -121,7 +127,7 @@ private:
 	// 実移動距離から足運びを進め、停止時は立ち姿に戻す。
 	/// <summary>射撃後の経過時間から冷却と過熱ダメージを更新します。</summary>
 	void UpdateBodyTemperature(float deltaTime);
-	void UpdateVisualPose(float distance, float deltaTime);
+	void UpdateVisualPose(float distance, float deltaTime, const ArrivalPose* arrival);
 
 	// 弾生成・描画カメラ受け渡し用に保持するポインタ
 	TKM::DirectXCommon* dxCommon_ = nullptr;
