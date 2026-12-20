@@ -18,7 +18,6 @@
 #include "../actor/enemy/data/EnemyDataLoader.h"
 
 #include <algorithm>
-#include <cmath>
 #include <chrono>
 #include <unordered_set>
 
@@ -31,17 +30,6 @@ namespace {
 	constexpr const char* kDestinationEffects[] = { "destinationSmoke", "destinationEmbers" };
 	constexpr char kGameBgm[] = "playBGM.wav";
 	constexpr char kGameSkybox[] = "resources/skybox/bloodstream.dds";
-	constexpr char kArrivalImpactEffect[] = "player_arrival";
-	constexpr char kArrivalTrailEffect[] = "player_arrival_trail";
-	constexpr float kTouchdownTime = 1.62f;
-	constexpr float kArrivalDuration = 3.50f;
-	constexpr float kFallHeight = 53.0f;
-	constexpr float kTrailInterval = 0.055f;
-
-	float SmoothProgress(float time, float start, float end) {
-		const float t = std::clamp((time - start) / (end - start), 0.0f, 1.0f);
-		return t * t * (3.0f - 2.0f * t);
-	}
 #ifdef USE_IMGUI
 	constexpr const char* kPreviewSounds[] = { "decision.wav", "pause.wav", "slip.wav" };
 #endif
@@ -175,7 +163,7 @@ void GameScene::Initialize() {
 
 	// 初回の演出中にテクスチャの読み込みや描画用バッファの確保を行わない。
 	auto* effects = ParticleEffects::GetInstance();
-	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect, kArrivalImpactEffect, kArrivalTrailEffect }) {
+	for (const auto* name : { kEnemyHitEffect, kEnemyDefeatEffect, kEnemyDefeatRingEffect }) {
 		if (!effects->Preload(name)) {
 			Logger::Log(std::string("[Game] Could not preload particle effect ") + name
 				+ ": " + effects->GetLastError() + "\n");
@@ -188,6 +176,7 @@ void GameScene::Initialize() {
 				+ ": " + effects->GetLastError() + "\n");
 		}
 	}
+	arrival_.PreloadEffects();
 	destinationSwarmStarted_ = false;
 	showingMission_ = false;
 	waitForStartKeyRelease_ = false;
@@ -195,8 +184,7 @@ void GameScene::Initialize() {
 
 	// 保存データ・追従設定まで反映された位置と視点を、着地先として退避する。
 	const auto* mainCamera = TKM::CameraManager::GetInstance()->GetMainCamera();
-	arrival_ = { player_->GetPos(), player_->GetRotation(), player_->GetScale(),
-		mainCamera->GetTranslate(), mainCamera->GetRotate(), mainCamera->GetFovY() };
+	arrival_.Initialize(*player_, *mainCamera);
 	UpdateArrival(0.0f);
 #ifdef USE_IMGUI
 	for (const char* sound : kPreviewSounds) {
@@ -236,7 +224,7 @@ void GameScene::Finalize() {
 void GameScene::Update() {
 	const float deltaTime = TKM::DeltaTimeManager::GetInstance()->GetDeltaTime();
 	auto* input = TKM::Input::GetInstance();
-	if (arrival_.active) {
+	if (arrival_.IsActive()) {
 		// 遷移が開くまでは最初の構図を見せ、落下と着地を見切れさせない。
 		UpdateArrival(sceneManager_ && sceneManager_->IsTransitioning() ? 0.0f : deltaTime);
 		return;
@@ -363,88 +351,14 @@ void GameScene::Update() {
 }
 
 void GameScene::UpdateArrival(float deltaTime) {
-	const float previousTime = arrival_.elapsed;
-	arrival_.elapsed = (std::min)(previousTime + deltaTime, kArrivalDuration);
-	const float time = arrival_.elapsed;
-	const auto fallingPosition = [this](float t) {
-		const float progress = std::clamp(t / kTouchdownTime, 0.0f, 1.0f);
-		const float drop = progress * (0.14f + 0.86f * progress);
-		const float drift = 1.0f - SmoothProgress(t, 0.0f, kTouchdownTime - 0.12f);
-		return arrival_.spawnPosition + Vector3{ -8.0f * drift, kFallHeight * (1.0f - drop), 11.0f * drift };
-	};
-	const float remaining = 1.0f - SmoothProgress(time, 0.45f, kTouchdownTime);
-	const float brace = SmoothProgress(time, 1.08f, 1.47f)
-		* (1.0f - SmoothProgress(time, kTouchdownTime + 0.15f, kTouchdownTime + 0.53f));
-	const float compression = SmoothProgress(time, kTouchdownTime, kTouchdownTime + 0.075f)
-		* (1.0f - SmoothProgress(time, kTouchdownTime + 0.15f, kTouchdownTime + 0.69f));
-	const float relief = SmoothProgress(time, kTouchdownTime + 0.40f, kTouchdownTime + 0.63f)
-		* (1.0f - SmoothProgress(time, kTouchdownTime + 0.65f, kTouchdownTime + 0.91f));
-
-	const Vector3 position = fallingPosition(time);
-	Vector3 rotation = arrival_.spawnRotation;
-	rotation.x += (0.34f + 0.14f * std::sin(time * 5.0f)) * remaining;
-	rotation.y -= 0.87f * remaining;
-	rotation.z += 0.36f * remaining * std::cos(time * 4.8f);
-	player_->SetPos(position);
-	player_->SetRotation(rotation);
-	const Player::ArrivalPose pose{ remaining, brace, compression - 0.13f * relief, time };
-
-	// 最初は着地点から見上げ、画面上から入った自機が足を伸ばすところで低い視点へ切り返す。
-	const Vector3 landing = arrival_.spawnPosition;
-	const float tracking = SmoothProgress(time, 0.10f, 0.56f);
-	const float lowerView = SmoothProgress(time, 0.59f, 1.46f);
-	const Vector3 openingEye = landing + Vector3{ 18.0f, 11.0f, -23.0f };
-	const Vector3 trackingEye = position + Vector3{ 17.0f, -5.5f, -22.0f };
-	const Vector3 landingEye = landing + Vector3{ 12.1f, 3.4f, -15.8f };
-	Vector3 eye = MyMath::Vector3Lerp(openingEye, trackingEye, tracking);
-	eye = MyMath::Vector3Lerp(eye, landingEye, lowerView);
-	Vector3 focus = MyMath::Vector3Lerp(landing + Vector3{ -5.0f, 28.0f, 5.5f },
-		position + Vector3{ 0.0f, 1.2f, 0.0f }, tracking);
-	focus = MyMath::Vector3Lerp(focus, landing + Vector3{ 0.0f, 0.65f, 0.0f }, lowerView);
-	const float shakeTime = (std::max)(0.0f, time - kTouchdownTime);
-	const float shake = std::sin(shakeTime * 37.0f) *
-		(1.0f - SmoothProgress(shakeTime, 0.0f, 0.28f));
-	eye.y -= 0.52f * shake;
-	focus.y -= 0.32f * compression;
-
-	// 着地を見せてからカメラを引き、通常視点と同じ位置・向きに接続する。
-	const float settle = SmoothProgress(time, kTouchdownTime + 0.64f, kArrivalDuration);
-	const Vector3 direction = focus - eye;
-	Vector3 cameraRotation{
-		-std::atan2(direction.y, std::hypot(direction.x, direction.z)),
-		std::atan2(direction.x, direction.z),
-		-0.10f * tracking * (1.0f - lowerView) + 0.025f * shake
-	};
-	constexpr float kFullTurn = 6.28318530718f;
-	cameraRotation.y += std::remainder(arrival_.cameraRotation.y - cameraRotation.y, kFullTurn) * settle;
-	cameraRotation.x = MyMath::Lerp(cameraRotation.x, arrival_.cameraRotation.x, settle);
-	cameraRotation.z = MyMath::Lerp(cameraRotation.z, arrival_.cameraRotation.z, settle);
 	auto* camera = TKM::CameraManager::GetInstance()->GetMainCamera();
-	camera->SetTranslate(MyMath::Vector3Lerp(eye, arrival_.cameraPosition, settle));
-	camera->SetRotate(time >= kArrivalDuration ? arrival_.cameraRotation : cameraRotation);
-	camera->SetFovY(MyMath::Lerp(MyMath::Lerp(0.69f, 0.54f, lowerView), arrival_.cameraFov, settle));
+	arrival_.Advance(deltaTime, *player_, *camera);
 	UpdateActiveCamera();
-	player_->RefreshDrawPose(0.0f, 0.0f, &pose);
+	arrival_.ApplyDrawPose(*player_);
 	stage_->Update(0.0f);
 	skybox_.UpdateRotation(deltaTime);
-
-	// 時間間隔で軌跡を打つので、フレームレートで粒子の密度が変わらない。
-	auto* effects = ParticleEffects::GetInstance();
-	const int trailFirst = static_cast<int>(previousTime / kTrailInterval) + 1;
-	const int trailLast = static_cast<int>((std::min)(time, kTouchdownTime - 0.10f) / kTrailInterval);
-	for (int sample = trailFirst; sample <= trailLast; ++sample) {
-		effects->Play(kArrivalTrailEffect, fallingPosition(sample * kTrailInterval) + Vector3{ 0.0f, 2.6f, 0.0f });
-	}
-	if (previousTime < kTouchdownTime && time >= kTouchdownTime) {
-		constexpr float kBootSoleLocalY = -3.0f;
-		const Vector3 impact = landing + Vector3{ 0.0f, kBootSoleLocalY * arrival_.spawnScale.y + 0.12f, 0.0f };
-		effects->Play(kArrivalImpactEffect, impact);
-	}
 	TKM::ParticleManager::GetInstance()->Update(deltaTime);
-
-	if (time >= kArrivalDuration) {
-		player_->RefreshDrawPose();
-		arrival_.active = false;
+	if (!arrival_.IsActive()) {
 		showingMission_ = true;
 	}
 }
@@ -488,7 +402,7 @@ void GameScene::Draw3D() {
 	if (stage_) {
 		stage_->Draw(dxCommon_);
 #ifdef _DEBUG
-		if (!arrival_.active) { stage_->AddCollisionDebugLines(); }
+		if (!arrival_.IsActive()) { stage_->AddCollisionDebugLines(); }
 #endif
 	}
 
@@ -502,7 +416,7 @@ void GameScene::Draw3D() {
 
 #ifdef USE_IMGUI
 		// JSONのcollisionRadiusを球形のデバッグラインで表示する。
-		if (!arrival_.active) { enemyManager_->AddCollisionDebugLines(); }
+		if (!arrival_.IsActive()) { enemyManager_->AddCollisionDebugLines(); }
 #endif
 	}
 
@@ -511,7 +425,7 @@ void GameScene::Draw3D() {
 }
 
 void GameScene::DrawSprite() {
-	if (arrival_.active) { return; }
+	if (arrival_.IsActive()) { return; }
 	gameUi_.DrawFront();
 	if (showingMission_) {
 		missionOverlay_.Draw();
@@ -521,7 +435,7 @@ void GameScene::DrawSprite() {
 void GameScene::DrawBack() {
 	// 背景スプライトのさらに奥に描画する。
 	skybox_.Draw();
-	if (!arrival_.active) { gameUi_.DrawBack(); }
+	if (!arrival_.IsActive()) { gameUi_.DrawBack(); }
 }
 
 TKM::Camera* GameScene::UpdateActiveCamera() {

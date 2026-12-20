@@ -3,6 +3,7 @@
 
 #include "Object3d.h"
 #include "MissionOverlay.h"
+#include "PlayerArrival.h"
 #include "ObjectSettings.h"
 #include "CollisionSettings.h"
 #include "GameUi.h"
@@ -140,16 +141,7 @@ private:
 	GameUi gameUi_;
 	MissionOverlay missionOverlay_;
 	bool destinationSwarmStarted_ = false;
-	struct Arrival {
-		Vector3 spawnPosition{};
-		Vector3 spawnRotation{};
-		Vector3 spawnScale{};
-		Vector3 cameraPosition{};
-		Vector3 cameraRotation{};
-		float cameraFov = 0.0f;
-		float elapsed = 0.0f;
-		bool active = true;
-	} arrival_;
+	PlayerArrival arrival_;
 	bool showingMission_ = false;
 	bool waitForStartKeyRelease_ = false;
 

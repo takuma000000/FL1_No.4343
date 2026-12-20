@@ -113,6 +113,12 @@
     <ClCompile Include="application\scene\GameScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\PlayerArrival.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="application\scene\TitleIntro.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="externals\imgui\imgui.cpp">
       <Filter>externals\imgui</Filter>
     </ClCompile>
@@ -340,6 +346,12 @@
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\GameScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\PlayerArrival.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\TitleIntro.h">
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\TitleScene.h">
