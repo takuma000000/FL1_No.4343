@@ -4,6 +4,9 @@
 #include <array>
 #include <cstddef>
 #include <cmath>
+#include <random>
+#include <string>
+#include "StageDifficulty.h"
 
 namespace StageRoute {
 	enum class Kind { Junction, Left, Right, Destination };
@@ -123,9 +126,20 @@ namespace StageRoute {
 
 		const auto& Sections() const { return sections_; }
 		std::size_t Count() const { return count_; }
-		int Choices() const { return choices_; }
+		int Choices() const { return static_cast<int>(history_.size()); }
+		const std::string& History() const { return history_; }
+		StageDifficulty CurrentDifficulty() const {
+			if (history_.empty()) { return StageDifficulty::None; }
+			return history_.back() == 'E' ? StageDifficulty::Easy : StageDifficulty::Hard;
+		}
+		StageDifficulty NextDifficulty(Kind side) const {
+			if (Choices() == kChoiceCount || (side != Kind::Left && side != Kind::Right)) {
+				return StageDifficulty::None;
+			}
+			return side == easySide_ ? StageDifficulty::Easy : StageDifficulty::Hard;
+		}
 		const Section& CurrentSection() const {
-			return sections_[choices_ == 0 || retainingPreviousJunction_ ? 0 : 1];
+			return sections_[history_.empty() || retainingPreviousJunction_ ? 0 : 1];
 		}
 
 		bool Advance(float x, float z, float halfDepth) {
@@ -135,7 +149,7 @@ namespace StageRoute {
 				--count_; // 前のY字は配列の末尾に置いている。
 				return true;
 			}
-			if (choices_ == kChoiceCount) { return false; }
+			if (Choices() == kChoiceCount) { return false; }
 
 			const auto& left = sections_[junctionIndex_ + 1];
 			const auto& right = sections_[junctionIndex_ + 2];
@@ -150,10 +164,11 @@ namespace StageRoute {
 				const Section previousJunction = sections_[junctionIndex_];
 				// ひとつ前に選んだ通路と、今回の未選択側はここで外す。
 				sections_[0] = chosen;
-				++choices_;
+				// 次の分岐を用意する前に、今回選んだ難易度を記録する。
+				history_ += NextDifficulty(chosen.kind) == StageDifficulty::Easy ? 'E' : 'H';
 				const float nextX = chosen.x + ConnectorExit(chosen.kind);
 				const float exitZ = chosen.z + kConnectorLength;
-				if (choices_ == kChoiceCount) {
+				if (Choices() == kChoiceCount) {
 					sections_[1] = { Kind::Destination, nextX, exitZ };
 					count_ = 2;
 				} else {
@@ -168,7 +183,7 @@ namespace StageRoute {
 		}
 
 		bool IsAtDestination(float x, float z) const {
-			if (choices_ != kChoiceCount) { return false; }
+			if (Choices() != kChoiceCount) { return false; }
 			const auto& destination = sections_[1];
 			const auto lanes = GetCrossSection(destination.kind, z - destination.z);
 			return z - destination.z >= kDestinationGoal && lanes.count != 0
@@ -197,6 +212,9 @@ namespace StageRoute {
 
 	private:
 		void SetJunction(std::size_t index) {
+			// 分岐を作るときだけEasy側を抽選し、反対側は必ずHardにする。
+			static thread_local std::mt19937 random{ std::random_device{}() };
+			easySide_ = std::bernoulli_distribution{ 0.5 }(random) ? Kind::Left : Kind::Right;
 			junctionIndex_ = index;
 			const auto junction = sections_[index];
 			const float exitZ = junction.z + kJunctionEnd;
@@ -209,6 +227,7 @@ namespace StageRoute {
 		bool retainingPreviousJunction_ = false;
 		std::size_t count_ = 0;
 		std::size_t junctionIndex_ = 0;
-		int choices_ = 0;
+		Kind easySide_ = Kind::Left;
+		std::string history_;
 	};
 }

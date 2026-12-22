@@ -339,6 +339,18 @@ void Stage::ImGuiDebug() {
 	ImGui::ColorEdit3("山の色", &mountainColor_.x);
 	ImGui::Separator();
 	ImGui::Text("分岐: %d / %d", route_.Choices(), StageRoute::kChoiceCount);
+	const auto kind = route_.CurrentSection().kind;
+	const bool onPath = kind == Kind::Left || kind == Kind::Right;
+	ImGui::Text("ステージ: %d%s", route_.Choices() + 1, onPath ? " へ移動中" : "");
+	ImGui::Text("現在の難易度: %s", StageRoute::DifficultyName(route_.CurrentDifficulty()));
+	ImGui::Text("ルート履歴: %s", route_.History().empty() ? "-" : route_.History().c_str());
+	if (route_.Choices() < StageRoute::kChoiceCount) {
+		ImGui::Text("次の分岐: 左 %s / 右 %s",
+			StageRoute::DifficultyName(route_.NextDifficulty(Kind::Left)),
+			StageRoute::DifficultyName(route_.NextDifficulty(Kind::Right)));
+	} else {
+		ImGui::TextUnformatted("次の分岐: なし");
+	}
 	ImGui::Text("描画中の区間: %zu", route_.Count());
 
 	auto position = routeRoot_->GetTranslate();
