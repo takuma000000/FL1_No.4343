@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cmath>
 #include <random>
+#include <optional>
 #include <string>
 #include "StageDifficulty.h"
 
@@ -120,26 +121,50 @@ namespace StageRoute {
 		bool operator==(const Section&) const = default;
 	};
 
+	// 初期ステージを根とし、選択履歴に E / H を加えたものが子ステージのID。
+	class StageNode {
+	public:
+		const char* Id() const { return history_.empty() ? "Initial" : history_.c_str(); }
+		const std::string& History() const { return history_; }
+		int Depth() const { return static_cast<int>(history_.size()); }
+		bool IsFinal() const { return Depth() == kChoiceCount; }
+		StageDifficulty Difficulty() const {
+			if (history_.empty()) { return StageDifficulty::None; }
+			return history_.back() == 'E' ? StageDifficulty::Easy : StageDifficulty::Hard;
+		}
+		std::optional<StageNode> Child(StageDifficulty difficulty) const {
+			if (IsFinal() || difficulty == StageDifficulty::None) { return std::nullopt; }
+			StageNode child = *this;
+			child.history_ += difficulty == StageDifficulty::Easy ? 'E' : 'H';
+			return child;
+		}
+
+	private:
+		std::string history_;
+	};
+
 	class Route {
 	public:
 		Route() { SetJunction(0); }
 
 		const auto& Sections() const { return sections_; }
 		std::size_t Count() const { return count_; }
-		int Choices() const { return static_cast<int>(history_.size()); }
-		const std::string& History() const { return history_; }
-		StageDifficulty CurrentDifficulty() const {
-			if (history_.empty()) { return StageDifficulty::None; }
-			return history_.back() == 'E' ? StageDifficulty::Easy : StageDifficulty::Hard;
+		// 通路に入った時点で移動先のノードに切り替え、到着後も保持する。
+		const StageNode& CurrentStage() const { return stage_; }
+		int Choices() const { return stage_.Depth(); }
+		const std::string& History() const { return stage_.History(); }
+		StageDifficulty CurrentDifficulty() const { return stage_.Difficulty(); }
+		std::optional<StageNode> NextStage(Kind side) const {
+			return stage_.Child(NextDifficulty(side));
 		}
 		StageDifficulty NextDifficulty(Kind side) const {
-			if (Choices() == kChoiceCount || (side != Kind::Left && side != Kind::Right)) {
+			if (stage_.IsFinal() || (side != Kind::Left && side != Kind::Right)) {
 				return StageDifficulty::None;
 			}
 			return side == easySide_ ? StageDifficulty::Easy : StageDifficulty::Hard;
 		}
 		const Section& CurrentSection() const {
-			return sections_[history_.empty() || retainingPreviousJunction_ ? 0 : 1];
+			return sections_[Choices() == 0 || retainingPreviousJunction_ ? 0 : 1];
 		}
 
 		bool Advance(float x, float z, float halfDepth) {
@@ -149,7 +174,7 @@ namespace StageRoute {
 				--count_; // 前のY字は配列の末尾に置いている。
 				return true;
 			}
-			if (Choices() == kChoiceCount) { return false; }
+			if (retainingPreviousJunction_ || stage_.IsFinal()) { return false; }
 
 			const auto& left = sections_[junctionIndex_ + 1];
 			const auto& right = sections_[junctionIndex_ + 2];
@@ -161,14 +186,15 @@ namespace StageRoute {
 					continue;
 				}
 				const Section chosen = *next;
+				const auto child = NextStage(chosen.kind);
+				if (!child) { return false; }
 				const Section previousJunction = sections_[junctionIndex_];
 				// ひとつ前に選んだ通路と、今回の未選択側はここで外す。
 				sections_[0] = chosen;
-				// 次の分岐を用意する前に、今回選んだ難易度を記録する。
-				history_ += NextDifficulty(chosen.kind) == StageDifficulty::Easy ? 'E' : 'H';
+				stage_ = *child;
 				const float nextX = chosen.x + ConnectorExit(chosen.kind);
 				const float exitZ = chosen.z + kConnectorLength;
-				if (Choices() == kChoiceCount) {
+				if (stage_.IsFinal()) {
 					sections_[1] = { Kind::Destination, nextX, exitZ };
 					count_ = 2;
 				} else {
@@ -183,7 +209,7 @@ namespace StageRoute {
 		}
 
 		bool IsAtDestination(float x, float z) const {
-			if (Choices() != kChoiceCount) { return false; }
+			if (!stage_.IsFinal() || retainingPreviousJunction_) { return false; }
 			const auto& destination = sections_[1];
 			const auto lanes = GetCrossSection(destination.kind, z - destination.z);
 			return z - destination.z >= kDestinationGoal && lanes.count != 0
@@ -228,6 +254,6 @@ namespace StageRoute {
 		std::size_t count_ = 0;
 		std::size_t junctionIndex_ = 0;
 		Kind easySide_ = Kind::Left;
-		std::string history_;
+		StageNode stage_;
 	};
 }

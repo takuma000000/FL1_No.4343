@@ -342,12 +342,15 @@ void Stage::ImGuiDebug() {
 	const auto kind = route_.CurrentSection().kind;
 	const bool onPath = kind == Kind::Left || kind == Kind::Right;
 	ImGui::Text("ステージ: %d%s", route_.Choices() + 1, onPath ? " へ移動中" : "");
+	ImGui::Text("%s: %s", onPath ? "移動先ID" : "ステージID", route_.CurrentStage().Id());
 	ImGui::Text("現在の難易度: %s", StageRoute::DifficultyName(route_.CurrentDifficulty()));
 	ImGui::Text("ルート履歴: %s", route_.History().empty() ? "-" : route_.History().c_str());
-	if (route_.Choices() < StageRoute::kChoiceCount) {
-		ImGui::Text("次の分岐: 左 %s / 右 %s",
-			StageRoute::DifficultyName(route_.NextDifficulty(Kind::Left)),
-			StageRoute::DifficultyName(route_.NextDifficulty(Kind::Right)));
+	const auto left = route_.NextStage(Kind::Left);
+	const auto right = route_.NextStage(Kind::Right);
+	if (left && right) {
+		ImGui::Text("次の分岐: 左 %s (%s) / 右 %s (%s)",
+			StageRoute::DifficultyName(left->Difficulty()), left->Id(),
+			StageRoute::DifficultyName(right->Difficulty()), right->Id());
 	} else {
 		ImGui::TextUnformatted("次の分岐: なし");
 	}
